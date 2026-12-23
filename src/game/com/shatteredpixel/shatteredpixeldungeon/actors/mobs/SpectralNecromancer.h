@@ -17,14 +17,10 @@
 // logic (:103-164).
 //
 // SEAMS / LIMITATIONS (documented at each site in the .cpp):
-//   * SpectralNecromancerSprite, Pushing, CharSprite and the finishSummoning
-//     animation are unported: skipped while the headless sprite is null and
-//     refused loudly if a sprite exists.
-//   * Badges/Dungeon.fail/GLog: the hero-killed tail of the blocker branch
-//     refuses.
-//   * Dungeon.level.drop() is a loud stub in this build; Level::drop and the
-//     heap sprite tail are still called in Java's order, so the refusal names
-//     the real missing classes.
+//   * The sprite layer is reached only when a scene attached a sprite:
+//     SpectralNecromancerSprite's cancelSummoning/finishSummoning are called
+//     for real, and the visual Pushing actor is scheduled only with a sprite
+//     (the Ghoul convention). Headless skips them (Java would NPE).
 //   * Wraith is referenced directly (Wraith::spawnAt), so its translation unit
 //     and registration are linked without an extra anchor.
 #pragma once

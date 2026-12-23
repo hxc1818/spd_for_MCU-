@@ -42,15 +42,13 @@
 //     includes its header: the class is referenced by its dotted JVM names
 //     ("...YogFist$BurningFist", ...) through the save registry and through
 //     the "YogFist" instanceof prefix, exactly like a Blob class name.
-//   * YogSprite/LarvaSprite, CellEmitter, Beam.DeathRay,
-//     ShadowParticle/PurpleParticle, Music/Sample and BossHealthBar are
-//     unported UI/VFX/audio: skipped headless, refused when a sprite exists
-//     where the omitted branch is animated. GameScene.targetedCell is wired
-//     (a no-op without a scene).
-//   * DriedRose.GhostHero and Bestiary are unported and no instance can exist;
-//     Badges/GLog are unported message/journal work (the gameplay counters in
-//     Statistics are ported).
-//   * Pushing is a visual-only actor; skipped with the null sprite.
+//   * The sprite layer is reached only when a scene attached a sprite
+//     (headless Char::sprite is null): CharSprite, CellEmitter,
+//     PurpleParticle, GLog and Sample are ported and called for real;
+//     BossHealthBar and Music stay unported UI/audio.
+//     GameScene.targetedCell is wired (a no-op without a scene).
+//   * DriedRose.GhostHero and Bestiary are unported and no instance can exist.
+//   * Pushing is a visual-only actor; scheduled only with a sprite.
 //
 // NAME DEVIATIONS: Java's private phase/abilityCooldown/summonCooldown and the
 // summon/target lists are public here because the unit test drives and
@@ -176,13 +174,6 @@ public:
 
 	// Java: @Override public void restoreFromBundle(Bundle bundle) (:617-639)
 	void restoreFromBundle(spd::Bundle& bundle) override;
-
-protected:
-	// Java: Char.throwItems() (:211-226), called explicitly by YogDzewa's
-	// act(). YogDzewa is IMMOVABLE, so the same representable subset as
-	// DemonSpawner's override: no heap on the cell is a no-op; a HEAP-typed
-	// heap refuses at Level::drop.
-	void throwItems() override;
 };
 
 // Java: public static class Larva extends Mob (:641-672).

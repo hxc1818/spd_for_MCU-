@@ -5,15 +5,26 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Light.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PurpleParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Dewdrop.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/EyeSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -42,8 +53,6 @@ const char* const kWandOfDisintegration =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfDisintegration";
 const char* const kDisintegrationTrap =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisintegrationTrap";
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 const char* const kDewdrop =
 	"com.shatteredpixel.shatteredpixeldungeon.items.Dewdrop";
 
@@ -53,6 +62,17 @@ const char* const kDewdrop =
 const char* const BEAM_TARGET = "beamTarget";
 const char* const BEAM_COOLDOWN = "beamCooldown";
 const char* const BEAM_CHARGED = "beamCharged";
+
+// Messages class chain: Eye -> Mob -> Char -> Actor -> java.lang.Object
+// (Messages.get(this, "deathgaze_kill"), Eye.java:206).
+const messages::MessageClass kMsgObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kMsgObjectClass};
+const messages::MessageClass kMsgCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kMsgActorClass};
+const messages::MessageClass kMsgMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kMsgCharClass};
+const messages::MessageClass kMsgEyeClass{kName, &kMsgMobClass};
 
 // Registered by hand, so the generated registry drops its stub. The literal
 // must be spelled here (not through kName): tools/gen_class_registry.py
@@ -93,18 +113,6 @@ bool boolAt(const BoolArray& a, int32_t cell, const char* what) {
 	return a[static_cast<size_t>(cell)] != 0;
 }
 
-// The sprite package is unported. With the headless null sprite the visual
-// call is skipped (the established convention); a real sprite refuses.
-void skipOrRefuseSprite(const sprites::CharSprite* sprite, const char* method,
-                        const char* dependency) {
-	if (sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"%s is not implemented yet: it needs %s, which is not ported",
-			method, dependency);
-	}
-}
-
 }  // namespace
 
 // Java's instance initializer (:50-68), plus the resistances block (:269-273).
@@ -126,9 +134,9 @@ Eye::Eye() {
 	// Java: HUNTING = new Hunting(); -- replaces Mob's own Hunting instance.
 	HUNTING = spd::makeRef<Hunting>(*this);
 
-	// Java: loot = new Dewdrop(); lootChance = 1f; -- Dewdrop is unported, so
-	// Mob's Class slot holds its dotted name (the Spinner/MysteryMeat
-	// convention). createLoot() is overridden and refuses the dew branch.
+	// Java: loot = new Dewdrop(); lootChance = 1f; -- Mob's Class slot holds
+	// Dewdrop's dotted name (the Spinner/MysteryMeat convention); createLoot()
+	// is overridden and returns real Dewdrop refs.
 	loot = kDewdrop;
 	lootChance_ = 1.0f;
 
@@ -224,13 +232,17 @@ bool Eye::canAttack(Char* enemy) {
 bool Eye::act() {
 	if (beamCharged && state != HUNTING) {
 		beamCharged = false;
-		skipOrRefuseSprite(static_cast<Char&>(*this).sprite,
-		                   "Eye::act()", "CharSprite::idle (Eye.java:115)");
+		// Java: sprite.idle();
+		if (static_cast<Char&>(*this).sprite != nullptr) {
+			static_cast<Char&>(*this).sprite->idle();
+		}
 	}
 	if (!beam.has_value() && beamTarget != -1) {
 		beam.emplace(pos, beamTarget, mechanics::Ballistica::STOP_SOLID);
-		skipOrRefuseSprite(static_cast<Char&>(*this).sprite, "Eye::act()",
-		                   "CharSprite::turnTo (Eye.java:119)");
+		// Java: sprite.turnTo(pos, beamTarget);
+		if (static_cast<Char&>(*this).sprite != nullptr) {
+			static_cast<Char&>(*this).sprite->turnTo(pos, beamTarget);
+		}
 	}
 	if (beamCooldown > 0) {
 		beamCooldown--;
@@ -284,9 +296,11 @@ bool Eye::doAttack(Char* enemy) {
 	}
 
 	if (!beamCharged) {
-		// Java: ((EyeSprite)sprite).charge( enemy.pos ); (:132) -- visual.
-		skipOrRefuseSprite(static_cast<Char&>(*this).sprite, "Eye::doAttack()",
-		                   "EyeSprite::charge (Eye.java:132)");
+		// Java: ((EyeSprite)sprite).charge( enemy.pos ); (:132)
+		if (static_cast<Char&>(*this).sprite != nullptr) {
+			static_cast<sprites::EyeSprite*>(static_cast<Char&>(*this).sprite)
+				->charge(enemy->pos);
+		}
 		spend(attackDelay() * 2.0f);
 		beamCharged = true;
 		return true;
@@ -308,20 +322,27 @@ bool Eye::doAttack(Char* enemy) {
 	levels::Level& level = *Dungeon::level;
 	if (boolAt(level.heroFOV, pos, "Dungeon.level.heroFOV") ||
 	    boolAt(level.heroFOV, collision, "Dungeon.level.heroFOV")) {
-		// Java: sprite.zap(beam.collisionPos); return false; -- the zap
-		// animation's onComplete callback calls deathGaze() and next()
-		// (EyeSprite.java:127-136). CharSprite is unported, so that callback
-		// cannot run; refuse rather than silently skip the gaze.
+		// Java: sprite.zap(beam.collisionPos); return false; (:141-143).
+		// The zap animation's onComplete callback calls deathGaze() and
+		// next() (EyeSprite.java:127-136). With a sprite that callback runs;
+		// with the headless null sprite it cannot, so refuse rather than
+		// silently skip the gaze.
+		if (static_cast<Char&>(*this).sprite != nullptr) {
+			static_cast<sprites::EyeSprite*>(static_cast<Char&>(*this).sprite)
+				->zap(collision);
+			return false;
+		}
 		spd::throwJavaException(
 			"UnsupportedOperationException",
 			"Eye::doAttack() is not implemented yet: the animated zap needs "
 			"EyeSprite::zap and its onComplete callback (Eye.java:141-143), "
-			"which are not ported");
+			"and there is no sprite to run it");
 	}
 
 	// Java: sprite.idle(); deathGaze(); return true; (:145-147)
-	skipOrRefuseSprite(static_cast<Char&>(*this).sprite, "Eye::doAttack()",
-	                   "CharSprite::idle (Eye.java:145)");
+	if (static_cast<Char&>(*this).sprite != nullptr) {
+		static_cast<Char&>(*this).sprite->idle();
+	}
 	deathGaze();
 	return true;
 }
@@ -387,21 +408,9 @@ void Eye::deathGaze() {
 			//       dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
 			//       (:193-194)
 			int32_t dmg = Random::NormalIntRange(30, 50);
-
-			// statModifier is exactly 1 with no hero, or with a hero that
-			// carries no AscensionChallenge; a hero WITH the buff needs the
-			// unported modifiers map, so refuse (the Shaman/Warlock
-			// convention). The RNG draw above happened first, like Java.
-			Char* const ascensionHero = Dungeon::heroChar();
-			if (ascensionHero != nullptr &&
-			    ascensionHero->buff(kAscensionChallenge) != nullptr) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Eye::deathGaze() is not implemented yet: it needs "
-					"AscensionChallenge::statModifier's modifiers map "
-					"(AscensionChallenge.java:105-125), which is not ported");
-			}
-			dmg = spd::Math::round(static_cast<float>(dmg) * 1.0f);
+			dmg = spd::Math::round(
+				static_cast<float>(dmg) *
+				buffs::AscensionChallenge::statModifier(*this));
 
 			// Java: ch.damage( dmg, new DeathGaze() ); (:196)
 			ch->damage(dmg, Char::DamageSource(kDeathGaze));
@@ -412,11 +421,18 @@ void Eye::deathGaze() {
 			//               Random.IntRange( 1, 2 ));
 			//       } (:198-201)
 			if (boolAt(level.heroFOV, cell, "Dungeon.level.heroFOV")) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Eye::deathGaze() is not implemented yet: the hit flash "
-					"needs CharSprite::flash and CellEmitter/PurpleParticle "
-					"(Eye.java:198-201), which are not ported");
+				if (ch->sprite != nullptr) {
+					ch->sprite->flash();
+				}
+				// The draw is made even when the headless emitter is null:
+				// the RNG sequence is game state (docs/DETERMINISM.md).
+				const int32_t sparks = Random::IntRange(1, 2);
+				watabou::noosa::particles::Emitter* const emitter =
+					effects::CellEmitter::center(cell);
+				if (emitter != nullptr) {
+					emitter->burst(
+						effects::particles::PurpleParticle::BURST, sparks);
+				}
 			}
 
 			// Java: if (!ch.isAlive() && ch == Dungeon.hero) {
@@ -426,23 +442,17 @@ void Eye::deathGaze() {
 			//       } (:203-207)
 			// Dungeon.hero is read again here, after the damage, like Java.
 			if (!ch->isAlive() && ch == Dungeon::heroChar()) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Eye::deathGaze() is not implemented yet: it needs "
-					"Badges::validateDeathFromEnemyMagic, Dungeon::fail and "
-					"GLog (Eye.java:203-207), which are not ported");
+				Badges::validateDeathFromEnemyMagic();
+				Dungeon::fail(spd::findClass(kName));
+				utils::GLog::n(
+					messages::Messages::get(&kMsgEyeClass, "deathgaze_kill"));
 			}
 		} else {
 			// Java: ch.sprite.showStatus( CharSprite.NEUTRAL,
 			//                             ch.defenseVerb() ); (:209)
-			// The headless sprite is null, so there is nothing to draw; a
-			// real sprite would need CharSprite::showStatus, unported.
 			if (ch->sprite != nullptr) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Eye::deathGaze() is not implemented yet: the miss "
-					"status line needs CharSprite::showStatus and "
-					"Char::defenseVerb (Eye.java:209), which are not ported");
+				ch->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+				                       ch->defenseVerb());
 			}
 		}
 	}
@@ -503,6 +513,8 @@ spd::Ref<items::Item> Eye::createLoot() {
 				"Eye::createLoot(): Dungeon.level is null (Eye.java:231)");
 		}
 		levels::Level& level = *Dungeon::level;
+		// Java: loot = new Dewdrop(); (returned by this branch)
+		const spd::Ref<items::Item> loot = spd::makeRef<items::Dewdrop>();
 		int32_t ofs;
 		do {
 			ofs = PathFinder::NEIGHBOURS8[static_cast<size_t>(Random::Int(8))];
@@ -519,13 +531,20 @@ spd::Ref<items::Item> Eye::createLoot() {
 		} while (level.solid[static_cast<size_t>(pos + ofs)] &&
 		         !level.passable[static_cast<size_t>(pos + ofs)]);
 
-		// Java: Dungeon.level.drop(new Dewdrop(), ...).sprite.drop(...).
-		// Dewdrop, Level::drop and the Heap sprite are unported.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Eye::createLoot() is not implemented yet: the dew branch needs "
-			"Dewdrop, Level::drop and the Heap sprite (Eye.java:232-237), "
-			"which are not ported");
+		// Java: if (Dungeon.level.heaps.get(pos+ofs) == null) {
+		//           Dungeon.level.drop(new Dewdrop(), pos+ofs).sprite.drop(pos);
+		//       } else {
+		//           Dungeon.level.drop(new Dewdrop(), pos+ofs).sprite.drop(pos+ofs);
+		//       }
+		const int32_t cell = pos + ofs;
+		const bool heapEmpty = level.heaps.get(cell) == nullptr;
+		const spd::Ref<items::Heap> dropped =
+			level.drop(spd::makeRef<items::Dewdrop>(), cell);
+		// The heap's ItemSprite exists only when a scene created it.
+		if (dropped != nullptr && dropped->sprite != nullptr) {
+			dropped->sprite->drop(heapEmpty ? pos : cell);
+		}
+		return loot;
 	}
 	}
 }

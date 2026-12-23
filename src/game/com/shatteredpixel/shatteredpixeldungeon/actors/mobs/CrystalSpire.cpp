@@ -25,8 +25,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -67,6 +69,14 @@ const char* const SPRITE = "sprite";
 const char* const HITS = "hits";
 const char* const ABILITY_COOLDOWN = "ability_cooldown";
 const char* const TARGETED_CELLS = "targeted_cells";
+
+// Messages class chain for Messages.get(Char.class, "kill", name())
+// (CrystalSpire.java:164): Char -> Actor -> java.lang.Object.
+const messages::MessageClass kMsgObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kMsgObjectClass};
+const messages::MessageClass kMsgCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kMsgActorClass};
 
 // The sprite variants the constructor can select (CrystalSpire.java:
 // 475-485). Visual selectors only.
@@ -221,11 +231,10 @@ bool CrystalSpire::act() {
 
 	throwItems();
 
-	// SEAM: sprite.hideAlert(); sprite.hideLost(); -- VFX.
+	// Java: sprite.hideAlert(); sprite.hideLost();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("CrystalSpire::act()",
-		               "CrystalSpireSprite::hideAlert/hideLost "
-		               "(CrystalSpire.java:97-98)");
+		static_cast<Char&>(*this).sprite->hideAlert();
+		static_cast<Char&>(*this).sprite->hideLost();
 	}
 
 	// mob logic
@@ -316,10 +325,13 @@ bool CrystalSpire::act() {
 						level.occupyCell(*ch);
 					}
 				} else if (ch == hero) {
-					// Java: GLog.n(...); Dungeon.fail(this); (:164-165)
-					unportedMethod("CrystalSpire::act()",
-					               "GLog and Dungeon::fail "
-					               "(CrystalSpire.java:164-165)");
+					// Java: GLog.n(Messages.capitalize(
+					//           Messages.get(Char.class, "kill", name())));
+					//       Dungeon.fail(this); (:164-165)
+					utils::GLog::n(messages::Messages::capitalize(
+						messages::Messages::get(&kMsgCharClass, "kill",
+						                        name())));
+					Dungeon::fail(spd::findClass(kName));
 				}
 			}
 		}
@@ -514,11 +526,10 @@ bool CrystalSpire::interact(Char* c) {
 		return true;
 	}
 	// Java (:317): Pickaxe p = Dungeon.hero.belongings.getItem(Pickaxe.class);
-	// and then the whole sprite-attack callback. Hero::belongings and the
-	// Pickaxe item are unported.
+	// and then the whole sprite-attack callback. The Pickaxe item is unported.
 	unportedMethod(
 		"CrystalSpire::interact()",
-		"Hero::belongings, Pickaxe and the attack callback "
+		"items.quest.Pickaxe and the attack callback "
 		"(CrystalSpire.java:317-467)");
 }
 
@@ -579,31 +590,6 @@ void CrystalSpire::restoreFromBundle(spd::Bundle& bundle) {
 		targetedCells.push_back(targets);
 		i++;
 	}
-}
-
-// Java: Char.throwItems() (Char.java:211-226), called from act() because this
-// mob is IMMOVABLE. The representable state is "no heap on the cell" (Java
-// does nothing) and it is passed through; a HEAP-typed heap refuses at the
-// unported drop. Same seam as RotHeart::throwItems().
-void CrystalSpire::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"CrystalSpire::throwItems(): Dungeon.level is null (Java NPEs "
-			"at Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod(
-		"CrystalSpire::throwItems()",
-		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
-		"Tengu's BombItem/ShockerItem exclusions are unported too");
 }
 
 }  // namespace mobs

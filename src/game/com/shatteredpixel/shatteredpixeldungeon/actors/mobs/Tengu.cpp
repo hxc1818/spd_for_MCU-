@@ -16,6 +16,7 @@
 #include "compat/java_list.h"
 #include "compat/java_map.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -34,6 +35,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SmokeParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
@@ -41,11 +45,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/TengusMask.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonBossLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -195,15 +203,6 @@ PrisonBossSeam& prisonBossSeam() {
 // Shared helpers.
 // ---------------------------------------------------------------------------
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for direct dereferences. Java NPEs when it is null; the port
 // refuses loudly instead of touching a null Ref (Mob.cpp's policy, but this
 // helper is file-local: Mob::requireLevel is private and hidden here).
@@ -315,6 +314,16 @@ void bossScorePenalty(const char* method) {
 	Statistics::bossScores[1] -= 100;
 }
 
+// Java: target.sprite.parent.add(new Lightning(from, to, null)). The parent
+// group only exists in a live scene; headless has nothing to draw on.
+void addLightning(Char& target, int32_t from, int32_t to) {
+	if (target.sprite == nullptr || target.sprite->parent == nullptr) {
+		return;
+	}
+	target.sprite->parent->add(spd::makeRef<effects::Lightning>(
+		from, to, spd::Ref<watabou::utils::Callback>()));
+}
+
 // Java: Dungeon.hero for the direct dereferences in the ability code.
 Char& heroForAbility(const char* method) {
 	if (!Dungeon::hero) {
@@ -342,6 +351,23 @@ const spd::Class* fireBlobClass() {
 	return classOf(kFireBlob, "Tengu.FireAbility");
 }
 
+// Messages class chain for Messages.get(Electricity.class, "ondeath")
+// (Tengu.java:1076): Electricity -> Blob -> Actor -> java.lang.Object, the
+// chain Electricity.cpp builds for its own lookup.
+const messages::MessageClass* electricityMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                  nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+		&kObjectClass};
+	static const messages::MessageClass kBlobClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob",
+		&kActorClass};
+	static const messages::MessageClass kElectricityClass{kElectricity,
+	                                                       &kBlobClass};
+	return &kElectricityClass;
+}
+
 const spd::Class* shockerBlobClass() {
 	return classOf(kShockerBlob, "Tengu.ShockerAbility");
 }
@@ -359,12 +385,22 @@ int32_t circleCell(int32_t cell, int32_t direction, const char* where) {
 }
 
 // Java: ((PrisonBossLevel)Dungeon.level).state() -- a cast that throws when
-// the level is not a PrisonBossLevel, and a member the unported class owns.
+// the level is not a PrisonBossLevel.
 Tengu::PrisonBossState prisonBossState() {
 	levels::Level& level = levelOrThrow("Tengu (PrisonBossLevel.state)");
 	if (std::strcmp(level.javaClassName(), kPrisonBossLevel) == 0) {
-		unportedMethod("Tengu",
-		               "levels.PrisonBossLevel::state() (Tengu.java:137)");
+		switch (static_cast<levels::PrisonBossLevel&>(level).state()) {
+		case levels::PrisonBossLevel::State::START:
+			return Tengu::PrisonBossState::START;
+		case levels::PrisonBossLevel::State::FIGHT_START:
+			return Tengu::PrisonBossState::FIGHT_START;
+		case levels::PrisonBossLevel::State::FIGHT_PAUSE:
+			return Tengu::PrisonBossState::FIGHT_PAUSE;
+		case levels::PrisonBossLevel::State::FIGHT_ARENA:
+			return Tengu::PrisonBossState::FIGHT_ARENA;
+		case levels::PrisonBossLevel::State::WON:
+			return Tengu::PrisonBossState::WON;
+		}
 	}
 	if (prisonBossSeam().installed) {
 		return prisonBossSeam().state;
@@ -710,13 +746,124 @@ void Tengu::jump() {
 	int32_t newPos = pos;
 
 	if (std::strcmp(level.javaClassName(), kPrisonBossLevel) == 0) {
-		// Both arena branches need the unported PrisonBossLevel:
-		// cleanTenguCell/randomTenguCellPos/placeTrapsInTenguCell in phase 1
-		// and the arena's random cell in phase 2. Refuse rather than invent.
-		unportedMethod(
-			"Tengu::jump()",
-			"levels.PrisonBossLevel (cleanTenguCell, randomTenguCellPos, "
-			"placeTrapsInTenguCell, Tengu.java:240-328)");
+		levels::PrisonBossLevel& prison =
+			static_cast<levels::PrisonBossLevel&>(level);
+		if (enemy == nullptr) {
+			// Java dereferences enemy.pos in both branches.
+			spd::throwJavaException(
+				"NullPointerException",
+				"Tengu::jump(): enemy is null (Java NPEs at enemy.pos, "
+				"Tengu.java:264)");
+		}
+
+		// if we're in phase 1, want to warp around within the room
+		if (prison.state() == levels::PrisonBossLevel::State::FIGHT_START) {
+			// Java: level.cleanTenguCell(); (:258)
+			prison.cleanTenguCell();
+
+			int32_t tries = 100;
+			do {
+				newPos = prison.randomTenguCellPos();
+				tries--;
+			} while (tries > 0 &&
+			         (prison.trueDistance(newPos, enemy->pos) <= 3.5f ||
+			          prison.trueDistance(
+			              newPos, heroForAbility("Tengu::jump()").pos) <=
+			              3.5f ||
+			          Actor::findChar(newPos) != nullptr));
+
+			if (tries <= 0) {
+				newPos = pos;
+			}
+
+			// Java: if (level.heroFOV[pos]) CellEmitter.get(pos).burst(
+			//           Speck.factory( Speck.WOOL ), 6 );
+			if (flagAt(level.heroFOV, pos, "Tengu::jump()")) {
+				watabou::noosa::particles::Emitter* const emitter =
+					effects::CellEmitter::get(pos);
+				if (emitter != nullptr) {
+					emitter->burst(effects::Speck::factory(effects::Speck::WOOL),
+					               6);
+				}
+			}
+
+			// Java: sprite.move( pos, newPos ); move( newPos ); (:272-273)
+			if (Char::sprite != nullptr) {
+				static_cast<sprites::TenguSprite*>(Char::sprite)
+					->move(pos, newPos);
+			}
+			move(newPos, true);
+
+			if (flagAt(level.heroFOV, newPos, "Tengu::jump()")) {
+				watabou::noosa::particles::Emitter* const emitter =
+					effects::CellEmitter::get(newPos);
+				if (emitter != nullptr) {
+					emitter->burst(effects::Speck::factory(effects::Speck::WOOL),
+					               6);
+				}
+			}
+			watabou::noosa::Sample::instance().play(Assets::Sounds::PUFF);
+
+			// Java: float fill = 0.9f - 0.5f*((HP-(HT/2f))/(HT/2f));
+			//       level.placeTrapsInTenguCell(fill); (:278-279)
+			const float half = static_cast<float>(HT) / 2.0f;
+			const float fill =
+				0.9f -
+				0.5f * ((static_cast<float>(HP) - half) / half);
+			prison.placeTrapsInTenguCell(fill);
+
+			// otherwise, jump in a larger possible area, as the room is bigger
+		} else {
+			Char& hero = heroForAbility("Tengu::jump()");
+
+			int32_t tries = 100;
+			do {
+				newPos = Random::Int(level.length());
+				tries--;
+			} while (tries > 0 &&
+			         (flagAt(level.solid, newPos, "Tengu::jump()") ||
+			          level.distance(newPos, enemy->pos) < 5 ||
+			          level.distance(newPos, enemy->pos) > 7 ||
+			          level.distance(newPos, hero.pos) < 5 ||
+			          level.distance(newPos, hero.pos) > 7 ||
+			          level.distance(newPos, pos) < 5 ||
+			          Actor::findChar(newPos) != nullptr ||
+			          level.heaps.get(newPos) != nullptr));
+
+			if (tries <= 0) {
+				newPos = pos;
+			}
+
+			if (flagAt(level.heroFOV, pos, "Tengu::jump()")) {
+				watabou::noosa::particles::Emitter* const emitter =
+					effects::CellEmitter::get(pos);
+				if (emitter != nullptr) {
+					emitter->burst(effects::Speck::factory(effects::Speck::WOOL),
+					               6);
+				}
+			}
+
+			if (Char::sprite != nullptr) {
+				static_cast<sprites::TenguSprite*>(Char::sprite)
+					->move(pos, newPos);
+			}
+			move(newPos, true);
+
+			if (arenaJumps < 4) {
+				arenaJumps++;
+			}
+
+			if (flagAt(level.heroFOV, newPos, "Tengu::jump()")) {
+				watabou::noosa::particles::Emitter* const emitter =
+					effects::CellEmitter::get(newPos);
+				if (emitter != nullptr) {
+					emitter->burst(effects::Speck::factory(effects::Speck::WOOL),
+					               6);
+				}
+			}
+			watabou::noosa::Sample::instance().play(Assets::Sounds::PUFF);
+		}
+
 	} else {
 		// Java: Level level = Dungeon.level;
 		//       newPos = level.randomRespawnCell( this );
@@ -733,13 +880,27 @@ void Tengu::jump() {
 		// newPos); -- VFX only.
 		// Mob::sprite() (Java's method) hides Char's `sprite` field, so the
 		// field is read through a base-qualified name, like Mob::spriteField.
+		if (flagAt(level.heroFOV, pos, "Tengu::jump()")) {
+			watabou::noosa::particles::Emitter* const emitter =
+				effects::CellEmitter::get(pos);
+			if (emitter != nullptr) {
+				emitter->burst(effects::Speck::factory(effects::Speck::WOOL), 6);
+			}
+		}
 		if (Char::sprite != nullptr) {
-			unportedMethod("Tengu::jump()",
-			               "TenguSprite::move and CellEmitter "
-			               "(Tengu.java:318-324)");
+			static_cast<sprites::TenguSprite*>(Char::sprite)
+				->move(pos, newPos);
 		}
 		// Java: move(newPos) -> Char.move(step, travelling = true).
 		move(newPos, true);
+		if (flagAt(level.heroFOV, newPos, "Tengu::jump()")) {
+			watabou::noosa::particles::Emitter* const emitter =
+				effects::CellEmitter::get(newPos);
+			if (emitter != nullptr) {
+				emitter->burst(effects::Speck::factory(effects::Speck::WOOL), 6);
+			}
+		}
+		watabou::noosa::Sample::instance().play(Assets::Sounds::PUFF);
 	}
 }
 
@@ -900,11 +1061,11 @@ bool Tengu::throwBomb(Char* thrower, Char* target) {
 	}
 
 	if (thrower->sprite != nullptr) {
-		// Java: thrower.sprite.zap(finalTargetCell) and the MissileSprite
-		// callback (:592-603).
-		unportedMethod(
-			"Tengu::throwBomb()",
-			"CharSprite::zap and MissileSprite (Tengu.java:592-603)");
+		// Java: thrower.sprite.zap(finalTargetCell) then a MissileSprite
+		// whose callback runs item.onThrow + thrower.next (:592-603).
+		// The missile flight is VFX; the callback is applied synchronously
+		// below (documented in Tengu.h), so only the zap is drawn here.
+		thrower->sprite->zap(targetCell);
 	}
 
 	// The missile is asynchronous VFX in Java. The representable gameplay is
@@ -948,12 +1109,16 @@ bool Tengu::throwFire(Char* thrower, Char* target) {
 		if (*aim.sourcePos + PathFinder::CIRCLE8[static_cast<size_t>(i)] ==
 		    firstStep) {
 			if (thrower->sprite != nullptr) {
-				// Java: thrower.sprite.zap(target.pos) and
-				// thrower.sprite.emitter()... (:755-758).
-				unportedMethod(
-					"Tengu::throwFire()",
-					"CharSprite::zap/emitter and Speck particles "
-					"(Tengu.java:755-758)");
+				// Java: thrower.sprite.zap(target.pos);
+				thrower->sprite->zap(target->pos);
+				// Java: thrower.sprite.emitter().start(
+				//           Speck.factory(Speck.STEAM), .03f, 10);
+				watabou::noosa::particles::Emitter* const emitter =
+					thrower->sprite->emitter();
+				if (emitter != nullptr) {
+					emitter->start(effects::Speck::factory(effects::Speck::STEAM),
+					               0.03f, 10);
+				}
 			}
 			spd::Ref<FireAbility> const fire =
 				buffs::Buff::append<FireAbility>(refOf(thrower),
@@ -1009,9 +1174,11 @@ bool Tengu::throwShocker(Char* thrower, Char* target) {
 	}
 
 	if (thrower->sprite != nullptr) {
-		unportedMethod(
-			"Tengu::throwShocker()",
-			"CharSprite::zap and MissileSprite (Tengu.java:960-971)");
+		// Java: thrower.sprite.zap(targetCell) then a MissileSprite whose
+		// callback runs item.onThrow + thrower.next (:960-971). The missile
+		// flight is VFX; the callback is applied synchronously below, so only
+		// the zap is drawn here.
+		thrower->sprite->zap(targetCell);
 	}
 
 	throwingChar = thrower;
@@ -1174,9 +1341,8 @@ bool Tengu::BombAbility::act() {
 					bossScorePenalty("Tengu.BombAbility::act()");
 
 					if (!ch->isAlive()) {
-						unportedMethod(
-							"Tengu.BombAbility::act()",
-							"Dungeon.fail(Tengu) (Tengu.java:647)");
+						// Java: Dungeon.fail(Tengu.class);
+						Dungeon::fail(spd::findClass(kName));
 					}
 				}
 			}
@@ -1512,9 +1678,7 @@ void Tengu::FireAbility::FireBlob::use(effects::BlobEmitter* emitter) {
 			"Tengu.java:917)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.STEAM ), 0.2f );
-	unportedMethod("FireBlob::use()",
-	               "effects.BlobEmitter::pour and Speck particles "
-	               "(Tengu.java:917)");
+	emitter->pour(effects::Speck::factory(effects::Speck::STEAM), 0.2f);
 }
 
 // Java: @Override public String tileDesc() (:920-923)
@@ -1553,20 +1717,40 @@ bool Tengu::ShockerAbility::act() {
 			"NullPointerException",
 			"Tengu.ShockerAbility::act(): target is null (Tengu.java:989)");
 	}
-	if (target->sprite != nullptr) {
-		// Java: target.sprite.parent.add(new Lightning(...)) and the
-		// lightning sound (:989-1005).
-		unportedMethod("Tengu.ShockerAbility::act()",
-		               "Lightning VFX and Sample audio (Tengu.java:989-1005)");
-	}
 
 	if (!shockingOrdinals.has_value()) {
 		shockingOrdinals = Random::Int(2) == 1;
 		spreadblob();
 	} else if (*shockingOrdinals) {
+		// Java: target.sprite.parent.add(new Lightning(
+		//     shockerPos - 1 - Dungeon.level.width(),
+		//     shockerPos + 1 + Dungeon.level.width(), null));
+		//       ... the mirrored diagonal ...
+		//       if (Dungeon.level.distance(Dungeon.hero.pos, shockerPos) <= 1)
+		//           Sample.INSTANCE.play( Assets.Sounds.LIGHTNING );
+		levels::Level& level = levelOrThrow("Tengu.ShockerAbility::act()");
+		addLightning(*target, shockerPos - 1 - level.width(),
+		             shockerPos + 1 + level.width());
+		addLightning(*target, shockerPos - 1 + level.width(),
+		             shockerPos + 1 - level.width());
+		if (level.distance(
+		        heroForAbility("Tengu.ShockerAbility::act()").pos,
+		        shockerPos) <= 1) {
+			watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
+		}
 		shockingOrdinals = false;
 		spreadblob();
 	} else {
+		// Java: the orthogonal and the horizontal Lightning (:1000-1005).
+		levels::Level& level = levelOrThrow("Tengu.ShockerAbility::act()");
+		addLightning(*target, shockerPos - level.width(),
+		             shockerPos + level.width());
+		addLightning(*target, shockerPos - 1, shockerPos + 1);
+		if (level.distance(
+		        heroForAbility("Tengu.ShockerAbility::act()").pos,
+		        shockerPos) <= 1) {
+			watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
+		}
 		shockingOrdinals = true;
 		spreadblob();
 	}
@@ -1683,11 +1867,12 @@ void Tengu::ShockerAbility::ShockerBlob::evolve() {
 							"Tengu.ShockerAbility.ShockerBlob::"
 							"evolve()");
 						if (!ch->isAlive()) {
-							unportedMethod(
-								"Tengu.ShockerAbility.ShockerBlob::"
-								"evolve()",
-								"Dungeon.fail(Tengu) and GLog.n "
-								"(Tengu.java:1075-1076)");
+							// Java: Dungeon.fail(Tengu.class);
+							//       GLog.n(Messages.get(Electricity.class,
+							//                          "ondeath"));
+							Dungeon::fail(spd::findClass(kName));
+							utils::GLog::n(messages::Messages::get(
+								electricityMessageClass(), "ondeath"));
 						}
 					}
 				}
@@ -1710,9 +1895,7 @@ void Tengu::ShockerAbility::ShockerBlob::use(effects::BlobEmitter* emitter) {
 			"Tengu.java:1093)");
 	}
 	// Java: emitter.pour( SparkParticle.STATIC, 0.10f );
-	unportedMethod("ShockerBlob::use()",
-	               "effects.BlobEmitter::pour and SparkParticle "
-	               "(Tengu.java:1093)");
+	emitter->pour(effects::particles::SparkParticle::STATIC, 0.10f);
 }
 
 // Java: @Override public String tileDesc() (:1096-1099)

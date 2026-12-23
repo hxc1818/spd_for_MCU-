@@ -10,6 +10,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -29,6 +30,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGeomancerSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -337,17 +341,15 @@ bool GnollGeomancer::getFurther(int target) {
 // Java: @Override public boolean interact(Char c) (:192-266)
 bool GnollGeomancer::interact(Char* c) {
 	if (c != Dungeon::heroChar() || buff(kRockArmorName) == nullptr) {
-		// Java: return super.interact(c); -- Char::interact is not ported.
-		unportedMethod("GnollGeomancer::interact()",
-		               "Char::interact (GnollGeomancer.java:195)");
+		// Java: return super.interact(c);
+		return Char::interact(c);
 	}
 	// Java (:197-262): the Pickaxe from hero.belongings, then the hero's
 	// sprite-attack callback that damages the rock armor and triggers the
-	// boss phase transitions. Both the Pickaxe item and Hero::belongings are
-	// unported.
+	// boss phase transitions. Pickaxe is unported.
 	unportedMethod(
 		"GnollGeomancer::interact()",
-		"Hero::belongings, Pickaxe and the attack callback "
+		"items.quest.Pickaxe and the sprite attack callback "
 		"(GnollGeomancer.java:197-262)");
 }
 
@@ -407,9 +409,10 @@ void GnollGeomancer::linkSapper(GnollSapper* sapper) {
 	}
 	sapperID = sapper->id();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("GnollGeomancer::linkSapper()",
-		               "GnollGeomancerSprite::setupArmor "
-		               "(GnollGeomancer.java:308)");
+		// Java: ((GnollGeomancerSprite)sprite).setupArmor();
+		static_cast<sprites::GnollGeomancerSprite*>(
+			static_cast<Char&>(*this).sprite)
+			->setupArmor();
 	}
 }
 
@@ -429,9 +432,10 @@ void GnollGeomancer::loseSapper() {
 	if (sapperID != -1) {
 		sapperID = -1;
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("GnollGeomancer::loseSapper()",
-			               "GnollGeomancerSprite::loseArmor "
-			               "(GnollGeomancer.java:322)");
+			// Java: ((GnollGeomancerSprite)sprite).loseArmor();
+			static_cast<sprites::GnollGeomancerSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->loseArmor();
 		}
 	}
 }
@@ -553,8 +557,8 @@ void GnollGeomancer::carveRockAndDash() {
 					"returned null (GnollGeomancer.java:406)");
 			}
 			if (heap->sprite != nullptr) {
-				unportedMethod("GnollGeomancer::carveRockAndDash()",
-				               "Heap.sprite.drop (GnollGeomancer.java:406)");
+				// Java: ... .sprite.drop();
+				heap->sprite->drop();
 			}
 			level.map[static_cast<std::size_t>(i)] =
 				levels::Terrain::EMPTY_DECO;
@@ -1025,10 +1029,12 @@ void GnollGeomancer::doRockThrowAttack(Char* source, int32_t from,
 				kParalysis, isA(ch, kGnollGuard) ? 10.0f : 3.0f);
 		} else if (!ch->isAlive() && ch == Dungeon::heroChar()) {
 			// Java: Badges.validateDeathFromEnemyMagic();
-			//       Dungeon.fail( source.getClass() ); GLog.n( ... );
-			unportedMethod("GnollGeomancer::doRockThrowAttack()",
-			               "Badges, Dungeon::fail and GLog "
-			               "(GnollGeomancer.java:738-742)");
+			//       Dungeon.fail( source.getClass() );
+			//       GLog.n( Messages.get( GnollGeomancer.class, "rock_kill" ) );
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(source->javaClassName()));
+			utils::GLog::n(
+				messages::Messages::get(geomancerMessageClass(), "rock_kill"));
 		}
 
 		if (std::find(knockedChars.begin(), knockedChars.end(), ch) ==
@@ -1144,31 +1150,6 @@ bool GnollGeomancer::prepRockFallAttack(Char* target, Char* source,
 	return true;
 }
 
-// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
-// because this mob is IMMOVABLE. The representable state is "no heap on the
-// cell" (Java does nothing) and it is passed through; a HEAP-typed heap
-// refuses at the unported drop. Same seam as RotHeart::throwItems().
-void GnollGeomancer::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"GnollGeomancer::throwItems(): Dungeon.level is null (Java NPEs "
-			"at Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod(
-		"GnollGeomancer::throwItems()",
-		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
-		"Tengu's BombItem/ShockerItem exclusions are unported too");
-}
-
 // ---------------------------------------------------------------------------
 // Save (:877-916).
 // ---------------------------------------------------------------------------
@@ -1265,9 +1246,17 @@ void GnollGeomancer::GnollRockFall::affectChar(Char* ch) {
 			charRef(*ch, "GnollGeomancer$GnollRockFall::affectChar()"),
 			kParalysis, isA(ch, kGnollGuard) ? 10.0f : 3.0f);
 	} else if (ch == Dungeon::heroChar()) {
-		// Java: Dungeon.fail( target ); GLog.n( ... );
-		unportedMethod("GnollGeomancer$GnollRockFall::affectChar()",
-		               "Dungeon::fail and GLog (GnollGeomancer.java:847-848)");
+		// Java: Dungeon.fail( target );
+		//       GLog.n( Messages.get( GnollGeomancer.class, "rockfall_kill" ) );
+		if (target == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"GnollGeomancer$GnollRockFall::affectChar(): target is null "
+				"(Java NPEs at Dungeon.fail, GnollGeomancer.java:847)");
+		}
+		Dungeon::fail(spd::findClass(target->javaClassName()));
+		utils::GLog::n(messages::Messages::get(geomancerMessageClass(),
+		                                      "rockfall_kill"));
 	}
 }
 

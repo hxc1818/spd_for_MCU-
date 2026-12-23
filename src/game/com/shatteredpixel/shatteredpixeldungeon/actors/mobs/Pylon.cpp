@@ -8,6 +8,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -16,9 +17,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesBossLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/PylonSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -40,7 +49,8 @@ const char* const kName =
 
 // The classes Pylon names. LockedFloor and Electricity are ported and only
 // referenced as strings here, so the linker anchors below keep their TUs in a
-// static archive. DM300 and CavesBossLevel are unported.
+// static archive. DM300 and CavesBossLevel are ported too (DM300.cpp,
+// CavesBossLevel.cpp) and are named here for the instanceof/cast checks.
 const char* const kLockedFloor =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LockedFloor";
 const char* const kElectricity =
@@ -58,6 +68,17 @@ const char* const TARGET_NEIGHBOUR = "target_neighbour";
 // Java's Alignment enum declaration order.
 const char* const kAlignmentNames[] = {"ENEMY", "NEUTRAL", "ALLY"};
 
+// Messages class chain for Messages.get(Electricity.class, "ondeath")
+// (Pylon.java:145): Electricity -> Blob -> Actor -> java.lang.Object, the
+// same chain Electricity.cpp builds for its own lookup.
+const messages::MessageClass kMsgObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kMsgObjectClass};
+const messages::MessageClass kMsgBlobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob",
+	&kMsgActorClass};
+const messages::MessageClass kMsgElectricityClass{kElectricity, &kMsgBlobClass};
+
 // Linker anchors (see the static-archive rule). Never called; the volatile
 // pointer keeps the lambda -- and so the referenced class's TU -- alive.
 spd::Ref<buffs::LockedFloor> (*volatile const kLinkLockedFloor)() = []() {
@@ -72,15 +93,6 @@ spd::Ref<blobs::Electricity> (*volatile const kLinkElectricity)() = []() {
 // by their string literal.
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon", Pylon);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for direct dereferences: Java NPEs on null, the port refuses
 // loudly instead of touching a null Ref.
@@ -193,10 +205,10 @@ bool Pylon::act() {
 
 	throwItems();
 
-	// Java: sprite.hideAlert(); sprite.hideLost(); -- sprite-only.
+	// Java: sprite.hideAlert(); sprite.hideLost();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Pylon::act()",
-		               "PylonSprite::hideAlert/hideLost (Pylon.java:81-82)");
+		static_cast<Char&>(*this).sprite->hideAlert();
+		static_cast<Char&>(*this).sprite->hideLost();
 	}
 
 	// mob logic
@@ -228,8 +240,7 @@ bool Pylon::act() {
 
 	// Java: sprite.flash();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Pylon::act()",
-		               "PylonSprite::flash (Pylon.java:106)");
+		static_cast<Char&>(*this).sprite->flash();
 	}
 
 	bool visible = flagAt(level.heroFOV, pos, "Pylon::act(): heroFOV");
@@ -240,10 +251,26 @@ bool Pylon::act() {
 	}
 
 	if (visible) {
-		// Java draws a Lightning effect, bursts SparkParticles and plays the
-		// lightning sound. All three are unported VFX/SFX and change no game
-		// state, so the branch is skipped; the shock loop below still runs.
-		(void)visible;
+		for (const int32_t cell : shockCells) {
+			// Java: sprite.parent.add(new Lightning(sprite.center(),
+			//       DungeonTilemap.raisedTileCenterToWorld(cell), null));
+			if (static_cast<Char&>(*this).sprite != nullptr &&
+			    static_cast<Char&>(*this).sprite->parent != nullptr) {
+				static_cast<Char&>(*this).sprite->parent->add(
+					spd::makeRef<effects::Lightning>(
+						static_cast<Char&>(*this).sprite->center(),
+						tiles::DungeonTilemap::raisedTileCenterToWorld(cell),
+						spd::Ref<watabou::utils::Callback>()));
+			}
+			// Java: CellEmitter.get(cell).burst(SparkParticle.FACTORY, 3);
+			watabou::noosa::particles::Emitter* const emitter =
+				effects::CellEmitter::get(cell);
+			if (emitter != nullptr) {
+				emitter->burst(effects::particles::SparkParticle::FACTORY, 3);
+			}
+		}
+		// Java: Sample.INSTANCE.play( Assets.Sounds.LIGHTNING );
+		watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 	}
 
 	for (const int32_t cell : shockCells) {
@@ -266,8 +293,7 @@ void Pylon::shockChar(Char* ch) {
 	    std::strcmp(ch->javaClassName(), kDM300) != 0) {
 		// Java: ch.sprite.flash();
 		if (ch->sprite != nullptr) {
-			unportedMethod("Pylon::shockChar()",
-			               "CharSprite::flash (Pylon.java:137)");
+			ch->sprite->flash();
 		}
 		// Java: ch.damage(Random.NormalIntRange(10, 20), new Electricity());
 		// Electricity is a Blob, not a Buff/Char, so the DamageSource token
@@ -288,10 +314,9 @@ void Pylon::shockChar(Char* ch) {
 			if (!ch->isAlive()) {
 				// Java: Dungeon.fail(DM300.class);
 				//       GLog.n(Messages.get(Electricity.class, "ondeath"));
-				unportedMethod(
-					"Pylon::shockChar()",
-					"Dungeon.fail(DM300.class) and GLog.n(Messages.get("
-					"Electricity.class, \"ondeath\")) (Pylon.java:144-145)");
+				Dungeon::fail(spd::findClass(kDM300));
+				utils::GLog::n(messages::Messages::get(&kMsgElectricityClass,
+				                                      "ondeath"));
 			}
 		}
 	}
@@ -303,8 +328,8 @@ void Pylon::activate() {
 	state = HUNTING;  // so allies know to attack it
 	// Java: ((PylonSprite) sprite).activate();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("Pylon::activate()",
-		               "PylonSprite::activate (Pylon.java:154)");
+		static_cast<sprites::PylonSprite*>(static_cast<Char&>(*this).sprite)
+			->activate();
 	}
 }
 
@@ -385,8 +410,7 @@ void Pylon::die() {
 			"(Pylon.java:216 casts)",
 			level.javaClassName());
 	}
-	unportedMethod("Pylon::die()",
-	               "levels.CavesBossLevel::eliminatePylon (Pylon.java:216)");
+	static_cast<levels::CavesBossLevel&>(level).eliminatePylon();
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:222-227)
@@ -405,32 +429,6 @@ void Pylon::restoreFromBundle(spd::Bundle& bundle) {
 		static_cast<int>(sizeof(kAlignmentNames) / sizeof(kAlignmentNames[0]))));
 	Mob::restoreFromBundle(bundle);
 	targetNeighbor = bundle.getInt(TARGET_NEIGHBOUR);
-}
-
-// Java: Char.throwItems() (:211-226), called from act() because this mob is
-// IMMOVABLE. The representable state is "no heap on the cell" (Java does
-// nothing) and it is passed through. A HEAP-typed heap would end in
-// Level::drop, a loud stub, so it refuses; Tengu's two item exclusions are
-// unported and cannot exist here, so the refusal is exact for this build.
-void Pylon::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"Pylon::throwItems(): Dungeon.level is null (Java NPEs at "
-			"Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod("Pylon::throwItems()",
-	               "Dungeon.level.drop and Heap.sprite.drop (Char.java:"
-	               "219-224); Tengu's BombItem/ShockerItem exclusions are "
-	               "unported too");
 }
 
 }  // namespace mobs

@@ -36,8 +36,6 @@
 // FATAL PATHS (re-exec'd child only, never in-process):
 //  * Wraith::spawnAt(pos) with no class reaches the unported RatSkull/
 //    TormentedSpirit exotic branch.
-//  * A second summonMinion with a live skeleton reaches the unported
-//    ScrollOfTeleportation.appear.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -689,18 +687,24 @@ void caseExoticWraith() {
 	(void)mobs::Wraith::spawnAt(40);
 }
 
-void caseTeleportSkeleton() {
+// A second summonMinion with a live skeleton teleports it through
+// ScrollOfTeleportation.appear (a regular path since wave 75).
+void testTeleportExistingSkeleton() {
 	resetWorld();
 	openLevel();
 	const auto n = spd::makeRef<mobs::Necromancer>();
 	n->pos = 40;
+	n->summoning = true;
 	n->summoningPos = 42;
 	n->summonMinion();
-	// The skeleton now exists and is active: a second summon takes the
-	// ScrollOfTeleportation.appear branch.
+	check(n->mySkeleton != nullptr, "first summon creates the skeleton");
+	if (n->mySkeleton == nullptr) return;
+
 	n->summoning = true;
 	n->summoningPos = 43;
 	n->summonMinion();
+	checkEq(n->mySkeleton->pos, 43,
+	        "a second summon teleports the existing skeleton");
 }
 
 struct Case {
@@ -710,7 +714,6 @@ struct Case {
 
 const Case kCases[] = {
 	{"exotic-wraith", caseExoticWraith},
-	{"teleport-skeleton", caseTeleportSkeleton},
 };
 
 // -- re-exec plumbing (same shape as tests/mobs/test_warlock.cpp) ----------
@@ -783,6 +786,7 @@ int main(int argc, char** argv) {
 	testSpectralSummonAndDeath();
 	testSpectralSave();
 	testRegistry();
+	testTeleportExistingSkeleton();
 
 	const std::string exe = selfExePath();
 	if (exe.empty()) {

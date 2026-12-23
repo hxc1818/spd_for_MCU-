@@ -8,6 +8,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -20,10 +21,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bee.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PurpleParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -89,6 +95,17 @@ const char* const kLockedFloor =
 const char* const kDeathGaze =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Eye$DeathGaze";
 
+// Messages chains: YogDzewa -> Mob -> Char -> Actor -> Object, and the shared
+// Char -> Actor -> Object for the "kill" line (YogDzewa.java:237).
+const messages::MessageClass kMsgObjectClass{"java.lang.Object", nullptr};
+const messages::MessageClass kMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kMsgObjectClass};
+const messages::MessageClass kMsgCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kMsgActorClass};
+const messages::MessageClass kMsgMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", &kMsgCharClass};
+const messages::MessageClass kMsgYogClass{kName, &kMsgMobClass};
+
 // ---------------------------------------------------------------------------
 // Save keys (:587-596), verbatim.
 // ---------------------------------------------------------------------------
@@ -142,15 +159,6 @@ const bool kRegisteredScorpio = SPD_REGISTER_CLASS(
 // ---------------------------------------------------------------------------
 // Helpers.
 // ---------------------------------------------------------------------------
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for the direct dereferences. Java throws NullPointerException;
 // the port has no null Ref dereference.
@@ -408,10 +416,10 @@ bool YogDzewa::act() {
 
 	throwItems();
 
-	// Java: sprite.hideAlert(); sprite.hideLost(); (:170-171) -- sprite VFX.
+	// Java: sprite.hideAlert(); sprite.hideLost(); (:170-171)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("YogDzewa::act()",
-		               "YogSprite::hideAlert/hideLost (YogDzewa.java:170-171)");
+		static_cast<Char&>(*this).sprite->hideAlert();
+		static_cast<Char&>(*this).sprite->hideLost();
 	}
 
 	// --- mob logic (:174-176) ----------------------------------------------
@@ -504,26 +512,38 @@ bool YogDzewa::act() {
 					              "YogDzewa::act(): heroFOV")) {
 						// Java: ch.sprite.flash();
 						// CellEmitter.center(pos).burst(PurpleParticle.BURST,
-						//     Random.IntRange(1, 2)); -- VFX.
+						//     Random.IntRange(1, 2)); (:230-233)
 						if (ch->sprite != nullptr) {
-							unportedMethod(
-								"YogDzewa::act()",
-								"CharSprite::flash and CellEmitter/"
-								"PurpleParticle (YogDzewa.java:230-233)");
+							ch->sprite->flash();
+						}
+						// The draw is made even when the headless emitter is
+						// null: the RNG sequence is game state
+						// (docs/DETERMINISM.md).
+						const int32_t sparks = Random::IntRange(1, 2);
+						watabou::noosa::particles::Emitter* const emitter =
+							effects::CellEmitter::center(pos);
+						if (emitter != nullptr) {
+							emitter->burst(
+								effects::particles::PurpleParticle::BURST,
+								sparks);
 						}
 					}
 					if (!ch->isAlive() && ch == hero) {
-						unportedMethod(
-							"YogDzewa::act()",
-							"Badges, Dungeon::fail and GLog "
-							"(YogDzewa.java:234-238)");
+						// Java: Badges.validateDeathFromEnemyMagic();
+						//       Dungeon.fail(this);
+						//       GLog.n(Messages.get(Char.class, "kill",
+						//                          name())); (:234-238)
+						Badges::validateDeathFromEnemyMagic();
+						Dungeon::fail(spd::findClass(kName));
+						utils::GLog::n(messages::Messages::get(
+							&kMsgCharClass, "kill", name()));
 					}
 				} else {
 					// Java: ch.sprite.showStatus(NEUTRAL, ch.defenseVerb());
 					if (ch->sprite != nullptr) {
-						unportedMethod(
-							"YogDzewa::act()",
-							"CharSprite::showStatus (YogDzewa.java:240)");
+						ch->sprite->showStatus(
+							sprites::CharSprite::NEUTRAL,
+							ch->defenseVerb());
 					}
 				}
 			}
@@ -755,13 +775,14 @@ void YogDzewa::damage(int32_t dmg, const Char::DamageSource& src) {
 		phase++;
 
 		updateVisibility(levelOrThrow("YogDzewa::damage()"));
-		// Java: GLog.n(Messages.get(this, "darkness")); -- message only.
-		// Java: sprite.showStatus(POSITIVE, Messages.get(this,
-		//     "invulnerable")); -- VFX.
+		// Java: GLog.n(Messages.get(this, "darkness"));
+		utils::GLog::n(messages::Messages::get(&kMsgYogClass, "darkness"));
+		// Java: sprite.showStatus(CharSprite.POSITIVE,
+		//     Messages.get(this, "invulnerable"));
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("YogDzewa::damage()",
-			               "YogSprite::showStatus and Messages "
-			               "(YogDzewa.java:416-417)");
+			static_cast<Char&>(*this).sprite->showStatus(
+				sprites::CharSprite::POSITIVE,
+				messages::Messages::get(&kMsgYogClass, "invulnerable"));
 		}
 
 		addFist(instantiateMob(removeFirst(fistSummons, "YogDzewa::damage()"),
@@ -981,12 +1002,14 @@ void YogDzewa::notice() {
 
 // Java: @Override public String description() (:576-585)
 spd::String YogDzewa::description() {
+	spd::String desc = Mob::description();
+
 	if (Statistics::spawnersAlive > 0) {
-		unportedMethod("YogDzewa::description()",
-		               "Messages and Mob::description's spawners suffix "
-		               "(YogDzewa.java:577-585)");
+		desc = desc + "\n\n" +
+		       messages::Messages::get(&kMsgYogClass, "desc_spawners");
 	}
-	return Mob::description();
+
+	return desc;
 }
 
 // Java: @Override storeInBundle (:598-615)
@@ -1024,30 +1047,6 @@ void YogDzewa::restoreFromBundle(spd::Bundle& bundle) {
 	// list instead of appending, exactly like readClassNames() above.
 	const std::vector<int> cells = bundle.getIntArray(TARGETED_CELLS);
 	targetedCells.assign(cells.begin(), cells.end());
-}
-
-// Java: Char.throwItems() (:211-226), called explicitly from YogDzewa::act().
-// The representable state is "no heap on the cell" (Java does nothing) and it
-// passes through. A HEAP-typed heap ends in Level::drop, a loud stub, so it
-// refuses; the unported Tengu bomb-item exclusions cannot exist here.
-void YogDzewa::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"YogDzewa::throwItems(): Dungeon.level is null (Java NPEs at "
-			"Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found = Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod("YogDzewa::throwItems()",
-	               "Dungeon.level.drop and Heap.sprite.drop "
-	               "(Char.java:219-224); Tengu's BombItem/ShockerItem "
-	               "exclusions are unported too");
 }
 
 // ---------------------------------------------------------------------------
