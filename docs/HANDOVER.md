@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`cd692191` (2026-12-22), after Waves 5-73.
+`04de0a59` (2026-12-23), after Waves 5-74.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -132,9 +132,9 @@ this first when resuming work.
 
 ## Where things stand
 
-- **CI:** the last recorded full run is at `d2bc9a13` (after Wave 70): **435**
+- **CI:** the last recorded full run is at `2b46f7ec` (after Wave 73): **440**
   ctest tests registered and all three ctest legs - `clang-release`,
-  `gcc-release` and `gcc-debug-noexcept` - passed **435/435** (Wave 69 alone
+  `gcc-release` and `gcc-debug-noexcept` - passed **440/440** (Wave 69 alone
   was 432/432 at `e2a6c479`). The Debug
   noexcept leg had exhausted the ubuntu runner's disk at Wave 53 (the final
   links died with `No space left on device` while every test passed on the
@@ -145,9 +145,8 @@ this first when resuming work.
   Wave 45 RNG-order fixes (left-to-right evaluation of
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
-  once-seen transient flake (risk 6) stays unexplained. Wave 73 has no CI
-  run yet: it was verified locally on the Windows clang build, full suite
-  **440/440** from an ASCII source path (see the Wave 73 entry).
+  once-seen transient flake (risk 6) stays unexplained. Wave 74 (443 tests)
+  is pushed but not recorded yet.
 - **Counts at `d2bc9a13`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
   the last production additions were Wave 60's `GooParticle.cpp` and
@@ -1579,11 +1578,44 @@ this first when resuming work.
     before the bosses die, and `scenes.wave46_transitions` wipes its stub
     filesystem scratch directory first (a leftover save/ranking record from
     a previous run failed it).
-  - Verification (local, no CI run for this wave yet): the windows-ninja
-    clang 23 Debug build, and the full 440-test suite run from an ASCII
-    source path - **440/440 passed** after the lanes and the fatal refresh
-    (the main `E:\` checkout's non-ASCII path breaks the tests' narrow-char
-    golden-file reads, so the full run was made in a `P:\` worktree).
+  - Verification: CI at `2b46f7ec` passed **440/440 on all three legs**. The
+    full suite also runs locally from an ASCII source path (the `E:\` checkout's
+    non-ASCII path breaks the tests' narrow-char golden-file reads).
+- **Wave 74 - refusal sweep across actors, items, world and frontend**
+  (`04de0a59`; lanes `feat/w74-actors`, `feat/w74-items`, `feat/w74-world`,
+  `feat/w74-ui`). 113 refusal sites closed.
+  - Actors (lane A, 37 sites): `Shaman` (zap sprite branch, Ascension
+    modifier, bolt-kill tail, miss status), `Succubus` (canonical
+    `ScrollOfTeleportation::appear`, heal/shield statuses, heart Speck),
+    `Golem` (appear, Imp quest loot, teleParticles/zap branches),
+    `RipperDemon` (hunting sprite/leap/lost tails), `CrystalGuardian`
+    (defense status, Bestiary + crumple), `Skeleton` (`die`'s armor/shield/
+    talent tails - zero refusals left), `Mimic` (`spawnAt` plain Mimic),
+    `YogFist` (bleeding status, bright/dark zap kill tails, invuln GLog).
+  - Items (lane B, 34 sites): `SpiritBow::proc` (the VFX-priority Actor with
+    the plant procs and Wild Momentum), Tomahawk bleed rings, `Food`
+    execute/satisfy/eatSFX with MeatPie/SupplyRation/Berry, MysteryMeat/
+    FrozenCarpaccio/PhantomMeat effects, `Wondrous` proc, Shuriken tint,
+    `TippedDart` durability/rangedHit/CLEAN, CleansingDart branches,
+    `CursedWand`'s SpawnGoldenMimic, `WandOfWarding`'s `Ward::interact` and
+    `BrokenSeal`'s selector/affix/WarriorShield.
+  - World (lane C, 13 sites): the dart/rockfall/grim/disintegration/
+    explosive trap hero-death tails and reclaimed badges, Alarm/Guardian
+    alarm GLog, TeleportationTrap's heap branch, `Level`'s level-feeling
+    draws with the trinket overrides, `VaultLevel::createMob`'s full rotation
+    (exact RNG order) and CavesBossLevel's `PylonEnergy` death.
+  - Frontend (lane D, 29 sites): ScrollPane key actions, Button hover key
+    name, LootIndicator click, ActionIndicator icon and BitmapText baseline
+    through the new no-RTTI `Visual::isBitmapText` tag, CustomNoteButton's
+    note selector, QuickRecipe's AlchemyScene wiring, WndCombo titles,
+    WndHero's disguised name, WndJournal notes tab + catalog scroll restore,
+    WndInfoMob/WndBlacksmith owning title sprites, DM200/201 vent logs,
+    `PixelScene` landscape/shake settings, JournalScene/WelcomeScene/
+    SurfaceScene music and controller paths, NewsScene article icons.
+  - Tests: new `test_wave74_world`, `test_wave74_item_refusals` and
+    `test_wave74_frontend`; `test_golem`, `test_skeleton`, `test_scroll_pane`
+    updated - **443 tests registered**. CI for this wave: pushed, not
+    recorded yet.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
