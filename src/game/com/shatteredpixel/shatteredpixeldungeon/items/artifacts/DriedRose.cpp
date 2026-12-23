@@ -519,7 +519,7 @@ void DriedRose::charge(actors::hero::Hero* target, float amount) {
 		ghost->HP = spd::Math::min(ghost->HT, ghost->HP + heal);
 		if (static_cast<actors::Char&>(*ghost).sprite != nullptr) {
 			static_cast<actors::Char&>(*ghost).sprite->showStatusWithIcon(
-				sprites::CharSprite::POSITIVE,
+				actors::sprites::CharSprite::POSITIVE,
 				spd::String(std::to_string(heal)),
 				effects::FloatingText::HEALING);
 		}
