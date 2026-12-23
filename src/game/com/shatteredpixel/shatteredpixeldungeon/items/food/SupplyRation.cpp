@@ -61,7 +61,7 @@ void SupplyRation::satisfy(actors::hero::Hero* hero) {
 	//           FloatingText.HEALING );
 	if (hero->sprite != nullptr) {
 		hero->sprite->showStatusWithIcon(
-			sprites::CharSprite::POSITIVE, spd::String("5"),
+			actors::sprites::CharSprite::POSITIVE, spd::String("5"),
 			effects::FloatingText::HEALING);
 	}
 	// Java (:64-68): the cloak charge and the recharging scroll.

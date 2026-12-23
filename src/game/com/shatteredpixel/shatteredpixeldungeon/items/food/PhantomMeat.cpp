@@ -73,7 +73,7 @@ void PhantomMeat::effect(actors::hero::Hero* hero) {
 	hero->HP = std::min(hero->HP + hero->HT / 4, hero->HT);
 	if (hero->sprite != nullptr) {
 		hero->sprite->showStatusWithIcon(
-			sprites::CharSprite::POSITIVE,
+			actors::sprites::CharSprite::POSITIVE,
 			spd::String(std::to_string(hero->HT / 4)),
 			effects::FloatingText::HEALING);
 	}
