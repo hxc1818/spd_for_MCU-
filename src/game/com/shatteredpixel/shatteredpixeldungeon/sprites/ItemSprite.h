@@ -11,9 +11,9 @@
 // kill()/revive(), the shadow matrix, and the nested Glowing colour holder.
 //
 // DEVIATIONS (forced by the C++ port, documented rather than hidden):
-//  * Assets.Sprites.ITEMS is not ported (Assets is another batch). The
-//    texture comes from ItemSpriteSheet::init(); before it the sprite has no
-//    texture and draws nothing, exactly like Image with a null texture.
+//  * Assets.Sprites.ITEMS resolves through ItemSpriteSheet::init() / the HAL
+//    asset loader; before it the sprite has no texture and draws nothing,
+//    exactly like Image with a null texture.
 //  * Item.emitter() IS ported (items/Item.h) and returns a raw pointer, so
 //    view(Item) adopts the fresh Emitter in emitterOwned_ and adds it to the
 //    sprite's parent group, mirroring Java's parent.add ownership. Item.
@@ -21,9 +21,8 @@
 //    items.
 //  * The gold burst in drop() (CellEmitter, Speck, Assets.Sounds.GOLD) and
 //    the landing sounds/ripple in update() (Sample, Assets.Sounds,
-//    GameScene.ripple) have no ported types; the branches are omitted with
-//    the Java line ranges at the call sites. The pure state changes around
-//    them are kept.
+//    GameScene.ripple) are ported and run; only the exact Java line ranges
+//    are noted at the call sites.
 //  * Java's `public void visible(boolean)` is `setVisible`: Gizmo already has
 //    a `visible` FIELD and C++ cannot have both spellings.
 //  * Java's @Override revive()/copy()/updateMatrix() cannot override in C++:

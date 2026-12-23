@@ -22,7 +22,7 @@
 //     counterpart); the call sites are otherwise Java's.
 //   * windows.WndHero and windows.WndKeyBindings ARE ported: the avatar-info
 //     buttons open WndHero, and hoverText() looks up WndKeyBindings' message
-//     class (Button has no hover hook yet, so the method has no caller).
+//     class (Button's hover hook feeds the Tooltip layer).
 //   * REMAINING SEAMS, each marked in the .cpp:
 //       - Assets.Effects.SPECKS is injected by the host (Speck::setTexture);
 //         showStarParticles() only fires once that texture exists.

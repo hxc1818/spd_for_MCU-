@@ -36,10 +36,10 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace windows {
 
-// Port-only helper standing in for windows.IconTitle's text half.
-// IconTitle itself is not ported: its icon, ItemSprite and HealthBar pieces do
-// not exist yet. This component renders the title text with Window.TITLE_COLOR
-// and reports its own height, which is all WndTitledMessage/WndStory use.
+// Port-only helper for the text-only title path. IconTitle is the real port
+// (used by the icon constructor below); this component renders just the title
+// text with Window.TITLE_COLOR and reports its own height, for callers with no
+// icon.
 class TextTitleBar : public watabou::noosa::ui::Component {
 public:
 	explicit TextTitleBar(const std::string& title);
@@ -59,7 +59,7 @@ public:
 	WndTitledMessage(spd::Ref<watabou::noosa::ui::Component> titlebar,
 	                 const std::string& message);
 
-	// Port-only convenience for the title-text path (IconTitle unported).
+	// Port-only convenience for the text-only title path (no icon).
 	WndTitledMessage(const std::string& title, const std::string& message);
 
 	// Java: WndTitledMessage( Image icon, String title, String message )

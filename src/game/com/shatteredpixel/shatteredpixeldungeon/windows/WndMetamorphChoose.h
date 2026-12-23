@@ -21,9 +21,9 @@
 //   * Java's offset() override re-lays out the pane. Window::offset is not
 //     virtual in the port, so the override is only reachable through the
 //     concrete type (kept for faithfulness, documented seam).
-//   * Clicking a talent button still runs TalentButton::onClick, whose
-//     METAMORPH_CHOOSE/METAMORPH_REPLACE branches are TODOs (TalentButton.* is
-//     outside this lane's files); WndMetamorphReplace itself is ported.
+//   * Clicking a talent button runs TalentButton::onClick; the
+//     METAMORPH_CHOOSE/METAMORPH_REPLACE branches are ported (TalentButton.cpp)
+//     and WndMetamorphReplace is ported.
 #pragma once
 
 #include "compat/compat.h"

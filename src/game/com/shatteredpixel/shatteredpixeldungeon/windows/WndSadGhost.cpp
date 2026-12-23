@@ -235,13 +235,8 @@ void WndSadGhost::selectReward(spd::Ref<items::Item> reward) {
 	}
 
 	if (ghost) {
-		// Java: ghost.yell( Messages.get(this, "farewell") ); -- Mob::yell is
-		// GLog.newLine() + GLog.n( "%s: \"%s\" ", titleCase(name()), str ),
-		// inlined because yell() is not declared in the port.
-		utils::GLog::newLine();
-		utils::GLog::n(spd::String("%s: \"%s\" "),
-		               messages::Messages::titleCase(ghost->name()),
-		               messages::Messages::get(&WND_SAD_GHOST, "farewell"));
+		// Java: ghost.yell( Messages.get(this, "farewell") );
+		ghost->yell(messages::Messages::get(&WND_SAD_GHOST, "farewell"));
 		ghost->die();
 	}
 

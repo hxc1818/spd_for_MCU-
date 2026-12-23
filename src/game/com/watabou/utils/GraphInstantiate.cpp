@@ -2,10 +2,10 @@
 //
 // WHY THIS FILE EXISTS (asked for by the coordinator, board #65):
 //   Graph's algorithms are templates, so nothing compiles them until something
-//   instantiates them, and nothing in the tree does yet (Room is not ported).
-//   A file that has never been instantiated is a file nobody can trust: a typo
-//   in it would sit undetected until Room lands. So this TU instantiates both
-//   algorithms against a minimal Node and checks the results on a tiny graph.
+//   instantiates them. Room (the production Node implementor) is ported now,
+//   but this TU keeps the algorithms instantiated against a minimal Node and
+//   checks the results on a tiny graph: a typo in the template would otherwise
+//   sit undetected until a caller compiles it.
 //
 //   The more important reason is that it pins TIE-BREAKING. The checks below are
 //   chosen so the two plausible "cleanups" fail here instead of silently

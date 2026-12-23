@@ -17,7 +17,8 @@
 //     through the ported GLog.
 //   * HeroIcon(ClericSpell) is blocked, but ClericSpell::icon() is ported, so
 //     the button uses HeroIcon(spell.icon()) -- the same frame id.
-//   * IconButton::hoverText() has no C++ counterpart; documented omission.
+//   * IconButton::hoverText() feeds Button's Tooltip hook (Tooltip is
+//     ported).
 //   * Java hides the button before acting; the port acts first and hides last
 //     (the WndOptions.cpp rule), because hide() destroys the button.
 #pragma once

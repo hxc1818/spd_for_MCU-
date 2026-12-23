@@ -10,8 +10,9 @@
 // the on* hooks (and keyAction) instead of handling raw input.
 //
 // Hover shows a Tooltip built from hoverText(); a successful long click
-// vibrates when SPDSettings.vibration() is on (Game::vibrate is not ported, so
-// that call stays a documented seam).
+// vibrates when SPDSettings.vibration() is on. Game.vibrate routes to the
+// platform's vibration support, which the port keeps as the no-op HAL seam
+// (PlatformSupport::vibrate, no actuator).
 #pragma once
 
 #include <string>

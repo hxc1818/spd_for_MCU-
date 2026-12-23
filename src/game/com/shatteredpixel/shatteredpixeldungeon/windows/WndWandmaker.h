@@ -14,9 +14,9 @@
 //   * windows.IconTitle is the real widget (item sprite + title).
 //   * ui.ItemButton is not ported; InventorySlot is the local seam.
 //   * RewardWindow is Java's WndInfoItem subclass (WndInfoItem is ported).
-//   * GLog is ported; Wandmaker.yell() is not declared in the port, so its
-//     GLog lines are inlined at the call site. sprite.die() runs on the
-//     linked CharSprite when the scene has one (headless: no sprite).
+//   * GLog and Mob::yell() are ported: the farewell line goes through
+//     wandmaker.yell() exactly like Java. sprite.die() runs on the linked
+//     CharSprite when the scene has one (headless: no sprite).
 //   * RenderedTextBlock is replaced by BitmapText.
 #pragma once
 

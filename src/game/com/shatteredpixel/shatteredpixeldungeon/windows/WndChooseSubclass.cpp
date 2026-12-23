@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
@@ -98,7 +99,7 @@ public:
 	SubclassConfirmOptions(WndChooseSubclass* parent,
 	                       spd::Ref<items::TengusMask> tome,
 	                       actors::hero::HeroSubClass subClass)
-	    : WndOptions(nullptr,
+	    : WndOptions(spd::makeRef<ui::HeroIcon>(subClass),
 	                 messages::Messages::titleCase(
 	                     actors::hero::heroSubClassTitle(subClass))
 	                     .str(),

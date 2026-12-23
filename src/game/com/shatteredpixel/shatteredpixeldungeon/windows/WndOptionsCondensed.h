@@ -11,8 +11,8 @@
 //
 // PORT NOTES
 //   * Java's String... options is std::vector<std::string>.
-//   * The two icon constructors keep Java's shape; the icon itself is dropped
-//     by WndOptions (IconTitle unported) -- see WndOptions.h.
+//   * The two icon constructors keep Java's shape; the icon goes through
+//     WndOptions' IconTitle -- see WndOptions.h.
 //   * hasInfo() is forced false: Java does the same ("no room").
 #pragma once
 

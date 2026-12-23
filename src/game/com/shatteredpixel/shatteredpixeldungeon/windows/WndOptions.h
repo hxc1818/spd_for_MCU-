@@ -47,7 +47,7 @@ public:
 	           const std::vector<std::string>& options);
 
 	// Java: WndOptions( Image icon, String title, String message, ... )
-	// SEAM: the icon is dropped (IconTitle unported).
+	// The icon goes through the ported IconTitle.
 	WndOptions(spd::Ref<watabou::noosa::Image> icon, const std::string& title,
 	           const std::string& message,
 	           const std::vector<std::string>& options);

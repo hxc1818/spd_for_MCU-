@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
@@ -149,11 +150,11 @@ void ChangesScene::create() {
 	align(title.get());
 	add(title);
 
-	// SEAM: ExitButton is not ported; same corner, same role, 16x16.
-	auto btnExit = StyledButton::create(Chrome::Type::GREY_BUTTON_TR, "X", 8);
-	btnExit->setRect(insets.left + w - 16, insets.top, 16, 16);
-	btnExit->setOnClick(
-	    []() { ShatteredPixelDungeon::switchNoFade(TitleScene::createScene); });
+	// Java: ExitButton btnExit = new ExitButton();
+	//       btnExit.setPos( insets.left + w - btnExit.width(), insets.top );
+	auto btnExit = spd::makeRef<ui::ExitButton>();
+	btnExit->setPos(insets.left + static_cast<float>(w) - btnExit->width(),
+	                insets.top);
 	add(btnExit);
 
 	auto panel = Chrome::get(Chrome::Type::TOAST);

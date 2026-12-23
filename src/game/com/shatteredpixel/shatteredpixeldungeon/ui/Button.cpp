@@ -174,8 +174,11 @@ void Button::update() {
 				if (hotArea) hotArea->reset();
 				onPointerUp();
 
-				// TODO(Game::vibrate): Java vibrates for 50ms when
-				// SPDSettings.vibration() is on; Game::vibrate is not ported.
+				// SEAM(platform): Java runs `if (SPDSettings.vibration())
+				// Game.vibrate(50)`. Game::vibrate is not declared and
+				// ShatteredPixelDungeon.platform has no instance in the port;
+				// PlatformSupport::vibrate is the no-op HAL seam (there is no
+				// vibration actuator). The setting itself is ported.
 			}
 		}
 	}

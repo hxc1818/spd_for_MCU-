@@ -17,9 +17,9 @@
 //     Actor::chars() (the port's shared_ptr aliasing), so the buff row and its
 //     overflow layout are real.
 //   * Char::name() exists, but its message chain is the base Char chain
-//     (Object -> Actor -> Char); a mob's Java runtime chain starts at its own
-//     class. The name is therefore looked up through the Messages class chain
-//     built from mob.javaClassName().
+//     (Object -> Actor -> Char) and Mob does not override it; the name is
+//     therefore looked up through Mob::messageClass(), which chains from the
+//     mob's runtime class.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"

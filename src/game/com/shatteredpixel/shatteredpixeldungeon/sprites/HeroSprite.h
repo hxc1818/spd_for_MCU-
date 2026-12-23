@@ -19,9 +19,9 @@
 //
 // REPRESENTATION DECISIONS:
 //   * texture( HeroClass.spritesheet() ) resolves through Texture::get
-//     (BitmapCache HAL loader). HeroClass::spritesheet() itself is still a seam
-//     in lane D's HeroClass, so HeroSprite.cpp keeps the exact Java mapping in
-//     a local heroSheet() helper (TODO names the move). updateArmor() slices
+//     (BitmapCache HAL loader). HeroClass::spritesheet() itself is still not
+//     declared (HeroClass lives outside this lane), so HeroSprite keeps the
+//     exact Java mapping in sheetFor(). updateArmor() slices
 //     the real tier film; without a sheet the SpritesAMFrames grid stands in,
 //     so frame ids and geometry are exact either way.
 //   * Java's `tiers` static field is a function-local static in tiers(): the
@@ -109,8 +109,8 @@ public:
 
 	// Port-only stand-in for Java's HeroClass.spritesheet()
 	// (HeroClass.java:296-311): the hero class's sheet asset path. Lives here
-	// until lane D ports HeroClass::spritesheet().
-	// TODO(Wave 39 lane A): move into HeroClass::spritesheet().
+	// until HeroClass::spritesheet() is declared; HeroSelectScene's class
+	// button and MirrorSprite use it too, so the mapping stays single-source.
 	static const char* sheetFor(hero::HeroClass cl);
 
 	// Java: public static Image avatar(Hero hero) (:173-179) and

@@ -15,8 +15,8 @@
 //     CharSprite (an Image), so the title bar is Java's IconTitle.
 //   * ui.ItemButton is not ported; InventorySlot is the local seam.
 //   * RewardWindow is Java's WndInfoItem subclass (WndInfoItem is ported).
-//   * GLog is ported; Ghost.yell() is not declared in the port, so its two
-//     GLog lines are inlined at the call site.
+//   * GLog and Mob::yell() are ported: the farewell line goes through
+//     ghost.yell() exactly like Java.
 //   * RenderedTextBlock is replaced by BitmapText.
 #pragma once
 

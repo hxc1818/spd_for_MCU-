@@ -12,9 +12,9 @@
 // one of the three slots.
 //
 // PORT NOTES / SEAMS
-//   * KeyBindings in this tree has no getKeyName(), no per-action key lists
-//     and no controller maps. A local keyName() uses hal_action_name() for the
-//     HAL semantic codes (the port's key codes), "None" for 0.
+//   * KeyBindings in this tree has getKeyName() and the keyboard map, but no
+//     controller maps. A local keyName() wraps getKeyName() (HAL semantic
+//     codes are the port's key codes).
 //   * GameAction::allActions() is not exposed, so the action list is derived
 //     from the default and current binding maps, unique-preserving order;
 //     actions with no binding are moved to the end exactly as Java does.
