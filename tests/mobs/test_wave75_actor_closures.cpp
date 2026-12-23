@@ -37,6 +37,7 @@ namespace game = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace actors = game::actors;
 namespace mobs = actors::mobs;
 namespace watabou = spd::game::com::watabou::utils;
+namespace items = spd::game::com::shatteredpixel::shatteredpixeldungeon::items;
 
 using testmobs::TestLevel;
 

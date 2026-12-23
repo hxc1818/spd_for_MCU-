@@ -27,6 +27,7 @@ namespace {
 namespace game =
 	spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace mage = game::actors::hero::abilities::mage;
+namespace items = spd::game::com::shatteredpixel::shatteredpixeldungeon::items;
 
 int g_failures = 0;
 int g_checks = 0;

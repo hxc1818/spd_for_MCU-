@@ -65,6 +65,7 @@ namespace noosa = spd::game::com::watabou::noosa;
 namespace utils = spd::game::com::watabou::utils;
 namespace sprites = game::sprites;
 namespace ui = game::ui;
+namespace items = spd::game::com::shatteredpixel::shatteredpixeldungeon::items;
 
 int g_failures = 0;
 int g_checks = 0;

@@ -31,6 +31,7 @@ namespace {
 
 namespace spdn = spd::game::com::shatteredpixel::shatteredpixeldungeon;
 namespace levels = spdn::levels;
+namespace items = spd::game::com::shatteredpixel::shatteredpixeldungeon::items;
 
 int failures = 0;
 

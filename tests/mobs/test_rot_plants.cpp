@@ -88,6 +88,7 @@ namespace blobs = actors::blobs;
 namespace mobs = actors::mobs;
 namespace hero = actors::hero;
 namespace levels = game::levels;
+namespace items = game::items;
 namespace watabou = spd::game::com::watabou::utils;
 
 using testmobs::TestEnemy;
