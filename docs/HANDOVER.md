@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`d55c47df` (2026-12-23), after Waves 5-76.
+`a81fc85a` (2026-12-23), after Waves 5-77.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -145,7 +145,7 @@ this first when resuming work.
   Wave 45 RNG-order fixes (left-to-right evaluation of
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
-  once-seen transient flake (risk 6) stays unexplained. Waves 74-76 (443-449
+  once-seen transient flake (risk 6) stays unexplained. Waves 74-77 (443-455
   tests) are pushed: the `2b1768ab` run found two incomplete-type errors in
   `CrystalSpire.cpp`, fixed at `d55c47df`; the other results are not
   recorded yet.
@@ -1693,6 +1693,37 @@ this first when resuming work.
     `test_wave76_item_closures`, `test_wave76_frontend`; the statue,
     rot-plants, necromancer, ghoul, mimic-variant and abilities suites
     updated - **449 tests registered**. CI: pushed, not recorded yet.
+- **Wave 77 - the last refusal call sites, GridTileMap wiring, real HUD
+  atlases** (`a81fc85a`; lanes `feat/w77-actors`, `feat/w77-items`,
+  `feat/w77-world`, `feat/w77-art`).
+  - Actors (lane A, 19 sites): the cleric spell selectors,
+    `ElementalBlast::activate`'s full MagicMissile callback, `WarpBeacon`
+    (tracker fx and the beacon window), `WildMagic`'s ZapActor, `Wraith`'s
+    subclass spawns, `Piranha`/`PhantomPiranha`, `RipperDemon`'s leap,
+    `Ghoul`'s Marked tail, `WellWater`'s sprite calls, GnollGeomancer/
+    CrystalSpire interact, and the port-only `Hero::preview(Bundle)`
+    overload removed - it also fixed a latent compile break in
+    `RipperDemon.cpp` from Wave 74.
+  - Items (lane B, 7 sites): `Bomb::random` owning its rolled DoubleBomb,
+    `ArcaneBombFuse`, `SheepPolymorph`'s killAndErase, and `DriedRose`'s
+    summon/direct/findGhost (the ghost field is a weak pointer now).
+  - World (lane C, 6 sites): `PitfallTrap`'s heap sprite through the new
+    `GameScene::discard`, `WellWater`'s sprite link/drop,
+    `journal/Notes` landmark title/desc, and `Dungeon::preview()`'s
+    port-only no-arg overload removed. **`GridTileMap` is wired into
+    `GameScene`** in Java's paint order (scale, remap, updateMap(cell),
+    destroy) with tests.
+  - Art (lane D): item overlay icons (`sprites/item_icons.png`), buff icons
+    (`interfaces/buffs.png`/`large_buffs.png`, late-adopting atlas) and the
+    BossHealthBar frame table pinned. Audit: every asset referenced from
+    ui/, sprites/ and effects/ is now wired; only two staged sheets stay
+    unreferenced because their owning classes live in actors/ (ninja_log,
+    spirit_hawk).
+  - Tests: new `test_wave77_actor_closures`, `test_wave77_item_closures`,
+    `test_wave77_grid_wiring`, `test_wave77_discard`,
+    `test_wave77_notes_text`, `test_wave77_hud_art`; the ghoul,
+    necromancer, hero-fatal, bombs and dungeon-fatal suites updated -
+    **455 tests registered**. CI: pushed, not recorded yet.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
