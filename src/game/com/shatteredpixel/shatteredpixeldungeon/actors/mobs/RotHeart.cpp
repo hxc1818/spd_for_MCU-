@@ -13,8 +13,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RotLasher.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Rotberry.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -49,15 +53,6 @@ const char* const kRotLasher =
 // recognises registrations by their string literal.
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RotHeart", RotHeart);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for the direct dereferences. Java throws NullPointerException;
 // the port has no null Ref dereference.
@@ -121,11 +116,9 @@ void RotHeart::damage(int32_t dmg, const Char::DamageSource& src) {
 	(void)kLinkBurning;
 	if (src.isInstanceOf(kBurning)) {
 		destroy();
-		// Java: sprite.die(); (:65) -- a visual only. The headless sprite is
-		// null; a real one refuses loudly.
+		// Java: sprite.die(); (:65) -- a null sprite is a no-op headless.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("RotHeart::damage()",
-			               "CharSprite::die (RotHeart.java:65)");
+			static_cast<Char&>(*this).sprite->die();
 		}
 	} else {
 		Mob::damage(dmg, src);
@@ -170,13 +163,9 @@ int32_t RotHeart::defenseProc(Char* enemy, int32_t damage) {
 			"(RotHeart.java:81)");
 	}
 	// Java: GameScene.add(Blob) is Actor.add(gas) plus the blob sprite.
-	Actor::add(gas);
+	scenes::GameScene::add(gas);
 	// Linker anchor, not a call: see kLinkToxicGas.
 	(void)kLinkToxicGas;
-	if (scenes::GameScene::scene != nullptr) {
-		unportedMethod("RotHeart::defenseProc()",
-		               "GameScene::addBlobSprite (RotHeart.java:81)");
-	}
 
 	return Mob::defenseProc(enemy, damage);
 }
@@ -199,8 +188,7 @@ void RotHeart::destroy() {
 	Mob::destroy();
 
 	// Java: Bestiary.skipCountingEncounters = true; (:99)
-	// Bestiary is unported, so the flag is skipped. The loop it brackets is
-	// gameplay and is ported exactly.
+	journal::Bestiary::skipCountingEncounters = true;
 	(void)kLinkRotLasher;
 	levels::Level& level = levelOrThrow("RotHeart::destroy()");
 	// Java iterates a snapshot: toArray(new Mob[mobs.size()]).
@@ -213,6 +201,7 @@ void RotHeart::destroy() {
 		}
 	}
 	// Java: Bestiary.skipCountingEncounters = false; (:105)
+	journal::Bestiary::skipCountingEncounters = false;
 }
 
 // Java: @Override public void die(Object cause) (:108-114)
@@ -222,14 +211,17 @@ void RotHeart::destroy() {
 void RotHeart::die() {
 	Mob::die();
 
-	// The Rotberry seed has no port (no plants/Rotberry.h) and
-	// Dungeon.level.drop is a loud stub. Java adds the quest score after the
-	// drop, so the score is not applied before this refusal.
-	unportedMethod(
-		"RotHeart::die()",
-		"plants.Rotberry$Seed, Dungeon.level.drop and Heap.sprite.drop "
-		"(RotHeart.java:111); Statistics.questScores[1] += 2000 is ported "
-		"but Java applies it after the drop (RotHeart.java:113)");
+	if (!Dungeon::level) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"RotHeart::die(): Dungeon.level is null (RotHeart.java:111)");
+	}
+	const spd::Ref<items::Heap> heap =
+		Dungeon::level->drop(spd::makeRef<plants::Rotberry::Seed>(), pos);
+	if (heap->sprite != nullptr) {
+		heap->sprite->drop();
+	}
+	Statistics::questScores[1] += 2000;
 }
 
 // Java: @Override public boolean reset() (:116-119) -- return true.
@@ -271,24 +263,9 @@ int32_t RotHeart::drRoll() {
 // so it refuses; Tengu's two item exclusions are unported and cannot exist
 // here, so the refusal is exact for this build. (Same seam as DemonSpawner.)
 void RotHeart::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"RotHeart::throwItems(): Dungeon.level is null (Java NPEs at "
-			"Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod("RotHeart::throwItems()",
-	               "Dungeon.level.drop and Heap.sprite.drop "
-	               "(Char.java:219-224); Tengu's BombItem/ShockerItem "
-	               "exclusions are unported too");
+	// Java: Char.throwItems() (Char.java:211-226), fully ported, including
+	// Level::drop and the Tengu bomb-item exclusions.
+	Char::throwItems();
 }
 
 }  // namespace mobs

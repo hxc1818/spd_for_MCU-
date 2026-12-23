@@ -8,9 +8,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/PrismaticImage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -32,6 +36,9 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PrismaticGuard";
 const char* const kPrismaticImage = "com.shatteredpixel.shatteredpixeldungeon."
                                    "actors.mobs.npcs.PrismaticImage";
+const char* const kPowerBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
+	"PowerOfMany$PowerBuff";
 
 // Java's private save keys (:162-163).
 const char* const HEALTH = "hp";
@@ -102,12 +109,19 @@ bool PrismaticGuard::act() {
 			// PowerOfMany.PowerBuff.class, powerOfManyTurns); pris.state =
 			// pris.HUNTING; GameScene.add(pris, 1);
 			// ScrollOfTeleportation.appear(pris, bestPos); detach();
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"PrismaticGuard::act: PrismaticImage, PowerOfMany$PowerBuff, "
-				"GameScene::add and ScrollOfTeleportation::appear are not "
-				"ported (PrismaticGuard.java:78-87); spawn cell %d",
-				bestPos);
+			const spd::Ref<mobs::npcs::PrismaticImage> pris =
+				spd::makeRef<mobs::npcs::PrismaticImage>();
+			pris->duplicate(*hero,
+			                spd::Math::toInt(spd::Math::floor(HP)));
+			if (powerOfManyTurns > 0) {
+				Buff::affect<hero::abilities::cleric::PowerBuff>(
+					pris, kPowerBuffName, powerOfManyTurns);
+			}
+			pris->state = pris->HUNTING;
+			scenes::GameScene::add(
+				std::static_pointer_cast<mobs::Mob>(pris), 1.0f);
+			items::scrolls::ScrollOfTeleportation::appear(*pris, bestPos);
+			detach();
 		} else {
 			spend(TICK);
 		}
@@ -133,6 +147,17 @@ bool PrismaticGuard::act() {
 void PrismaticGuard::set(int32_t hp) {
 	HP = static_cast<float>(hp);
 	powerOfManyTurns = 0.0f;
+}
+
+// Java (:114-121).
+void PrismaticGuard::set(mobs::npcs::PrismaticImage& img) {
+	HP = static_cast<float>(img.HP);
+	const spd::Ref<Buff> powerBuff = img.buff(kPowerBuffName);
+	if (powerBuff != nullptr) {
+		powerOfManyTurns = powerBuff->cooldown() + 1.0f;
+	} else {
+		powerOfManyTurns = 0.0f;
+	}
 }
 
 // Java (:125-127): the cast is Java's (Hero)target.

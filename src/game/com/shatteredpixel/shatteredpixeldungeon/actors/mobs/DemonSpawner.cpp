@@ -14,9 +14,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RipperDemon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -54,15 +56,6 @@ const char* const SPAWN_RECORDED = "spawn_recorded";
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner",
 	DemonSpawner);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for the direct dereferences. Java throws NullPointerException;
 // the port has no null Ref dereference.
@@ -204,14 +197,13 @@ bool DemonSpawner::act() {
 			level.occupyCell(*spawn);
 
 			// Java: if (sprite.visible) Actor.add(new Pushing(spawn, pos,
-			// spawn.pos)); (:118-120). Sprite-only: `visible` is a
-			// CharSprite field the port cannot read, and Pushing only moves
-			// the sprite. Headless the branch is skipped; a real sprite
-			// refuses rather than guessing `visible`.
-			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod("DemonSpawner::act()",
-				               "SpawnerSprite::visible and Pushing "
-				               "(DemonSpawner.java:118-120)");
+			// spawn.pos)); (:118-120). Pushing is a visual actor: its act()
+			// just moves the sprite, so with a visible sprite it is added
+			// exactly like Java.
+			if (static_cast<Char&>(*this).sprite != nullptr &&
+			    static_cast<Char&>(*this).sprite->visible) {
+				Actor::add(spd::makeRef<effects::Pushing>(spawn, pos,
+				                                         spawn->pos));
 			}
 
 			spawnCooldown += 60.0f;
@@ -311,24 +303,9 @@ void DemonSpawner::restoreFromBundle(spd::Bundle& bundle) {
 // so it refuses; Tengu's two item exclusions are unported and cannot exist
 // here, so the refusal is exact for this build.
 void DemonSpawner::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"DemonSpawner::throwItems(): Dungeon.level is null (Java NPEs at "
-			"Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod("DemonSpawner::throwItems()",
-	               "Dungeon.level.drop and Heap.sprite.drop "
-	               "(Char.java:219-224); Tengu's BombItem/ShockerItem "
-	               "exclusions are unported too");
+	// Java: Char.throwItems() (Char.java:211-226), fully ported, including
+	// Level::drop and the Tengu bomb-item exclusions.
+	Char::throwItems();
 }
 
 }  // namespace mobs

@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
@@ -303,7 +304,7 @@ spd::String AfterImage::description() {
 	return spd::String("");
 }
 
-// Java (:187-190): Char::canInteract is not ported.
+// Java (:187-190): never interactable.
 bool AfterImage::canInteract(Char* c) {
 	(void)c;
 	return false;
@@ -312,10 +313,10 @@ bool AfterImage::canInteract(Char* c) {
 // Java (:192-197).
 bool AfterImage::act() {
 	destroy();
-	// Java: sprite.die(); -- the sprite is null headless; a real one needs the
-	// unported CharSprite.
+	// Java: sprite.die(); -- a null sprite is a no-op headless (Java would
+	// NPE); a real sprite runs the ported CharSprite::die().
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		items::unportedMethod("AfterImage::act", "CharSprite::die");
+		static_cast<Char&>(*this).sprite->die();
 	}
 	return true;
 }
@@ -354,8 +355,7 @@ int32_t AfterImage::defenseSkill(Char* enemy) {
 
 		// Java: if (enemy.sprite != null) enemy.sprite.showLost();
 		if (enemy->sprite != nullptr) {
-			items::unportedMethod("AfterImage::defenseSkill",
-			                      "CharSprite::showLost");
+			enemy->sprite->showLost();
 		}
 
 		// Java dereferences Dungeon.hero directly. Headless policy (Mob.h):

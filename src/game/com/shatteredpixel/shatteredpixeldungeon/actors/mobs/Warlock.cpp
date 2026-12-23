@@ -6,8 +6,10 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
@@ -16,6 +18,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -42,8 +47,6 @@ const char* const kDarkBolt =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock$DarkBolt";
 const char* const kPotionOfHealing =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing";
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 
 // Degrade is named here only as a string (Buff::prolong takes the dotted
 // name) and through the compile-time Degrade::DURATION, so this TU would
@@ -194,16 +197,26 @@ bool Warlock::doAttack(Char* enemy) {
 		return Mob::doAttack(enemy);
 	}
 
-	// The bolt reaches. Java's sprite branch is representable only when a
-	// sprite exists; the headless sprite is null, so Java takes the else
-	// branch (zap + true). A real sprite would need CharSprite. The field is
-	// read through the Char base because Mob's sprite() method hides it.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Warlock::doAttack() is not implemented yet: it needs "
-			"CharSprite's visible/zap animation (Warlock.java:92-94), which "
-			"is not ported");
+	// The bolt reaches. Java's sprite branch: if a sprite exists and either it
+	// or the enemy's sprite is visible, zap and return false; otherwise zap()
+	// and return true. The field is read through the Char base because Mob's
+	// sprite() method hides it.
+	sprites::CharSprite* const selfSprite = static_cast<Char&>(*this).sprite;
+	if (selfSprite != nullptr) {
+		bool visible = selfSprite->visible;
+		if (!visible) {
+			if (enemy->sprite == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Warlock::doAttack(): enemy.sprite is null (Java NPEs at "
+					"enemy.sprite.visible, Warlock.java:92)");
+			}
+			visible = enemy->sprite->visible;
+		}
+		if (visible) {
+			selfSprite->zap(enemy->pos);
+			return false;
+		}
 	}
 	zap();
 	return true;
@@ -238,20 +251,9 @@ void Warlock::zap() {
 		int32_t dmg = Random::NormalIntRange(12, 18);
 
 		// Java: dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-		// (:118) statModifier is exactly 1 with no hero, or with a hero that
-		// carries no AscensionChallenge (AscensionChallenge.java:105-108),
-		// the only representable state. A hero WITH the buff needs the
-		// unported modifiers map: refuse, never guess a factor (Shaman/
-		// Slime convention). The RNG draw above happened first, like Java.
-		Char* const hero = Dungeon::heroChar();
-		if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Warlock::zap() is not implemented yet: it needs "
-				"AscensionChallenge::statModifier's modifiers map "
-				"(AscensionChallenge.java:105-125), which is not ported");
-		}
-		dmg = spd::Math::round(static_cast<float>(dmg) * 1.0f);
+		// (:118)
+		dmg = spd::Math::round(static_cast<float>(dmg) *
+		                       buffs::AscensionChallenge::statModifier(*this));
 
 		// Java: enemy.damage( dmg, new DarkBolt() ); (:120)
 		foe->damage(dmg, Char::DamageSource(kDarkBolt));
@@ -263,24 +265,18 @@ void Warlock::zap() {
 		//       } (:122-126)
 		// Dungeon.hero is read again here, after the damage, like Java.
 		if (foe == Dungeon::heroChar() && !foe->isAlive()) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Warlock::zap() is not implemented yet: it needs "
-				"Badges::validateDeathFromEnemyMagic, Dungeon::fail and GLog "
-				"(Warlock.java:122-126), which are not ported");
+			Badges::validateDeathFromEnemyMagic();
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(messages::Messages::get(messageClass(),
+			                                     "bolt_kill"));
 		}
 
 	} else {
 		// Java: enemy.sprite.showStatus( CharSprite.NEUTRAL,
 		//                                enemy.defenseVerb() ); (:128)
-		// The headless sprite is null, so there is nothing to draw; a real
-		// sprite would need CharSprite::showStatus, which is unported.
 		if (foe->sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Warlock::zap() is not implemented yet: it needs "
-				"CharSprite::showStatus and enemy.defenseVerb() "
-				"(Warlock.java:128), which are not ported");
+			foe->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                        foe->defenseVerb());
 		}
 	}
 }

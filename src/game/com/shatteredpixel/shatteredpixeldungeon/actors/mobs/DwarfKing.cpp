@@ -10,6 +10,7 @@
 #include "compat/java_list.h"
 #include "compat/java_math.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -22,6 +23,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KingsCrown.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
@@ -31,6 +37,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -166,15 +174,6 @@ int32_t thronePos() {
 // Shared helpers.
 // ---------------------------------------------------------------------------
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for direct dereferences. Java NPEs when it is null; the port
 // refuses loudly instead of touching a null Ref (the Mob.cpp policy, but this
 // helper is file-local: Mob::requireLevel is private and hidden here).
@@ -228,6 +227,21 @@ buffs::LockedFloor* asLockedFloor(const spd::Ref<buffs::Buff>& buff) {
 bool isHeroSource(const Char::DamageSource& src) {
 	Char* const hero = Dungeon::heroChar();
 	return hero != nullptr && src.character == hero;
+}
+
+// Java: summon == DKGolem.class -- a null summon matches nothing.
+bool summonIs(const char* summon, const char* cls) {
+	return summon != nullptr && std::strcmp(summon, cls) == 0;
+}
+
+// Java: Messages.get(Char.class, ...) -- the Char -> Actor -> Object chain.
+const messages::MessageClass* charMessageClass() {
+	static const messages::MessageClass kObject{"java.lang.Object", nullptr};
+	static const messages::MessageClass kActor{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObject};
+	static const messages::MessageClass kChar{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActor};
+	return &kChar;
 }
 
 }  // namespace
@@ -903,16 +917,10 @@ void DwarfKing::restoreFromBundle(spd::Bundle& bundle) {
 // ---------------------------------------------------------------------------
 
 // Java: Char.throwItems() (:211-226). DwarfKing stands on the throne while
-// immovable; Java throws the heap's top item to a neighbour. Heap dropping is
-// unported, so an existing heap refuses loudly; an empty cell is Java's no-op.
+// immovable; the fully ported Char implementation throws the heap's top item
+// to a neighbour.
 void DwarfKing::throwItems() {
-	levels::Level& level = levelOrThrow("DwarfKing::throwItems()");
-	if (level.heaps.get(pos) != nullptr) {
-		unportedMethod(
-			"DwarfKing::throwItems()",
-			"Heap::pickUp, Dungeon.level.drop and the Tengu bomb-item checks "
-			"(Char.java:211-226)");
-	}
+	Char::throwItems();
 }
 
 // ---------------------------------------------------------------------------
@@ -1035,14 +1043,32 @@ bool DwarfKing::Summoning::act() {
 	if (delay <= 0) {
 
 		// Java (:664-676): a particle burst and a sound per summon type, then
-		// particles = null. Both are VFX/audio; the emitter only exists when a
-		// sprite was attached, so a sprite refuses loudly and the null-sprite
-		// headless path skips them.
-		if (target != nullptr && target->sprite != nullptr) {
-			unportedMethod(
-				"DwarfKing.Summoning::act()",
-				"the summon particle bursts and Sample audio "
-				"(DwarfKing.java:664-676)");
+		// particles = null. `particles` is only non-null after fx() ran on a
+		// real sprite; headless it is null (Java would NPE) and the VFX/audio
+		// block is skipped.
+		if (particles != nullptr) {
+			if (summonIs(summon, kDKGolem)) {
+				particles->burst(
+					effects::particles::SparkParticle::FACTORY, 10);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::CHARGEUP);
+			} else if (summonIs(summon, kDKWarlock)) {
+				particles->burst(
+					effects::particles::ShadowParticle::CURSE, 10);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::CURSED);
+			} else if (summonIs(summon, kDKMonk)) {
+				particles->burst(
+					effects::particles::ElmoParticle::FACTORY, 10);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::BURNING);
+			} else {
+				particles->burst(
+					effects::Speck::factory(effects::Speck::BONE), 10);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::BONES);
+			}
+			particles = nullptr;
 		}
 
 		levels::Level& level =
@@ -1115,9 +1141,15 @@ bool DwarfKing::Summoning::act() {
 				king->damage(amount, *source);
 			}
 			if (!ch->isAlive() && ch == Dungeon::heroChar()) {
-				unportedMethod(
-					"DwarfKing.Summoning::act()",
-					"Dungeon.fail and GLog (DwarfKing.java:716-719)");
+				// Java: Dungeon.fail(DwarfKing.class);
+				// GLog.n( Messages.capitalize(Messages.get(Char.class,
+				//     "kill", Messages.get(DwarfKing.class, "name"))));
+				Dungeon::fail(spd::findClass(kName));
+				utils::GLog::n(messages::Messages::capitalize(
+					messages::Messages::get(
+						charMessageClass(), "kill",
+						messages::Messages::get(king->messageClass(),
+						                        "name"))));
 			}
 		}
 
@@ -1130,15 +1162,29 @@ bool DwarfKing::Summoning::act() {
 
 // Java: @Override public void fx(boolean on) (:729-747)
 void DwarfKing::Summoning::fx(bool on) {
-	// The cell emitter and the per-summon particles are unported. Buff::fx is
-	// only reached through a sprite; with the headless null sprite this is a
-	// no-op, and a real sprite refuses loudly.
-	if (target != nullptr && target->sprite != nullptr) {
-		unportedMethod(
-			"DwarfKing.Summoning::fx()",
-			"CellEmitter and the summon particles (DwarfKing.java:729-747)");
+	if (on && (particles == nullptr || particles->parent == nullptr)) {
+		particles = effects::CellEmitter::get(pos);
+		// No live scene: CellEmitter::get returns null (Java would have one).
+		if (particles == nullptr) {
+			return;
+		}
+
+		if (summonIs(summon, kDKGolem)) {
+			particles->pour(
+				effects::particles::SparkParticle::STATIC, 0.05f);
+		} else if (summonIs(summon, kDKWarlock)) {
+			particles->pour(effects::particles::ShadowParticle::UP, 0.1f);
+		} else if (summonIs(summon, kDKMonk)) {
+			particles->pour(effects::particles::ElmoParticle::FACTORY,
+			                0.1f);
+		} else {
+			particles->pour(
+				effects::Speck::factory(effects::Speck::RATTLE), 0.1f);
+		}
+
+	} else if (!on && particles != nullptr) {
+		particles->on = false;
 	}
-	(void)on;
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:753-759)

@@ -11,8 +11,9 @@
 //     UNDEAD+INORGANIC), its level-scaled damage/attack/defense numbers, and
 //     the "level" save key round-trip (which re-applies adjustStats).
 //  2. Wraith.spawnAt: placement on the requested cell, scalingDepth stats,
-//     HUNTING, level.mobs membership, and adjacent placement when the cell is
-//     occupied (Random.element over NEIGHBOURS8 order).
+//     HUNTING, level.mobs membership, adjacent placement when the cell is
+//     occupied (Random.element over NEIGHBOURS8 order), and the no-class
+//     RatSkull-weighted exotic roll (Wraith or TormentedSpirit).
 //  3. Necromancer's instance initializer (40 HP, defense 14, EXP 7, maxLvl
 //     14, PotionOfHealing Class loot at 0.2f, UNDEAD, the Hunting state), the
 //     NECRO_HP limited-drop loot chance, canAttack == false, and drRoll's
@@ -34,8 +35,8 @@
 //     Necromancer$NecroSkeleton, SpectralNecromancer, Adrenaline).
 //
 // FATAL PATHS (re-exec'd child only, never in-process):
-//  * Wraith::spawnAt(pos) with no class reaches the unported RatSkull/
-//    TormentedSpirit exotic branch.
+//  * Wraith::spawnAt(pos, TormentedSpirit.class) still needs Java's
+//    Reflection.newInstance for a Wraith subclass other than Wraith.
 //
 // No gtest, no exceptions, no RTTI: plain checks and a nonzero exit.
 
@@ -84,6 +85,8 @@ using testmobs::TestLevel;
 
 const char* const kWraithName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Wraith";
+const char* const kTormentedSpiritName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit";
 const char* const kNecromancerName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer";
 const char* const kNecroSkeletonName =
@@ -287,6 +290,22 @@ void testWraithSpawn() {
 		checkEq(w2->pos, candidates[idx],
 		        "adjacent cell is Random.element(NEIGHBOURS8 order)");
 	}
+}
+
+// The no-class branch now rolls the real RatSkull-weighted exotic chance;
+// both outcomes are constructible.
+void testWraithSpawnNoClass() {
+	resetWorld();
+	openLevel();
+
+	watabou::Random::pushGenerator(0x5eed);
+	const auto w = mobs::Wraith::spawnAt(40);
+	watabou::Random::popGenerator();
+	check(w != nullptr, "spawnAt with no class returns a wraith");
+	if (w == nullptr) return;
+	check(std::strcmp(w->javaClassName(), kWraithName) == 0 ||
+	          std::strcmp(w->javaClassName(), kTormentedSpiritName) == 0,
+	      "the no-class branch builds a Wraith or TormentedSpirit");
 }
 
 // ---------------------------------------------------------------------------
@@ -679,12 +698,12 @@ void testRegistry() {
 // Fatal paths -- re-exec'd children only
 // ---------------------------------------------------------------------------
 
-void caseExoticWraith() {
+void caseWraithSubclassRefusal() {
 	resetWorld();
 	openLevel();
-	// No class argument: Java rolls the exotic branch, which needs RatSkull
-	// and TormentedSpirit.
-	(void)mobs::Wraith::spawnAt(40);
+	// Only Wraith itself can be constructed here: a TormentedSpirit class
+	// argument still hits the Reflection.newInstance refusal.
+	(void)mobs::Wraith::spawnAt(40, kTormentedSpiritName);
 }
 
 // A second summonMinion with a live skeleton teleports it through
@@ -713,7 +732,7 @@ struct Case {
 };
 
 const Case kCases[] = {
-	{"exotic-wraith", caseExoticWraith},
+	{"wraith-subclass", caseWraithSubclassRefusal},
 };
 
 // -- re-exec plumbing (same shape as tests/mobs/test_warlock.cpp) ----------
@@ -774,6 +793,7 @@ int main(int argc, char** argv) {
 	testWraithStats();
 	testWraithSave();
 	testWraithSpawn();
+	testWraithSpawnNoClass();
 	testNecromancerDefaults();
 	testNecromancerLootChance();
 	testNecromancerDrRoll();

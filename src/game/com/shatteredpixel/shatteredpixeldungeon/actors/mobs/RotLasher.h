@@ -27,18 +27,15 @@
 //
 // SEAMS / LIMITATIONS:
 //   * sprite.showStatusWithIcon() (:60) and sprite.die() (:70) are
-//     CharSprite/FloatingText visuals. With the headless null sprite they are
-//     skipped; a real sprite refuses loudly.
+//     CharSprite/FloatingText visuals: a null sprite is a no-op headless, a
+//     real one runs the ported calls.
 //   * getCloser()/getFurther() are C++ SHADOWS, not overrides: the frozen
 //     Mob.h declares both non-virtual, so Mob's own AI calls bypass them
 //     (Mob.h documents the same divergence for fixTime/beckon). The
 //     IMMOVABLE property keeps them out of the movement path in practice.
 //   * attack(Char, float, float, float) is likewise a SHADOW of the
 //     non-virtual Char::attack.
-//   * throwItems(): Char::throwItems() is a loud refusal for the whole body.
-//     This override reproduces Java's exact behaviour for the representable
-//     states (no heap on the cell, or a non-HEAP heap) and refuses at the
-//     unported drop, exactly like DemonSpawner's.
+//   * throwItems(): delegates to the fully ported Char::throwItems().
 //
 // The class registers itself by hand in RotLasher.cpp, so the generated save
 // registry drops its stub.

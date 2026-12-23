@@ -33,7 +33,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.h"
@@ -47,6 +49,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/Random.h"
@@ -60,15 +64,6 @@ namespace actors {
 namespace hero {
 
 namespace {
-
-// Loud refusal for a dependency with no port yet -- the same shape Hero.cpp
-// uses.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // The shared reference Java passed around freely. Char is Ref-owned (see
 // Char.h); an unmanaged char is outside the ownership contract and refuses
@@ -2088,18 +2083,32 @@ void onTalentUpgraded(Hero& hero, Talent talent) {
 		toGive->identify();
 		if (!toGive->collect()) {
 			// Java: Dungeon.level.drop(toGive, hero.pos).sprite.drop().
-			// Level::drop is still a loud stub in Level.cpp (the level batch
-			// owns it) and the ItemSprite animation is unported.
-			unportedMethod("Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT)",
-			               "Level::drop (a loud stub in Level.cpp) and "
-			               "ItemSprite (the heap drop animation)");
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT): "
+					"Dungeon.level is null");
+			}
+			const spd::Ref<items::Heap> heap =
+				Dungeon::level->drop(toGive, hero.pos);
+			if (heap->sprite != nullptr) {
+				heap->sprite->drop();
+			}
 		}
 		toGive = spd::makeRef<items::weapon::melee::Gloves>();
 		toGive->identify();
 		if (!toGive->collect()) {
-			unportedMethod("Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT)",
-			               "Level::drop (a loud stub in Level.cpp) and "
-			               "ItemSprite (the heap drop animation)");
+			if (!Dungeon::level) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Talent::onTalentUpgraded(UNENCUMBERED_SPIRIT): "
+					"Dungeon.level is null");
+			}
+			const spd::Ref<items::Heap> heap =
+				Dungeon::level->drop(toGive, hero.pos);
+			if (heap->sprite != nullptr) {
+				heap->sprite->drop();
+			}
 		}
 	}
 
@@ -2133,12 +2142,12 @@ void onFoodEaten(Hero& hero, float foodVal, items::Item& foodSource) {
 			const int32_t healing =
 				2 + 2 * hero.pointsInTalent(Talent::HEARTY_MEAL);
 			hero.HP = std::min(hero.HP + healing, hero.HT);
-			// Java: hero.sprite.showStatusWithIcon(...). Headless skips it
-			// when there is no sprite, exactly like Java's null check would;
-			// a real sprite is unported.
+			// Java: hero.sprite.showStatusWithIcon(CharSprite.POSITIVE,
+			//       Integer.toString(healing), FloatingText.HEALING);
 			if (hero.sprite != nullptr) {
-				unportedMethod("Talent::onFoodEaten(HEARTY_MEAL)",
-				               "CharSprite and FloatingText");
+				hero.sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE, std::to_string(healing),
+					effects::FloatingText::HEALING);
 			}
 		}
 	}

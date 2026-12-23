@@ -744,28 +744,19 @@ spd::Ref<Ghoul> Ghoul::GhoulLifeLink::searchForHost(Ghoul& dieing) {
 		// Java: ch != dieing
 		if (ch == &dieing) continue;
 
-		// Java: ch instanceof Ghoul. The exact name is the -fno-rtti form;
-		// the two unported subclasses are guarded below, after Java's
-		// alignment/freeze filters (so a mismatching one is still skipped
-		// exactly like Java).
+		// Java: ch instanceof Ghoul. The exact names are the -fno-rtti form;
+		// DKGhoul and VaultGhoul extend Ghoul.
 		const char* const name = ch->javaClassName();
-		const bool isGhoul = std::strcmp(name, kName) == 0;
-		const bool isUnportedGhoul =
+		const bool isGhoul =
+			std::strcmp(name, kName) == 0 ||
 			std::strcmp(name, kDKGhoul) == 0 ||
 			std::strcmp(name, kVaultGhoul) == 0;
-		if (!isGhoul && !isUnportedGhoul) continue;
+		if (!isGhoul) continue;
 
 		// Java: ch.alignment == dieing.alignment
 		if (ch->alignment != dieing.alignment) continue;
 		// Java: ch.buff(Challenge.SpectatorFreeze.class) == null
 		if (ch->buff(kSpectatorFreeze) != nullptr) continue;
-
-		if (isUnportedGhoul) {
-			unportedMethod(
-				"GhoulLifeLink::searchForHost()",
-				"DwarfKing.DKGhoul / VaultGhoul (both extend Ghoul but are "
-				"not ported)");
-		}
 
 		// Java: if (ch.fieldOfView == null) {
 		//           ch.fieldOfView = new boolean[Dungeon.level.length()];
@@ -821,8 +812,7 @@ spd::Ref<Ghoul> Ghoul::selfRef() {
 }
 
 // Java: (Ghoul) Actor.findById(partnerID) (:201, :218). Java's cast throws on
-// a non-Ghoul; the unported subclasses would cast successfully but cannot be
-// built, so they refuse loudly.
+// a non-Ghoul; DKGhoul and VaultGhoul extend Ghoul and cast successfully.
 spd::Ref<Ghoul> Ghoul::findPartner() {
 	const spd::Ref<Actor> found = Actor::findById(partnerID);
 	if (found == nullptr) return nullptr;
@@ -836,15 +826,10 @@ spd::Ref<Ghoul> Ghoul::findPartner() {
 	}
 
 	const char* const name = ch->javaClassName();
-	if (std::strcmp(name, kName) == 0) {
-		return std::static_pointer_cast<Ghoul>(found);
-	}
-	if (std::strcmp(name, kDKGhoul) == 0 ||
+	if (std::strcmp(name, kName) == 0 ||
+	    std::strcmp(name, kDKGhoul) == 0 ||
 	    std::strcmp(name, kVaultGhoul) == 0) {
-		unportedMethod(
-			"Ghoul::findPartner()",
-			"DwarfKing.DKGhoul / VaultGhoul (both extend Ghoul but are not "
-			"ported)");
+		return std::static_pointer_cast<Ghoul>(found);
 	}
 	spd::throwJavaException(
 		"ClassCastException",

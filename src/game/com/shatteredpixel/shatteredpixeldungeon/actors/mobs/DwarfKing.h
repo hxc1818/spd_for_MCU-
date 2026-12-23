@@ -81,6 +81,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Monk.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Warlock.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -212,10 +213,7 @@ public:
 	class DKBarrior;
 
 protected:
-	// Java: Char.throwItems() (:211-226). When the king stands on the throne
-	// and a heap is there, Java throws the heap's top item to a neighbour.
-	// Heap dropping is unported, so an existing heap refuses loudly; an
-	// empty cell is exactly Java's no-op.
+	// Java: Char.throwItems() (:211-226), fully ported.
 	void throwItems() override;
 
 private:
@@ -295,6 +293,9 @@ public:
 	// Java: private Class<?extends Mob> summon; -- the dotted Java name (the
 	// registry key).
 	const char* summon = nullptr;
+	// Java: private Emitter particles; (:652) -- non-owning; the scene group
+	// owns the emitter created by fx().
+	watabou::noosa::particles::Emitter* particles = nullptr;
 
 	// Java: public int getPos() (:654-656)
 	int32_t getPos() const;

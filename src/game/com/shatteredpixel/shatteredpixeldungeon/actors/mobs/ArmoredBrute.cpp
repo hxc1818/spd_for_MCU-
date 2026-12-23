@@ -2,15 +2,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredBrute.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -31,14 +35,6 @@ const char* const kName =
 const char* const kArmoredRageName = "com.shatteredpixel.shatteredpixeldungeon."
                                     "actors.mobs.ArmoredBrute$ArmoredRage";
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Registered by hand, so the generated registry drops their stubs. The
 // literals must be spelled here (not through kName): tools/gen_class_registry.py
@@ -111,12 +107,12 @@ void ArmoredBrute::triggerEnrage() {
 	buffs::Buff::affect<ArmoredRage>(shared_from_this(), kArmoredRageName)
 		->setShield(HT / 2 + 1);
 
-	// Java: sprite.showStatusWithIcon(...) -- CharSprite and FloatingText are
-	// unported. The headless sprite is null; a real one refuses loudly.
+	// Java: sprite.showStatusWithIcon( CharSprite.POSITIVE,
+	//     Integer.toString(HT/2), FloatingText.SHIELDING ); (:62)
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("ArmoredBrute::triggerEnrage()",
-		               "CharSprite::showStatusWithIcon and FloatingText."
-		               "SHIELDING (ArmoredBrute.java:62)");
+		static_cast<Char&>(*this).sprite->showStatusWithIcon(
+			sprites::CharSprite::POSITIVE, std::to_string(HT / 2),
+			effects::FloatingText::SHIELDING);
 	}
 
 	if (!Dungeon::level) {
@@ -135,12 +131,10 @@ void ArmoredBrute::triggerEnrage() {
 	}
 	if (level.heroFOV[static_cast<size_t>(pos)] != 0) {
 		// Java: sprite.showStatus(WARNING, Messages.get(this, "enraged")).
-		// Sprite-only: skipped headless (null sprite, like Healing.cpp:50);
-		// a real sprite would need the unported CharSprite, so refuse it.
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("ArmoredBrute::triggerEnrage()",
-			               "CharSprite::showStatus and Messages.get(this, "
-			               "\"enraged\") (ArmoredBrute.java:63-65)");
+			static_cast<Char&>(*this).sprite->showStatus(
+				sprites::CharSprite::WARNING,
+				messages::Messages::get(messageClass(), "enraged"));
 		}
 	}
 

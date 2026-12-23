@@ -11,6 +11,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -18,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SacrificialParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SacrificeRoom.h"
@@ -45,14 +47,6 @@ const char* const kMarkedName =
 // private static final String PRIZE = "prize"; (:127-128). Save format.
 const char* const BONUS_SPAWNS = "bonus_spawns";
 const char* const PRIZE = "prize";
-
-// Loud refusal for a dependency that has no port yet (the Mob.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& currentLevel(const char* where) {
 	if (!Dungeon::level) {
@@ -234,12 +228,11 @@ void SacrificialFire::evolve() {
 	// curEmitter.pour( SacrificialParticle.FACTORY,
 	//                  0.01f + ((volume / (float)max) * 0.09f) );
 	const int32_t max = 6 + Dungeon::depth * 4;
-	(void)max;
-	// VFX tail: with no emitter (the headless state) it is skipped; a real
-	// emitter already refused in use(), where BlobEmitter is unported.
 	if (curEmitter != nullptr) {
-		unportedMethod("SacrificialFire::evolve()",
-		               "effects.BlobEmitter::pour and SacrificialParticle");
+		curEmitter->pour(
+			effects::particles::SacrificialParticle::FACTORY,
+			0.01f + (static_cast<float>(volume) / static_cast<float>(max)) *
+			            0.09f);
 	}
 }
 
@@ -249,7 +242,6 @@ void SacrificialFire::use(effects::BlobEmitter* emitter) {
 	curEmitter = emitter;
 
 	const int32_t max = 6 + Dungeon::depth * 4;
-	(void)max;
 
 	if (curEmitter == nullptr) {
 		// Java: curEmitter.pour(...) on null -- NPE.
@@ -258,8 +250,10 @@ void SacrificialFire::use(effects::BlobEmitter* emitter) {
 			"SacrificialFire::use: emitter is null (Java NPE'd at "
 			"curEmitter.pour, SacrificialFire.java:119)");
 	}
-	unportedMethod("SacrificialFire::use()",
-	               "effects.BlobEmitter::pour and SacrificialParticle");
+	curEmitter->pour(
+		effects::particles::SacrificialParticle::FACTORY,
+		0.01f +
+			(static_cast<float>(volume) / static_cast<float>(max)) * 0.09f);
 }
 
 // Java: @Override public String tileDesc() (:122-125).
@@ -306,9 +300,7 @@ void SacrificialFire::sacrifice(Char& ch) {
 	} else {  // ch instanceof Hero
 		exp = 1000000;  // always enough to activate the reward
 		// Java: Badges.validateDeathFromSacrifice();
-		unportedMethod("SacrificialFire::sacrifice()",
-		               "Badges::validateDeathFromSacrifice "
-		               "(SacrificialFire.java:178)");
+		Badges::validateDeathFromSacrifice();
 	}
 
 	if (exp > 0) {

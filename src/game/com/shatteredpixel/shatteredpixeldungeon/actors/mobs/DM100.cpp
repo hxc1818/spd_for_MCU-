@@ -4,13 +4,19 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -26,10 +32,6 @@ using spd::game::com::watabou::utils::Random;
 namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DM100";
-
-// -fno-rtti class tests spell the exact dotted Java name (Buff.h's rule).
-const char* const kAscensionChallenge =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge";
 
 // Java: new LightningBolt() -- DM100's static nested marker class. There is no
 // C++ class hierarchy for it; damage() identifies the source by this exact
@@ -185,61 +187,64 @@ bool DM100::doAttack(Char* enemy) {
 		int32_t dmg = Random::NormalIntRange(3, 10);
 
 		// Java: dmg = Math.round(dmg * AscensionChallenge.statModifier(this));
-		// statModifier is 1 without a hero or without the challenge buff; the
-		// modifiers map is unported, so a hero carrying it refuses.
-		Char* const hero = Dungeon::heroChar();
-		if (hero != nullptr && hero->buff(kAscensionChallenge) != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"DM100::doAttack() is not implemented yet: it needs "
-				"AscensionChallenge::statModifier's modifiers map "
-				"(AscensionChallenge.java:105-125), which is not ported");
-		}
-		dmg = spd::Math::round(static_cast<float>(dmg) * 1.0f);
+		dmg = spd::Math::round(static_cast<float>(dmg) *
+		                       buffs::AscensionChallenge::statModifier(*this));
 
 		enemy->damage(dmg, Char::DamageSource(kLightningBolt));
 
-		// Java: if (enemy.sprite.visible) { centerEmitter().burst(...);
-		// flash(); } -- sprite-only VFX.
-		if (enemy->sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"DM100::doAttack(): SparkParticle burst/flash needs "
-				"CharSprite (DM100.java:102-105), which the headless port "
-				"does not have");
+		// Java: if (enemy.sprite.visible) {
+		//           enemy.sprite.centerEmitter().burst(SparkParticle.FACTORY, 3);
+		//           enemy.sprite.flash();
+		//       }
+		if (enemy->sprite != nullptr && enemy->sprite->visible) {
+			if (watabou::noosa::particles::Emitter* const emitter =
+				    enemy->sprite->centerEmitter()) {
+				emitter->burst(
+					effects::particles::SparkParticle::FACTORY, 3);
+			}
+			enemy->sprite->flash();
 		}
 
-		if (enemy == hero) {
+		if (enemy == Dungeon::heroChar()) {
 			scenes::PixelScene::shake(2.0f, 0.3f);
 			if (!enemy->isAlive()) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"DM100::doAttack() is not implemented yet: the "
-					"hero-killed tail needs Badges::validateDeathFromEnemyMagic, "
-					"Dungeon::fail and GLog (DM100.java:111-115)");
+				// Java: Badges.validateDeathFromEnemyMagic();
+				//       Dungeon.fail( this );
+				//       GLog.n( Messages.get(this, "zap_kill") );
+				Badges::validateDeathFromEnemyMagic();
+				Dungeon::fail(spd::findClass(javaClassName()));
+				utils::GLog::n(messages::Messages::get(messageClass(),
+				                                     "zap_kill"));
 			}
 		}
 	} else {
 		// Java: enemy.sprite.showStatus(NEUTRAL, enemy.defenseVerb());
 		if (enemy->sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"DM100::doAttack(): the miss status line needs CharSprite "
-				"(DM100.java:118), which the headless port does not have");
+			enemy->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+			                          enemy->defenseVerb());
 		}
 	}
 
 	// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible)) {
 	// sprite.zap(enemy.pos); return false; } else return true;
-	// The headless sprite is null, so Java returns true. A sprite build would
-	// need CharSprite::zap and the visibility reads. Mob::sprite() (Java's
-	// method) hides Char's `sprite` field, so read the field through a
-	// base-qualified cast; calling sprite() would refuse.
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"DM100::doAttack(): CharSprite::zap and visibility "
-			"(DM100.java:121-126) are not ported");
+	// Mob::sprite() (Java's method) hides Char's `sprite` field, so read the
+	// field through a base-qualified cast; calling sprite() would refuse.
+	sprites::CharSprite* const selfSprite = static_cast<Char&>(*this).sprite;
+	if (selfSprite != nullptr) {
+		bool visible = selfSprite->visible;
+		if (!visible) {
+			if (enemy->sprite == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"DM100::doAttack(): enemy.sprite is null (Java NPEs at "
+					"enemy.sprite.visible, DM100.java:121)");
+			}
+			visible = enemy->sprite->visible;
+		}
+		if (visible) {
+			selfSprite->zap(enemy->pos);
+			return false;
+		}
 	}
 	return true;
 }

@@ -11,6 +11,7 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -26,6 +27,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Embers.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.h"
@@ -170,15 +173,6 @@ const bool kChaosRegistered = SPD_REGISTER_CLASS(
 	"ChaosElemental",
 	Elemental::ChaosElemental);
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Buff::affect takes a Ref<Char> because Char is Ref-owned. A null enemy is
 // Java's null target (the factory refuses it with a NullPointerException); a
 // char without a shared owner cannot yield a Ref, so refuse first -- the
@@ -282,8 +276,21 @@ const spd::Class* classNamed(const char* name, const char* what) {
 // attacker), then a recursive arc with one extra step through water for
 // non-flying chars.
 void shockingArc(Char* attacker, Char* defender, int32_t dist,
-                 std::vector<Char*>& affected) {
+                 std::vector<Char*>& affected,
+                 std::vector<spd::Ref<effects::Lightning::Arc>>& arcs) {
 	levels::Level& level = levelOrThrow("ShockElemental::meleeProc");
+
+	// Java: defender.sprite.centerEmitter().burst(SparkParticle.FACTORY, 3);
+	//       defender.sprite.flash();
+	// A null sprite is a no-op headless (Java would NPE); a sprite without a
+	// live scene has no emitter, also skipped.
+	if (defender->sprite != nullptr) {
+		if (watabou::noosa::particles::Emitter* const emitter =
+			    defender->sprite->centerEmitter()) {
+			emitter->burst(effects::particles::SparkParticle::FACTORY, 3);
+		}
+		defender->sprite->flash();
+	}
 
 	// Java: BArray.not( Dungeon.level.solid, null ) -- the passable mask.
 	std::vector<uint8_t> passable(level.solid.size());
@@ -306,9 +313,17 @@ void shockingArc(Char* attacker, Char* defender, int32_t dist,
 
 	affected.insert(affected.end(), hitThisArc.begin(), hitThisArc.end());
 	for (Char* const hit : hitThisArc) {
+		// Java: arcs.add(new Lightning.Arc(defender.sprite.center(),
+		//                                 hit.sprite.center()));
+		// Both sprites are needed for the centres; a null one is Java's NPE
+		// and is skipped headless.
+		if (defender->sprite != nullptr && hit->sprite != nullptr) {
+			arcs.push_back(spd::makeRef<effects::Lightning::Arc>(
+				defender->sprite->center(), hit->sprite->center()));
+		}
 		const int32_t step =
 			(waterAt(level, hit->pos, "Shocking.arc") && !hit->flying) ? 2 : 1;
-		shockingArc(attacker, hit, step, affected);
+		shockingArc(attacker, hit, step, affected, arcs);
 	}
 }
 
@@ -1060,7 +1075,8 @@ void Elemental::ShockElemental::meleeProc(Char* enemy, int32_t damage) {
 	}
 
 	std::vector<Char*> affected;
-	shockingArc(this, enemy, 2, affected);
+	std::vector<spd::Ref<effects::Lightning::Arc>> arcs;
+	shockingArc(this, enemy, 2, affected, arcs);
 
 	levels::Level& level = levelOrThrow("ShockElemental::meleeProc");
 	if (!waterAt(level, enemy->pos, "ShockElemental::meleeProc")) {
@@ -1096,10 +1112,15 @@ void Elemental::ShockElemental::meleeProc(Char* enemy, int32_t damage) {
 		}
 	}
 	if (visible) {
-		unportedMethod(
-			"ShockElemental::meleeProc()",
-			"the Lightning.Arc list Shocking.arc collects "
-			"(Elemental.java:538-546); the sound is audio-only");
+		// Java: sprite.parent.addToFront(new Lightning(arcs, null));
+		//       Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+		// A null sprite/parent is Java's NPE and is skipped headless.
+		if (static_cast<Char&>(*this).sprite != nullptr &&
+		    static_cast<Char&>(*this).sprite->parent != nullptr) {
+			static_cast<Char&>(*this).sprite->parent->addToFront(
+				spd::makeRef<effects::Lightning>(arcs, nullptr));
+		}
+		watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 	}
 }
 

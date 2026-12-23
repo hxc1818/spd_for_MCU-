@@ -11,10 +11,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredStatue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -46,15 +51,6 @@ const char* const kWeaponClassName =
 // Java: private static final String WEAPON = "weapon"; (:78)
 const char* const WEAPON = "weapon";
 
-// Loud refusal for a dependency that has no port yet (same policy as Mob.cpp's
-// unportedMethod).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for Java's direct dereferences. Named levelOrThrow, never
 // requireLevel: Mob's private requireLevel() would hide a same-named helper
 // (the Mob-subclass naming rule).
@@ -64,6 +60,16 @@ levels::Level& levelOrThrow(const char* method) {
 		                        method);
 	}
 	return *Dungeon::level;
+}
+
+// Java: Messages.get(Char.class, ...) -- the Char -> Actor -> Object chain.
+const messages::MessageClass* charMessageClass() {
+	static const messages::MessageClass kObject{"java.lang.Object", nullptr};
+	static const messages::MessageClass kActor{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor", &kObject};
+	static const messages::MessageClass kChar{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActor};
+	return &kChar;
 }
 
 // Java's Messages.get(this, ...) walks getClass()'s superclass chain. The port
@@ -275,8 +281,9 @@ int32_t Statue::attackProc(Char* enemy, int32_t damage) {
 		// Java: Dungeon.fail(this);
 		//       GLog.n( Messages.capitalize(Messages.get(Char.class, "kill",
 		//                                        name())) );
-		unportedMethod("Statue::attackProc()",
-		               "Dungeon.fail and GLog (Statue.java:143-144)");
+		Dungeon::fail(spd::findClass(javaClassName()));
+		utils::GLog::n(messages::Messages::capitalize(
+			messages::Messages::get(charMessageClass(), "kill", name())));
 	}
 	return damage;
 }
@@ -301,10 +308,13 @@ void Statue::beckon(int cell) {
 void Statue::die() {
 	if (buff(kCorruptingTracker) == nullptr) {
 		requireWeapon().identify(false);
-		levelOrThrow("Statue::die()").drop(weapon_, pos);
-		// Heap and its sprite are unported; if drop() ever returns, the visual
-		// tail still cannot run.
-		unportedMethod("Statue::die()", "Heap::sprite.drop (Statue.java:161)");
+		const spd::Ref<items::Heap> heap =
+			levelOrThrow("Statue::die()").drop(weapon_, pos);
+		// Java: .sprite.drop(); -- a null sprite is a no-op headless (Java
+		// would NPE).
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
 	}
 	Mob::die();
 }
@@ -322,9 +332,11 @@ const char* Statue::landmark() {
 //   if (landmark() != null) Notes.remove(landmark());
 //   super.destroy();
 void Statue::destroy() {
-	// Java: Notes.remove(landmark()); -- Notes is unported. Removing the
-	// journal landmark is bookkeeping, not gameplay state (the DemonSpawner
-	// convention).
+	// Java: Notes.remove(landmark()); -- a null landmark never matches a
+	// record, so skipping it is Java's no-op.
+	if (landmark() != nullptr) {
+		journal::Notes::remove(journal::Notes::landmarkValueOf(landmark()));
+	}
 	Mob::destroy();
 }
 
@@ -361,9 +373,8 @@ spd::Ref<Statue> Statue::random() {
 // Java: public static Statue random( boolean useDecks ) (:206-222)
 spd::Ref<Statue> Statue::random(bool useDecks) {
 	spd::Ref<Statue> statue;
-	// TODO(RatSkull): RatSkull.exoticChanceMultiplier() is unported; with no
-	// RatSkull equipped Java returns 1f, the only representable state.
-	float altChance = 1 / 10.0f * 1.0f;
+	float altChance =
+		1 / 10.0f * items::trinkets::RatSkull::exoticChanceMultiplier();
 	// rat skull is 1/2 as effective here
 	if (altChance > 0.1f) altChance = (altChance + 0.1f) / 2.0f;
 	if (Random::Float() < altChance) {
