@@ -288,11 +288,13 @@ void testJournalItems() {
 	             ->javaClassName(),
 	         kSewers, "pageForDoc(default) = Sewers");
 
-	journal::AlchemyPage alchemyPage;
-	checkStr(alchemyPage.javaClassName(), kAlchemyPage,
-	         "AlchemyPage: javaClassName");
-	check(alchemyPage.isInstanceOf(kDocumentPage),
-	      "AlchemyPage: isInstanceOf(DocumentPage)");
+	{
+		journal::AlchemyPage alchemyPage;
+		checkStr(alchemyPage.javaClassName(), kAlchemyPage,
+		         "AlchemyPage: javaClassName");
+		check(alchemyPage.isInstanceOf(kDocumentPage),
+		      "AlchemyPage: isInstanceOf(DocumentPage)");
+	}
 
 	journal::Guidebook guidebook;
 	check(guidebook.isIdentified(), "Guidebook: isIdentified()");
