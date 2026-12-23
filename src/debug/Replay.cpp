@@ -11,6 +11,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "compat/png_write.h"
 #include "hal/hal.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -25,15 +26,6 @@
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Game.h"
 
-// Cross-lane contract (Wave 78 lane A): src/compat/png_write.h declares this
-// ARGB -> PNG encoder. That header is not in this worktree yet, so the exact
-// contract signature is repeated here; the merged header declares the same
-// function and the linker resolves it to png_write.cpp. Keep the two in sync.
-namespace spd {
-namespace compat {
-bool writePng(const char* path, const std::uint32_t* argb, int width, int height);
-}  // namespace compat
-}  // namespace spd
 
 namespace spd {
 namespace debug {
