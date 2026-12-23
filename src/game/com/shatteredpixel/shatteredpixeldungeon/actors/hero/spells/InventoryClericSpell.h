@@ -11,11 +11,12 @@
 //     (:68-70) and the abstract onItemSelected() (:72), whose Java nullable
 //     Item is an Item* here.
 //
-// THE SELECTOR: WndBag is the unported window layer. setSelectItemHookForTest()
+// THE SELECTOR: onCast() hands a real WndBag.ItemSelector to
+// GameScene::selectItem (the window layer is ported). setSelectItemHookForTest()
 // installs a hook that receives the spell, the tome and the hero; a test can
-// then call onSelect() itself. Without a hook onCast() refuses loudly.
+// then call onSelect() itself instead of driving the window.
 //
-// NOT PORTED: WndBag/GameScene's selector window (UI-only).
+// Headless (no active GameScene) selectItem() simply keeps no selector.
 #pragma once
 
 #include "compat/Bundle.h"

@@ -30,8 +30,9 @@
 //     skipped (the sprite animation is unported), so the completion body runs
 //     synchronously, exactly like Wand$Zapper's callback. The cursed branch
 //     runs CursedWand::cursedZap with the same synchronous callback.
-//   * afterZap()'s VFX Actor scheduling (Delayer timing, hero.next()) is
-//     refused when more wands remain; the no-wands-left tail is real.
+//   * afterZap()'s VFX Actor scheduling is real: the anonymous Actor is the
+//     nested ZapActor (actPriority VFX_PRIO-1, then zapWand + remove), and
+//     hero.next() follows. The Java Delayer timing branch is skipped.
 //   * hero.sprite.zap(cell) is a sprite call, skipped.
 #pragma once
 
@@ -98,6 +99,9 @@ private:
 	class ZapFxCallback;
 	class ResinAfterZapCallback;
 	class CursedFxCallback;
+	// Java's anonymous Actor in afterZap() (:231-243). Nested for the same
+	// reason (it calls the private zapWand()).
+	class ZapActor;
 
 	// Java: private void zapWand(ArrayList<Wand>, Hero, int) (:137-216).
 	void zapWand(spd::ArrayList<spd::Ref<items::wands::Wand>> wands,

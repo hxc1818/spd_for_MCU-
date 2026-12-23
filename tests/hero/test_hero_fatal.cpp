@@ -16,7 +16,6 @@
 //   * visible-empty       -- index % 0 on an empty visible list;
 //   * belongings-restore-artifact -- a save carrying an unported Artifact slot;
 //   * earn-exp-level      -- the level-up tail (Badges);
-//   * preview             -- GamesInProgress::Info;
 //   * hero-char-unwired   -- Dungeon.hero set with no heroChar provider.
 //
 // attack-skill and act-visible-mob are no longer fatal: Hero::attackSkill
@@ -132,11 +131,6 @@ void caseEarnExpLevel() {
 	h.earnExp(10, nullptr);
 }
 
-void casePreview() {
-	spd::Bundle bundle;
-	hero::Hero::preview(bundle);
-}
-
 void caseHeroCharUnwired() {
 	testhero::resetWorld();
 	game::Dungeon::hero = spd::makeRef<hero::Hero>();
@@ -159,7 +153,6 @@ const Case kCases[] = {
 	{"visible-empty", caseVisibleEmpty},
 	{"belongings-restore-artifact", caseBelongingsRestoreArtifact},
 	{"earn-exp-level", caseEarnExpLevel},
-	{"preview", casePreview},
 	{"hero-char-unwired", caseHeroCharUnwired},
 };
 

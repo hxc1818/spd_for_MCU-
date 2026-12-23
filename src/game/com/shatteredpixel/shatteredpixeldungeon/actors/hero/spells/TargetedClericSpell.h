@@ -12,13 +12,13 @@
 //   * the abstract onTargetSelected() (:57), whose Java Integer target is
 //     std::optional<int32_t> (an empty optional is Java's null).
 //
-// THE SELECTOR: GameScene.selectCell(CellSelector.Listener) is the
-// cell-selector UI, which this tree does not port. setSelectCellHookForTest()
-// installs a hook that receives the spell, the tome and the hero instead, so a
-// test can call onCellSelected() with a target cell; without a hook onCast()
-// refuses loudly. onCellSelected() is the listener's real onSelect() body.
+// THE SELECTOR: onCast() hands a real CellSelector.Listener to
+// GameScene::selectCell (both ported). setSelectCellHookForTest() installs a
+// hook that receives the spell, the tome and the hero instead, so a test can
+// call onCellSelected() with a target cell without the widget.
+// onCellSelected() is the listener's real onSelect() body.
 //
-// NOT PORTED: CellSelector/GameScene's selector widget (UI-only).
+// Headless (no active GameScene) selectCell() simply keeps no selector.
 #pragma once
 
 #include <cstdint>

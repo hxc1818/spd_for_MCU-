@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/RipperSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -72,15 +73,6 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RipperDemon",
 	RipperDemon);
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for the direct dereferences. Java throws NullPointerException;
 // the port has no null Ref dereference.
 levels::Level& levelOrThrow(const char* where) {
@@ -119,6 +111,69 @@ spd::Ref<Char> refOf(Char* ch) {
 	}
 	return ch->shared_from_this();
 }
+
+// Java's anonymous Callback passed to sprite.jump (RipperDemon.java:190-215).
+// Java captures the enclosing Hunting instance plus the effectively-final
+// leapVictim/endPos; a C++ callback outlives the call, so it stores the
+// RipperDemon reference and copies instead of stack references.
+class RipperLeapCallback : public watabou::utils::Callback {
+public:
+	RipperLeapCallback(RipperDemon& ripper, Char* leapVictim, int32_t endPos)
+		: ripper_(ripper), leapVictim_(leapVictim), endPos_(endPos) {}
+
+	void call() override {
+		if (leapVictim_ != nullptr &&
+		    ripper_.alignment != leapVictim_->alignment) {
+			if (Char::hit(&ripper_, leapVictim_,
+			              static_cast<float>(Char::INFINITE_ACCURACY), false)) {
+				// Java: Buff.affect(leapVictim, Bleeding.class)
+				//           .set(0.75f * damageRoll()); (:196)
+				// The affect() call attaches first, then damageRoll() draws,
+				// then set() draws -- Java's left-to-right order.
+				const spd::Ref<buffs::Bleeding> bleeding =
+					buffs::Buff::affect<buffs::Bleeding>(refOf(leapVictim_),
+					                                    kBleeding);
+				bleeding->set(0.75f *
+				              static_cast<float>(ripper_.damageRoll()));
+				// Linker anchor, not a call: see kLinkBleeding.
+				(void)kLinkBleeding;
+				// Java: leapVictim.sprite.flash(); (:197). The HIT sound is
+				// audio only and is skipped.
+				if (leapVictim_->sprite != nullptr) {
+					leapVictim_->sprite->flash();
+				}
+			} else {
+				// Java: leapVictim.sprite.showStatus(CharSprite.NEUTRAL,
+				//           leapVictim.defenseVerb()); (:200). The MISS sound
+				// is audio only and is skipped.
+				if (leapVictim_->sprite != nullptr) {
+					leapVictim_->sprite->showStatus(
+						sprites::CharSprite::NEUTRAL,
+						leapVictim_->defenseVerb());
+				}
+			}
+		}
+
+		// Java: if (endPos != leapPos) Actor.add(new Pushing(this,
+		//       leapPos, endPos)); (:205-207)
+		// Pushing is a visual-only actor (it moves the sprite, never the
+		// Char); with the null sprite its own act() does nothing.
+
+		ripper_.pos = endPos_;
+		ripper_.leapPos = -1;
+		// Java: sprite.idle(); (:211)
+		if (static_cast<Char&>(ripper_).sprite != nullptr) {
+			static_cast<Char&>(ripper_).sprite->idle();
+		}
+		levelOrThrow("RipperDemon::Hunting::act()").occupyCell(ripper_);
+		ripper_.next();
+	}
+
+private:
+	RipperDemon& ripper_;
+	Char* leapVictim_;
+	int32_t endPos_;
+};
 
 }  // namespace
 
@@ -233,10 +288,10 @@ bool RipperDemon::act() {
 // Java: public boolean act( boolean enemyInFOV, boolean justAlerted )
 // (:141-297), the whole Hunting state.
 //
-// The leap animation is CharSprite/RipperSprite work and the sprite package is
-// unported: with the headless null sprite the visual half is skipped and the
-// jump callback's gameplay runs immediately (the callback's only delayed part
-// is next(), which is safe to call synchronously). A non-null sprite refuses.
+// The leap animation is CharSprite/RipperSprite work: with a real sprite the
+// jump callback is deferred to the animation, with the headless null sprite it
+// runs immediately (the callback's only delayed part is next(), which is safe
+// to call synchronously).
 bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 	if (ripper_.leapPos != -1) {
 		// Java: leapCooldown = Random.NormalIntRange(2, 4); (:145)
@@ -270,12 +325,13 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		// Both Java branches assign endPos before it is read; the
 		// initializer only silences -Wmaybe-uninitialized.
 		int32_t endPos = ripper_.leapPos;
+		// Hoisted out of the leapVictim block below: Java dereferences
+		// Dungeon.level in the sprite.visible line (:189) as well.
+		levels::Level& level = levelOrThrow("RipperDemon::Hunting::act()");
 
 		// ensure there is somewhere to land after leaping
 		if (leapVictim != nullptr) {
 			int32_t bouncepos = -1;
-			levels::Level& level =
-				levelOrThrow("RipperDemon::Hunting::act()");
 
 			// attempt to bounce in free passable space
 			for (const int32_t i : PathFinder::NEIGHBOURS8) {
@@ -325,62 +381,25 @@ bool RipperDemon::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		}
 
 		// Java (:190): sprite.jump(pos, leapPos, callback); -- the deferred
-		// animation. The port runs the callback body (:192-214) immediately
-		// below instead of registering it with the jump animation, so the
-		// jump itself stays refused: RipperSprite::jump's Callback wiring.
+		// animation. The callback runs when the jump completes; with the
+		// headless null sprite no animation exists, so it runs immediately
+		// (its only delayed part is next(), which is safe synchronously).
+		const spd::Ref<watabou::utils::Callback> leapCallback =
+			spd::makeRef<RipperLeapCallback>(ripper_, leapVictim, endPos);
 		if (static_cast<Char&>(ripper_).sprite != nullptr) {
-			unportedMethod("RipperDemon::Hunting::act()",
-			               "RipperSprite::jump's deferred Callback "
-			               "(RipperDemon.java:190)");
+			// RipperSprite::jump SHADOWS CharSprite::jump (non-virtual in the
+			// port), so reproduce the 3-arg form's height/duration and call
+			// the shadow directly, keeping Java's leap animation.
+			float distance =
+				level.trueDistance(ripper_.pos, ripper_.leapPos);
+			if (distance < 1.0f) distance = 1.0f;
+			static_cast<sprites::RipperSprite*>(
+				static_cast<Char&>(ripper_).sprite)
+				->jump(ripper_.pos, ripper_.leapPos, distance * 2.0f,
+				       distance * 0.1f, leapCallback);
+		} else {
+			leapCallback->call();
 		}
-
-		// The jump callback (:192-214), run immediately (see above).
-		if (leapVictim != nullptr &&
-		    ripper_.alignment != leapVictim->alignment) {
-			if (Char::hit(&ripper_, leapVictim,
-			              static_cast<float>(Char::INFINITE_ACCURACY), false)) {
-				// Java: Buff.affect(leapVictim, Bleeding.class)
-				//           .set(0.75f * damageRoll()); (:196)
-				// The affect() call attaches first, then damageRoll() draws,
-				// then set() draws -- Java's left-to-right order.
-				const spd::Ref<buffs::Bleeding> bleeding =
-					buffs::Buff::affect<buffs::Bleeding>(
-						refOf(leapVictim), kBleeding);
-				bleeding->set(0.75f *
-				              static_cast<float>(ripper_.damageRoll()));
-				// Linker anchor, not a call: see kLinkBleeding. The
-				// volatile load keeps Bleeding.cpp.obj (and its registry
-				// entry) in the link.
-				(void)kLinkBleeding;
-				// Java: leapVictim.sprite.flash(); (:197). The HIT sound is
-				// audio only and is skipped.
-				if (leapVictim->sprite != nullptr) {
-					leapVictim->sprite->flash();
-				}
-			} else {
-				// Java: leapVictim.sprite.showStatus(CharSprite.NEUTRAL,
-				//           leapVictim.defenseVerb()); (:200). The MISS sound
-				// is audio only and is skipped.
-				if (leapVictim->sprite != nullptr) {
-					leapVictim->sprite->showStatus(
-						sprites::CharSprite::NEUTRAL, leapVictim->defenseVerb());
-				}
-			}
-		}
-
-		// Java: if (endPos != leapPos) Actor.add(new Pushing(this,
-		//       leapPos, endPos)); (:205-207)
-		// Pushing is a visual-only actor (it moves the sprite, never the
-		// Char); with the null sprite its own act() does nothing.
-
-		ripper_.pos = endPos;
-		ripper_.leapPos = -1;
-		// Java: sprite.idle(); (:211)
-		if (static_cast<Char&>(ripper_).sprite != nullptr) {
-			static_cast<Char&>(ripper_).sprite->idle();
-		}
-		levelOrThrow("RipperDemon::Hunting::act()").occupyCell(ripper_);
-		ripper_.next();
 		return false;
 	}
 

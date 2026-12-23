@@ -24,10 +24,8 @@
 //     ones.
 //
 // SEAMS:
-//   * ScrollOfTeleportation is unported. Its only gameplay line is
-//     `ch.move(pos, false)` (Char.move calls Level.occupyCell); the rest is
-//     sprite/camera/audio. The headless subset is reproduced here and a
-//     non-null sprite refuses loudly (the Golem.cpp pattern).
+//   * ScrollOfTeleportation::appear is the ported method (its sprite/camera/
+//     audio statements are documented seams there).
 //   * GLog.i(Messages.get(this, "teleport_away")) (:118) is text-only UI and
 //     GLog is unported; it is skipped, not faked.
 #pragma once

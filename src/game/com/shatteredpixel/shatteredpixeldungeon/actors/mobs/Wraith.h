@@ -16,14 +16,15 @@
 // (:112-173).
 //
 // SEAMS / LIMITATIONS (documented at each site in the .cpp):
-//   * Reflection.newInstance(wraithClass) is the registry in the port; only
-//     Wraith itself is ported, so any other Wraith subclass refuses loudly.
+//   * Reflection.newInstance(wraithClass) is a name switch in the port:
+//     Wraith, TormentedSpirit and CorpseDust$DustWraith are constructible;
+//     any other Wraith subclass refuses loudly.
 //   * GameScene.add(Mob, float) is not in the M1 GameScene port: the level
 //     and scheduler halves are reproduced at the call site, exactly like
 //     Ghoul.cpp/Swarm.cpp.
 //   * WraithSprite's alpha/AlphaTweener/particle burst is rendering only: it
-//     is skipped while the headless sprite is null and refuses loudly if a
-//     sprite ever exists.
+//     is skipped while the headless sprite is null and runs when a sprite
+//     exists.
 #pragma once
 
 #include <cstdint>

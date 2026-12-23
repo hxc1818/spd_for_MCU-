@@ -28,10 +28,10 @@
 //     tail.
 //
 // SEAMS / LIMITATIONS (unported dependencies, named at each site in the .cpp):
-//   * RipperSprite::jump's deferred Callback: the port runs the jump callback's
-//     gameplay body (:192-214) immediately, so only the jump animation itself
-//     refuses when a sprite is linked. CharSprite's visible/flash/showStatus/
-//     showLost, RipperSprite::leapPrep/idle and GLog are called directly.
+//   * RipperSprite::jump's Callback: with a real sprite the gameplay body
+//     (:192-214) runs from the jump callback; with the headless null sprite it
+//     runs immediately. CharSprite's visible/flash/showStatus/showLost,
+//     RipperSprite::leapPrep/idle and GLog are called directly.
 //   * Sample: audio only, skipped.
 //   * Pushing: a visual-only actor; skipped (Java's own Pushing.act does
 //     nothing when the sprite has no parent).

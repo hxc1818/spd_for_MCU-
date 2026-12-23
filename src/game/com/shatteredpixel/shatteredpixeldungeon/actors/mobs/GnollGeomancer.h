@@ -34,8 +34,9 @@
 //     exact JVM binary name.
 //
 // SEAMS / LIMITATIONS (each named at its site in the .cpp):
-//   * interact() (:192-266) needs the Pickaxe item (unported); the non-hero
-//     branch now calls Char::interact. The Pickaxe branch refuses loudly.
+//   * interact() (:192-266) runs the Pickaxe lookup and the sprite-attack
+//     callback; the non-hero branch calls Char::interact. The callback's
+//     sprite-only halves are guarded like Java's non-null sprite.
 //   * Blacksmith.Quest.beatBoss() in die() is an unported NPC (another
 //     Wave 32A worker owns actors/mobs/npcs): documented and skipped; the
 //     representable terrain-clearing loop after it is ported.

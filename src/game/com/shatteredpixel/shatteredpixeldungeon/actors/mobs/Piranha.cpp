@@ -12,7 +12,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/PhantomPiranha.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -70,15 +72,6 @@ spd::Ref<buffs::Levitation> (*volatile const kLinkLevitation)() = []() {
 // recognises registrations by their string literal.
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha", Piranha);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for the direct dereferences. Java throws
 // NullPointerException; the port has no null Ref dereference.
@@ -202,13 +195,13 @@ bool Piranha::act() {
 	requireLevelCell(level, pos, "Piranha::act()");
 
 	if (!level.water[static_cast<std::size_t>(pos)] || flying) {
-		// Java's Speck emitter is sprite-side; the headless sprite is null
-		// and a real one refuses.
+		// Java: if (sprite != null && buff(Levitation.class) != null)
+		//           sprite.emitter().burst( Speck.factory( Speck.JET ), 10 );
+		// The sprite is null headless; a real one bursts the JET specks.
 		if (static_cast<Char&>(*this).sprite != nullptr &&
 		    buff(kLevitation) != nullptr) {
-			unportedMethod("Piranha::act()",
-			               "PiranhaSprite's Speck.JET emitter burst "
-			               "(Piranha.java:73-75)");
+			static_cast<Char&>(*this).sprite->emitter()->burst(
+				effects::Speck::factory(effects::Speck::JET), 10);
 		}
 		(void)kLinkLevitation;
 		dieOnLand();

@@ -6,8 +6,7 @@
 //  2. Hero::STR reads AdrenalineSurge's boost (plus RingOfMight's bonus).
 //  3. Hero::bonusTalentPoints answers from PotionOfDivineInspiration's
 //     DivineInspirationTracker instead of refusing.
-//  4. Hero::preview fills GamesInProgress::Info (the reduced Bundle overload
-//     is the port-only fatal path and is left alone).
+//  4. Hero::preview fills GamesInProgress::Info.
 //  5. HeroClass::armorAbilities returns the three concrete abilities for all
 //     six classes.
 //  6. Belongings stores/restores the Backpack (Bag's save block is ported) and

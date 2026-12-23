@@ -3,10 +3,15 @@
 // TargetedClericSpell.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/TargetedClericSpell.h"
 
+#include <optional>
+#include <string>
+
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 namespace spd {
 namespace game {
@@ -22,13 +27,6 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"TargetedClericSpell";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 }  // namespace
 
@@ -47,8 +45,30 @@ void TargetedClericSpell::onCast(items::artifacts::HolyTome& tome,
 		selectCellHook(*this, tome, hero);
 		return;
 	}
-	unportedMethod("TargetedClericSpell::onCast",
-	               "GameScene::selectCell and CellSelector");
+
+	// Java's anonymous CellSelector.Listener (:35-45). A local class in a
+	// member function keeps the enclosing class's access.
+	class Listener : public scenes::CellSelector::Listener {
+	public:
+		Listener(TargetedClericSpell& spell,
+		         items::artifacts::HolyTome& tome, Hero& hero)
+			: spell_(spell), tome_(tome), hero_(hero) {}
+
+		void onSelect(std::optional<int32_t> cell) override {
+			spell_.onTargetSelected(tome_, hero_, cell);
+		}
+
+		std::string prompt() override {
+			return spell_.targetingPrompt().str();
+		}
+
+	private:
+		TargetedClericSpell& spell_;
+		items::artifacts::HolyTome& tome_;
+		Hero& hero_;
+	};
+
+	scenes::GameScene::selectCell(spd::makeRef<Listener>(*this, tome, hero));
 }
 
 // Java listener onSelect(Integer target).

@@ -16,7 +16,7 @@
 //   * the constructor's depth scaling (:62-67): HP = HT = 10 + depth*5,
 //     defenseSkill = 10 + depth*2;
 //   * act()'s dry-land / flying death (:69-81) -- the Levitation Speck burst is
-//     sprite-side and refuses only when a sprite exists;
+//     sprite-side and runs only when a sprite exists;
 //   * damageRoll/attackSkill/drRoll (:83-96);
 //   * surprisedBy's field-of-view lazy refresh (:98-108);
 //   * dieOnLand/die/spawningWeight/reset (:110-130): the Statistics counter is

@@ -3,10 +3,14 @@
 // InventoryClericSpell.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/InventoryClericSpell.h"
 
+#include <string>
+
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 
 namespace spd {
 namespace game {
@@ -22,13 +26,6 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.spells."
 	"InventoryClericSpell";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 }  // namespace
 
@@ -47,8 +44,44 @@ void InventoryClericSpell::onCast(items::artifacts::HolyTome& tome,
 		selectItemHook(*this, tome, hero);
 		return;
 	}
-	unportedMethod("InventoryClericSpell::onCast",
-	               "GameScene::selectItem and WndBag");
+
+	// Java's anonymous WndBag.ItemSelector (:36-57). A local class in a
+	// member function keeps the enclosing class's access.
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		Selector(InventoryClericSpell& spell,
+		         items::artifacts::HolyTome& tome, Hero& hero)
+			: spell_(spell), tome_(tome), hero_(hero) {}
+
+		std::string textPrompt() override {
+			return spell_.inventoryPrompt().str();
+		}
+
+		const spd::Class* preferredBag() override {
+			return spell_.preferredBag();
+		}
+
+		bool itemSelectable(spd::Ref<items::Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"InventoryClericSpell::Selector::itemSelectable: item is "
+					"null (Java NPE'd in usableOnItem)");
+			}
+			return spell_.usableOnItem(*item);
+		}
+
+		void onSelect(spd::Ref<items::Item> item) override {
+			spell_.onItemSelected(tome_, hero_, item.get());
+		}
+
+	private:
+		InventoryClericSpell& spell_;
+		items::artifacts::HolyTome& tome_;
+		Hero& hero_;
+	};
+
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this, tome, hero));
 }
 
 // Java (:44-47).
