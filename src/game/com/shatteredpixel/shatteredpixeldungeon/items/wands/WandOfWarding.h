@@ -28,6 +28,9 @@
 //     fx(Ballistica, Callback) is ported (MagicMissile bolt + sound); staffFx
 //     is ported; onHit() refuses only when a Ward exists (with none its
 //     loop is empty) because the staff level is unreachable.
+//   * Ward::interact() is real: the dismiss WndOptions is shown directly when
+//     a GameScene exists (the port is single-threaded; Java's
+//     Game.runOnRenderThread has no C++ counterpart).
 //   * Stasis.getStasisAlly() is unported. It is a hero spell with no ported
 //     instance, so no stasis ally can be a Ward in this build; the branch is
 //     documented and skipped.

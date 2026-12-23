@@ -5,8 +5,17 @@
 
 #include <cstring>
 
+#include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barkskin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/MysteryMeat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -42,29 +51,49 @@ int FrozenCarpaccio::value() {
 	return 10 * quantity();
 }
 
-// Java (:54-74). The Random.Int(5) draw is preserved exactly; each case then
-// needs unported pieces, so it refuses with its own list.
+// Java (:54-74).
 void FrozenCarpaccio::effect(actors::hero::Hero* hero) {
-	(void)hero;
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"FrozenCarpaccio::effect: hero is null (Java NPE'd at hero.buff, "
+			"FrozenCarpaccio.java:58)");
+	}
 	switch (com::watabou::utils::Random::Int(5)) {
 	case 0:
-		// GLog.i(Messages.get(...)); Buff.affect(hero, Invisibility.class,
-		//     Invisibility.DURATION);
-		unportedMethod("FrozenCarpaccio::effect(invis)",
-		               "GLog, Messages and the Invisibility buff");
+		utils::GLog::i(messages::Messages::get(messageClass(), "invis"));
+		if (hero->weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"FrozenCarpaccio::effect: %s has no shared owner, so "
+				"Buff::affect cannot take a Ref<Char>",
+				hero->javaClassName());
+		}
+		actors::buffs::Buff::affect<actors::buffs::Invisibility>(
+			hero->shared_from_this(),
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			"Invisibility",
+			actors::buffs::Invisibility::DURATION);
+		break;
 	case 1:
-		// GLog.i(...); Barkskin.conditionallyAppend(hero, hero.HT/4, 1);
-		unportedMethod("FrozenCarpaccio::effect(hard)",
-		               "GLog and Messages (Barkskin itself is ported)");
+		utils::GLog::i(messages::Messages::get(messageClass(), "hard"));
+		actors::buffs::Barkskin::conditionallyAppend(*hero, hero->HT / 4, 1);
+		break;
 	case 2:
-		// GLog.i(...); PotionOfHealing.cure(hero);
-		unportedMethod("FrozenCarpaccio::effect(refresh)",
-		               "GLog and Messages (PotionOfHealing.cure is ported)");
+		utils::GLog::i(
+			messages::Messages::get(messageClass(), "refresh"));
+		potions::PotionOfHealing::cure(*hero);
+		break;
 	case 3:
-		// GLog.i(...); hero.HP = min(hero.HP + hero.HT/4, hero.HT);
-		// hero.sprite.showStatusWithIcon(...);
-		unportedMethod("FrozenCarpaccio::effect(better)",
-		               "GLog, Messages and the HeroSprite status text");
+		utils::GLog::i(messages::Messages::get(messageClass(), "better"));
+		hero->HP = Math::min(hero->HP + hero->HT / 4, hero->HT);
+		if (hero->sprite != nullptr) {
+			hero->sprite->showStatusWithIcon(
+				sprites::CharSprite::POSITIVE,
+				spd::String(std::to_string(hero->HT / 4)),
+				effects::FloatingText::HEALING);
+		}
+		break;
 	default:
 		break;
 	}

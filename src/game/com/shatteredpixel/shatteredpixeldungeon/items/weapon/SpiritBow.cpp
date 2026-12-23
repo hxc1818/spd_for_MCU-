@@ -2,6 +2,7 @@
 // SpiritBow (SPN v4.0.3), implementation. SpiritBow.h owns the port's scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
 
+#include <cstddef>
 #include <cstring>
 
 #include "compat/java_math.h"
@@ -12,6 +13,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/NaturesPower.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Blindweed.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Firebloom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Icecap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sorrowmoss.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Stormvine.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Splash.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.h"
@@ -52,6 +60,31 @@ const char* const kSeerShotCooldownName =
 	"Talent$SeerShotCooldown";
 const char* const kRevealedAreaName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea";
+// Java's anonymous VFX-priority Actor in proc() (:106-130).
+const char* const kNaturesWrathActorName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow$1";
+
+// Java's harmfulPlants array (:97-99), in declaration order: the random draw
+// is Random.element over these five entries, i.e. exactly Random.Int(5).
+typedef spd::Ref<plants::Plant> (*PlantFactory)();
+spd::Ref<plants::Plant> makeBlindweed() {
+	return spd::makeRef<plants::Blindweed>();
+}
+spd::Ref<plants::Plant> makeFirebloom() {
+	return spd::makeRef<plants::Firebloom>();
+}
+spd::Ref<plants::Plant> makeIcecap() {
+	return spd::makeRef<plants::Icecap>();
+}
+spd::Ref<plants::Plant> makeSorrowmoss() {
+	return spd::makeRef<plants::Sorrowmoss>();
+}
+spd::Ref<plants::Plant> makeStormvine() {
+	return spd::makeRef<plants::Stormvine>();
+}
+PlantFactory const kHarmfulPlants[5] = {&makeBlindweed, &makeFirebloom,
+                                       &makeIcecap,    &makeSorrowmoss,
+                                       &makeStormvine};
 
 // Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so the
 // exact-name compare is the same test (an instanceof stand-in, documented).
@@ -138,12 +171,97 @@ int SpiritBow::proc(actors::Char* attacker, actors::Char* defender,
 	}
 	if (attacker->buff(kNaturesPowerTrackerName) != nullptr &&
 	    !sniperSpecial) {
-		// Java schedules an Actor that, per NATURES_WRATH point, spawns one of
-		// Blindweed/Firebloom/Icecap/Sorrowmoss/Stormvine at the defender, and
-		// extends the tracker by WILD_MOMENTUM points on a kill.
-		unportedMethod("SpiritBow::proc(NaturesPower)",
-		               "NaturesPower$naturesPowerTracker, Plant, Actor and "
-		               "Talent");
+		// Java's anonymous VFX-priority Actor (:106-130): on the next frame it
+		// may plant a harmful plant on the defender and extend the Natures
+		// Power tracker on a kill.
+		if (defender == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"SpiritBow::proc: defender is null (Java NPE'd at "
+				"defender.pos, SpiritBow.java:116)");
+		}
+		class NaturesWrathActor : public actors::Actor {
+		public:
+			NaturesWrathActor(const spd::Ref<actors::Char>& attacker,
+			                  const spd::Ref<actors::Char>& defender)
+			    : attacker_(attacker), defender_(defender) {
+				actPriority_ = VFX_PRIO;
+			}
+
+			const char* javaClassName() const override {
+				return kNaturesWrathActorName;
+			}
+
+			spd::Ref<actors::Actor> self_;
+
+		protected:
+			bool act() override {
+				actors::hero::Hero* const hero = attacker_->asHero();
+				if (hero == nullptr) {
+					spd::throwJavaException(
+						"ClassCastException",
+						"SpiritBow::proc: (Hero)attacker on %s",
+						attacker_->javaClassName());
+				}
+
+				// Java: if (Random.Int(12) < hero.pointsInTalent(
+				//           Talent.NATURES_WRATH)) { Plant plant =
+				//           (Plant)Reflection.newInstance(
+				//           Random.element(harmfulPlants)); ... }
+				// One Int draw always happens; the plant draw only inside.
+				if (watabou::utils::Random::Int(12) <
+				    hero->pointsInTalent(
+				        actors::hero::Talent::NATURES_WRATH)) {
+					const PlantFactory factory =
+						watabou::utils::Random::element(
+							kHarmfulPlants,
+							static_cast<size_t>(5));
+					const spd::Ref<plants::Plant> plant = factory();
+					plant->pos = defender_->pos;
+					plant->activate(defender_->isAlive()
+					                    ? defender_.get()
+					                    : nullptr);
+				}
+
+				// Java: if (!defender.isAlive()) { tracker.extend(
+				//           hero.pointsInTalent(Talent.WILD_MOMENTUM)); }
+				if (!defender_->isAlive()) {
+					const spd::Ref<actors::buffs::Buff> buff =
+						attacker_->buff(kNaturesPowerTrackerName);
+					const spd::Ref<
+						actors::hero::abilities::huntress::
+							naturesPowerTracker>
+						tracker = std::static_pointer_cast<
+							actors::hero::abilities::huntress::
+								naturesPowerTracker>(buff);
+					if (tracker != nullptr) {
+						tracker->extend(hero->pointsInTalent(
+							actors::hero::Talent::WILD_MOMENTUM));
+					}
+				}
+
+				actors::Actor::remove(self_);
+				self_ = nullptr;
+				return true;
+			}
+
+		private:
+			spd::Ref<actors::Char> attacker_;
+			spd::Ref<actors::Char> defender_;
+		};
+
+		if (attacker->weak_from_this().expired() ||
+		    defender->weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"SpiritBow::proc: a combatant has no shared owner, so "
+				"Java's actor reference cannot be held");
+		}
+		const spd::Ref<NaturesWrathActor> actor =
+			spd::makeRef<NaturesWrathActor>(attacker->shared_from_this(),
+			                               defender->shared_from_this());
+		actor->self_ = actor;
+		actors::Actor::add(actor);
 	}
 	return Weapon::proc(attacker, defender, damage);
 }

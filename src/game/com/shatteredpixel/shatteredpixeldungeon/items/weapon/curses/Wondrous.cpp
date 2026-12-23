@@ -6,6 +6,9 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/WondrousResin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -22,19 +25,6 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.Wondrous";
-const char* const kCursedWand =
-	"com.shatteredpixel.shatteredpixeldungeon.items.wands.CursedWand";
-const char* const kWondrousResin =
-	"com.shatteredpixel.shatteredpixeldungeon.items.trinkets.WondrousResin";
-
-// Java has no such helper; each ported file spells the refusal itself (the
-// Trap.cpp convention).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 }  // namespace
 
@@ -44,26 +34,18 @@ int Wondrous::proc(Weapon& weapon, actors::Char& attacker,
 	const float procChance = 1 / 8.0f * procChanceMultiplier(attacker);
 
 	if (spd::game::com::watabou::utils::Random::Float() < procChance) {
-		// Java: boolean positiveOnly =
-		//     Random.Float() < WondrousResin.positiveCurseEffectChance();
-		//       Ballistica aim = new Ballistica(attacker.pos, defender.pos,
-		//                                       Ballistica.STOP_TARGET);
-		//       defender.sprite.emitter().burst(RainbowParticle.BURST, 25);
-		//       CursedWand.randomValidEffect(weapon, attacker, aim,
-		//                                    positiveOnly)
-		//           .effect(weapon, attacker, aim, positiveOnly);
-		const spd::Class* const cursedWand = spd::findClass(kCursedWand);
-		const spd::Class* const wondrousResin = spd::findClass(kWondrousResin);
-		(void)weapon;
-		(void)defender;
-		if (cursedWand == nullptr || wondrousResin == nullptr) {
-			unportedMethod("Wondrous::proc", "CursedWand and WondrousResin");
-		}
-		// Both classes are registered, but their effect APIs are not ported.
-		unportedMethod(
-			"Wondrous::proc",
-			"CursedWand.randomValidEffect and "
-			"WondrousResin.positiveCurseEffectChance");
+		// Java's argument order: the Float draw, then the trinket level.
+		const bool positiveOnly =
+			spd::game::com::watabou::utils::Random::Float() <
+			trinkets::WondrousResin::positiveCurseEffectChance();
+
+		const mechanics::Ballistica aim(
+			attacker.pos, defender.pos, mechanics::Ballistica::STOP_TARGET);
+		// Java: defender.sprite.emitter().burst(RainbowParticle.BURST, 25);
+		// -- VFX only.
+		wands::CursedWand::randomValidEffect(&weapon, &attacker, aim,
+		                                    positiveOnly)
+			.effect(&weapon, &attacker, aim, positiveOnly);
 	}
 
 	return damage;

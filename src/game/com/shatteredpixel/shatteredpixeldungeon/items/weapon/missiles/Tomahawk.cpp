@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -66,16 +67,15 @@ int Tomahawk::max(int32_t lvl) {
 	       (tier - 1) * lvl;
 }
 
-// Java (:57-59). With no hero the ring bonus cannot exist, so Java's
-// RingOfSharpshooting.levelDamageBonus(Dungeon.hero) term is 0 -- the same
-// no-hero branch MissileWeapon::min()/max() take. With a hero the ring helper
-// is unported, so refuse.
+// Java (:57-59): minBleed(buffedLvl() + ring bonus). With no hero there is no
+// ring bonus (Java would NPE on the null hero; the no-hero rule here is the
+// same one MissileWeapon::min()/max() take).
 float Tomahawk::minBleed() {
+	int32_t lvl = buffedLvl();
 	if (Dungeon::hero != nullptr) {
-		unportedMethod("Tomahawk::minBleed()",
-		               "RingOfSharpshooting::levelDamageBonus");
+		lvl += rings::RingOfSharpshooting::levelDamageBonus(*Dungeon::hero);
 	}
-	return minBleed(buffedLvl());
+	return minBleed(lvl);
 }
 
 // Java (:61-63).
@@ -83,13 +83,13 @@ float Tomahawk::minBleed(int32_t lvl) {
 	return 3.0f + static_cast<float>(lvl) / 2.0f;
 }
 
-// Java (:65-67). Same no-hero rule as minBleed().
+// Java (:65-67). Same ring rule as minBleed().
 float Tomahawk::maxBleed() {
+	int32_t lvl = buffedLvl();
 	if (Dungeon::hero != nullptr) {
-		unportedMethod("Tomahawk::maxBleed()",
-		               "RingOfSharpshooting::levelDamageBonus");
+		lvl += rings::RingOfSharpshooting::levelDamageBonus(*Dungeon::hero);
 	}
-	return maxBleed(buffedLvl());
+	return maxBleed(lvl);
 }
 
 // Java (:69-71).

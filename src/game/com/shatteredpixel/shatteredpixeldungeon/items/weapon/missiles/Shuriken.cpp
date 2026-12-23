@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
 namespace game {
@@ -91,12 +92,10 @@ int32_t Shuriken::ShurikenInstantTracker::icon() {
 	return 85;
 }
 
-// Java (:71-74). com.watabou.noosa.Image is unported.
+// Java (:71-74).
 void Shuriken::ShurikenInstantTracker::tintIcon(
 	watabou::noosa::Image& icon) {
-	(void)icon;
-	unportedMethod("Shuriken$ShurikenInstantTracker::tintIcon",
-	               "com.watabou.noosa.Image");
+	icon.hardlight(0.6f, 0.6f, 0.6f);
 }
 
 // Java (:76-79).

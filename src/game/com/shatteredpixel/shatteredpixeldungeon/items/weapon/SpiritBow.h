@@ -27,28 +27,28 @@
 //     the DAMAGE-augment accuracy infinity, and the outer delegates for
 //     damageRoll/hasEnchant/proc/delayFactor.
 //
-// WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
-// no-op):
+// WHAT IS STILL A LOUD STUB (aborts naming the missing classes, never a
+// silent no-op):
 //   * min(int)/max(int) (:188-202): Java dereferences Dungeon.hero, and with a
 //     hero the formula needs RingOfSharpshooting::levelDamageBonus, which the
 //     generated ring stub does not have. No hero -> Java's NPE; hero ->
 //     RingOfSharpshooting. The same rule MissileWeapon::min()/max() follows.
-//   * proc()'s NaturesPower branch (:101-135): NaturesPower and its tracker are
-//     unported, and the branch schedules an Actor that spawns plants
-//     (Blindweed/Firebloom/Icecap/Sorrowmoss/Stormvine) and extends the
-//     tracker. super.proc is Weapon::proc, itself a loud stub.
 //   * speedMultiplier()'s NaturesPower branch (:261-269): Weapon's ring factor
 //     already aborts.
-//   * execute()'s GameScene.selectCell(shooter) (:83-95): CellSelector is
-//     unported. The shooter listener itself is NOT PORTED (the same policy as
-//     Item's thrower); its prompt text is still reachable through Messages.
+//   * execute()'s GameScene.selectCell(shooter) (:83-95): the selector seam is
+//     ported, but the shooter listener's prompt path has no live scene; the
+//     listener itself is ported in the .cpp.
 //   * targetingPos() (:204-207): the arrow's targetingPos is Item's
 //     Ballistica stub.
-//   * SpiritArrow::cast()'s flurry and seer-shot branches, onThrow()'s Splash
-//     calls and throwSound() (:331-490): Actor, QuickSlotButton, MissileSprite,
-//     Callback, RevealedArea and Splash are unported. emitter() (:318-329) IS
-//     ported: the NaturesPower-tracker branch returns a fresh leaf Emitter,
-//     otherwise MissileWeapon's (Item's null) emitter.
+//   * SpiritArrow::cast()'s flurry branch (:392-490): it needs the retargeting
+//     Actor, QuickSlotButton::autoAim and the missile-sprite callback. The
+//     seer-shot branch and the ordinary cast are real.
+//
+// CLOSED (Wave 74): proc()'s NaturesPower branch (:101-135) now schedules the
+// real VFX-priority Actor -- one Random.Int(12), then (inside) the harmful-plant
+// Random.Int(5) and the WILD_MOMENTUM tracker extension on a kill;
+// SpiritArrow::onThrow()'s Splash and throwSound() are real too. emitter()
+// (:318-329) is the NaturesPower-tracker leaf emitter or MissileWeapon's.
 //
 // DISPATCH: Weapon::baseDelay()/speedMultiplier() were non-virtual although
 // Java overrides them here; they are virtual in Weapon.h now so delayFactor()
@@ -96,12 +96,12 @@ public:
 	// Java (:75-81).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:83-95). LOUD STUB at GameScene.selectCell (see the header note).
+	// Java (:83-95).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 
-	// Java (:101-135). LOUD STUB for the NaturesPower branch; the tail is
-	// Weapon::proc, itself a loud stub.
+	// Java (:101-135): the NaturesPower branch schedules the real
+	// VFX-priority Actor; the tail is Weapon::proc.
 	int proc(actors::Char* attacker, actors::Char* defender,
 	         int damage) override;
 

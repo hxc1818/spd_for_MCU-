@@ -5,7 +5,14 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Slow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -33,6 +40,15 @@ const char* const kChargrilledMeatName =
 const char* const kFrozenCarpaccioName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.food.FrozenCarpaccio";
 
+const char* const kBurningName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
+const char* const kRootsName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Roots";
+const char* const kPoisonName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison";
+const char* const kSlowName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Slow";
+
 }  // namespace
 
 // Java (:39-42). image is an unported asset id (see the header).
@@ -51,28 +67,43 @@ int MysteryMeat::value() {
 	return 5 * quantity();
 }
 
-// Java (:54-74). The Random.Int(5) draw is preserved exactly; each case then
-// needs unported pieces, so it refuses with its own list.
+// Java (:54-74).
 void MysteryMeat::effect(actors::hero::Hero* hero) {
-	(void)hero;
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"MysteryMeat::effect: hero is null (Java NPE'd at hero.buff, "
+			"MysteryMeat.java:58)");
+	}
+	if (hero->weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"MysteryMeat::effect: %s has no shared owner, so Buff::affect "
+			"cannot take a Ref<Char>", hero->javaClassName());
+	}
+	const spd::Ref<actors::Char> target = hero->shared_from_this();
 	switch (com::watabou::utils::Random::Int(5)) {
 	case 0:
-		// GLog.w(Messages.get(...)); Buff.affect(hero, Burning.class)
-		//     .reignite(hero);
-		unportedMethod("MysteryMeat::effect(hot)",
-		               "GLog, Messages, Burning and CharSprite");
+		utils::GLog::w(messages::Messages::get(messageClass(), "hot"));
+		actors::buffs::Buff::affect<actors::buffs::Burning>(target, kBurningName)
+			->reignite(*hero);
+		break;
 	case 1:
-		// GLog.w(...); Buff.prolong(hero, Roots.class, DURATION*2f);
-		unportedMethod("MysteryMeat::effect(legs)",
-		               "GLog, Messages and the Roots buff");
+		utils::GLog::w(messages::Messages::get(messageClass(), "legs"));
+		actors::buffs::Buff::prolong<actors::buffs::Roots>(
+			target, kRootsName, actors::buffs::Roots::DURATION * 2.0f);
+		break;
 	case 2:
-		// GLog.w(...); Buff.affect(hero, Poison.class).set(4 + hero.lvl/2);
-		unportedMethod("MysteryMeat::effect(not_well)",
-		               "GLog, Messages and the Poison buff");
+		utils::GLog::w(messages::Messages::get(messageClass(), "not_well"));
+		// harms the hero for ~40% of their max HP in poison
+		actors::buffs::Buff::affect<actors::buffs::Poison>(target, kPoisonName)
+			->set(static_cast<float>(4 + hero->lvl / 2));
+		break;
 	case 3:
-		// GLog.w(...); Buff.prolong(hero, Slow.class, DURATION);
-		unportedMethod("MysteryMeat::effect(stuffed)",
-		               "GLog, Messages and the Slow buff");
+		utils::GLog::w(messages::Messages::get(messageClass(), "stuffed"));
+		actors::buffs::Buff::prolong<actors::buffs::Slow>(
+			target, kSlowName, actors::buffs::Slow::DURATION);
+		break;
 	default:
 		break;
 	}

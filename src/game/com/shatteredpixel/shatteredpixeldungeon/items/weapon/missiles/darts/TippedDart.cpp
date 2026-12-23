@@ -4,15 +4,22 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.h"
 
 #include <cstring>
+#include <string>
+#include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/AdrenalineDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/BlindingDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ChillingDart.h"
@@ -25,7 +32,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/PoisonDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/RotDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ShockingDart.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
 namespace game {
@@ -45,6 +58,11 @@ const char* const kName =
 const char* const kChargedShotName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee."
 	"Crossbow$ChargedShot";
+const char* const kLotusName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+	"WandOfRegrowth$Lotus";
+const char* const kPinCushionName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion";
 const char* const kPlants =
 	"com.shatteredpixel.shatteredpixeldungeon.plants.";
 const char* const kDarts =
@@ -183,17 +201,110 @@ spd::ArrayList<spd::String> TippedDart::actions(actors::hero::Hero* hero) {
 	return actions;
 }
 
-// Java (:76-123). The CLEAN branch is the WndOptions callback that swaps
-// tipped darts for plain ones; every statement in it touches an unported
-// dependency (ItemSprite, detachAll/collect, the hero sprite), so it aborts
-// as a whole rather than half-running a UI flow.
+// Java (:76-123).
 void TippedDart::execute(actors::hero::Hero* hero,
                          const spd::String& action) {
 	Dart::execute(hero, action);
 	if (action.equals(AC_CLEAN)) {
-		unportedMethod("TippedDart::execute(CLEAN)",
-		               "ItemSprite, Item::detachAll, Item::collect and the "
-		               "hero sprite");
+		std::vector<std::string> options;
+		if (quantity() > 1) {
+			options = {
+				messages::Messages::get(messageClass(), "clean_all").str(),
+				messages::Messages::get(messageClass(), "clean_one").str(),
+				messages::Messages::get(messageClass(), "cancel").str()};
+		} else {
+			options = {
+				messages::Messages::get(messageClass(), "clean_one").str(),
+				messages::Messages::get(messageClass(), "cancel").str()};
+		}
+
+		class CleanOptions : public windows::WndOptions {
+		public:
+			CleanOptions(const spd::Ref<TippedDart>& dart,
+			             const spd::Ref<actors::hero::Hero>& hero,
+			             float& durability,
+			             const std::vector<std::string>& options)
+			    : windows::WndOptions(
+			          spd::makeRef<sprites::ItemSprite>(dart.get()),
+			          messages::Messages::titleCase(dart->name()).str(),
+			          messages::Messages::get(dart->messageClass(),
+			                                  "clean_desc")
+			              .str(),
+			          options),
+			      dart_(dart), hero_(hero), durability_(durability) {}
+
+		protected:
+			void onSelect(int index) override {
+				if (hero_ == nullptr) {
+					spd::throwJavaException(
+						"NullPointerException",
+						"TippedDart::execute(CLEAN): hero is null (Java "
+						"NPE'd at hero.belongings, TippedDart.java:102)");
+				}
+				if (index == 0) {
+					dart_->detachAll(&hero_->belongings.backpack);
+					const spd::Ref<Dart> plain = spd::makeRef<Dart>();
+					plain->quantity(dart_->quantity());
+					plain->collect();
+
+					hero_->spend(1.0f);
+					hero_->busy();
+					if (hero_->sprite != nullptr) {
+						hero_->sprite->operate(hero_->pos);
+					}
+				} else if (index == 1 && dart_->quantity() > 1) {
+					dart_->detach(&hero_->belongings.backpack);
+					const spd::Ref<Dart> one = spd::makeRef<Dart>();
+					one->quantity(1);
+					if (!one->collect()) {
+						if (Dungeon::level == nullptr) {
+							spd::throwJavaException(
+								"NullPointerException",
+								"TippedDart::execute(CLEAN): Dungeon.level "
+								"is null (Java NPE'd at Dungeon.level.drop, "
+								"TippedDart.java:110)");
+						}
+						const spd::Ref<items::Heap> heap =
+							Dungeon::level->drop(one, hero_->pos);
+						if (heap->sprite != nullptr) {
+							heap->sprite->drop();
+						}
+					}
+
+					// reset durability if there are darts left in the stack
+					durability_ = MissileWeapon::MAX_DURABILITY;
+
+					hero_->spend(1.0f);
+					hero_->busy();
+					if (hero_->sprite != nullptr) {
+						hero_->sprite->operate(hero_->pos);
+					}
+				}
+			}
+
+		private:
+			spd::Ref<TippedDart> dart_;
+			spd::Ref<actors::hero::Hero> hero_;
+			float& durability_;
+		};
+
+		spd::Ref<actors::hero::Hero> heroRef;
+		if (hero != nullptr) {
+			if (hero->weak_from_this().expired()) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"TippedDart::execute(CLEAN): the hero has no shared "
+					"owner, so Java's inner-class reference cannot be held");
+			}
+			heroRef =
+				std::static_pointer_cast<actors::hero::Hero>(
+					hero->shared_from_this());
+		}
+		if (scenes::GameScene::scene != nullptr) {
+			scenes::GameScene::show(spd::makeRef<CleanOptions>(
+				std::static_pointer_cast<TippedDart>(selfRef()), heroRef,
+				durability, options));
+		}
 	}
 }
 
@@ -219,11 +330,40 @@ float TippedDart::durabilityPerUse(int32_t level) {
 			1 + Dungeon::hero->pointsInTalent(
 			        actors::hero::Talent::DURABLE_TIPS));
 
-		// Java then scans Actor.chars() for WandOfRegrowth.Lotus at
-		// targetPos and at curUser/hero pos to apply seedPreservation.
-		unportedMethod("TippedDart::durabilityPerUse",
-		               "WandOfRegrowth::Lotus (the instanceof test has no "
-		               "-fno-rtti seam on Char)");
+		// checks both destination and source position
+		float lotusPreserve = 0.0f;
+		if (targetPos != -1) {
+			for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
+				actors::Char* const ch = a->asChar();
+				if (ch == nullptr ||
+				    std::strcmp(ch->javaClassName(), kLotusName) != 0) {
+					continue;
+				}
+				wands::WandOfRegrowth::Lotus& lotus =
+					static_cast<wands::WandOfRegrowth::Lotus&>(*ch);
+				if (lotus.inRange(targetPos)) {
+					lotusPreserve = spd::Math::max(lotusPreserve,
+					                              lotus.seedPreservation());
+				}
+			}
+			targetPos = -1;
+		}
+		const int32_t p =
+			curUser == nullptr ? Dungeon::hero->pos : curUser->pos;
+		for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
+			actors::Char* const ch = a->asChar();
+			if (ch == nullptr ||
+			    std::strcmp(ch->javaClassName(), kLotusName) != 0) {
+				continue;
+			}
+			wands::WandOfRegrowth::Lotus& lotus =
+				static_cast<wands::WandOfRegrowth::Lotus&>(*ch);
+			if (lotus.inRange(p)) {
+				lotusPreserve = spd::Math::max(lotusPreserve,
+				                              lotus.seedPreservation());
+			}
+		}
+		use *= (1.0f - lotusPreserve);
 	}
 
 	// Java: float usages = Math.round(MAX_DURABILITY/use);
@@ -237,11 +377,10 @@ float TippedDart::durabilityPerUse(int32_t level) {
 	}
 	float usages = static_cast<float>(spd::Math::round(MAX_DURABILITY / use));
 
-	// grants 3+lvl extra uses with charged shot (:206-208); bow is null
-	// while Crossbow is unported.
+	// grants 3+lvl extra uses with charged shot (:206-208)
 	if (bow != nullptr && Dungeon::hero != nullptr &&
 	    Dungeon::hero->buff(kChargedShotName) != nullptr) {
-		unportedMethod("TippedDart::durabilityPerUse", "Crossbow$ChargedShot");
+		usages += static_cast<float>(3 + bow->buffedLvl());
 	}
 
 	// at 100 uses, items just last forever.
@@ -297,22 +436,54 @@ spd::Ref<TippedDart> TippedDart::randomTipped(int quantity) {
 	return getTipped(static_cast<plants::Plant::Seed&>(*s), quantity);
 }
 
-// Java (:127-147). super.rangedHit is a loud stub in this tree; the tail
-// (spawn a plain dart, Catalog.countUse, stick it to the enemy through
-// PinCushion or drop it) is therefore unreachable, and its first unique
-// dependency is Catalog.
+// Java (:127-147).
 void TippedDart::rangedHit(actors::Char* enemy, int32_t cell) {
 	targetPos = cell;
 	MissileWeapon::rangedHit(enemy, cell);
 
 	// need to spawn a dart
 	if (durability <= 0 && !spawnedForEffect) {
+		// attempt to stick the dart to the enemy, just drop it if we can't.
 		const spd::Ref<Dart> d = spd::makeRef<Dart>();
 		d->quantity(1);
-		// Java: Catalog.countUse(getClass()); then, when sticky and the
-		// enemy is alive and not an ally, Buff.affect(enemy, PinCushion)
-		// and p.stick(d); otherwise Dungeon.level.drop(d, enemy.pos).
-		unportedMethod("TippedDart::rangedHit", "Catalog");
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
+		if (sticky && enemy != nullptr && enemy->isAlive() &&
+		    enemy->alignment != actors::Char::Alignment::ALLY) {
+			if (enemy->weak_from_this().expired()) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"TippedDart::rangedHit: %s has no shared owner, so "
+					"Buff::affect cannot take a Ref<Char>",
+					enemy->javaClassName());
+			}
+			const spd::Ref<actors::buffs::PinCushion> p =
+				actors::buffs::Buff::affect<actors::buffs::PinCushion>(
+					enemy->shared_from_this(), kPinCushionName);
+			if (p->target == enemy) {
+				p->stick(d);
+				return;
+			}
+		}
+		if (Dungeon::level == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"TippedDart::rangedHit: Dungeon.level is null (Java NPE'd at "
+				"Dungeon.level.drop, TippedDart.java:145)");
+		}
+		if (enemy == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"TippedDart::rangedHit: enemy is null (Java NPE'd at "
+				"enemy.pos, TippedDart.java:145)");
+		}
+		const spd::Ref<items::Heap> heap =
+			Dungeon::level->drop(d, enemy->pos);
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
 	}
 }
 
