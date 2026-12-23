@@ -1331,4 +1331,5 @@ set(SPD_CORE_SOURCES
     "src/game/com/watabou/utils/RectF.cpp"
     "src/game/com/watabou/utils/Signal.cpp"
     "src/game/com/watabou/utils/SparseArray.cpp"
+    "src/debug/Replay.cpp"
 )

@@ -7,6 +7,7 @@
 #   src/compat/   Java-semantics shims (String, ArrayList, Math, Random, JSON)
 #   src/noosa/    the ported noosa game framework (Game, Screen, Input...)
 #   src/game/     the ported Shattered Pixel Dungeon content + logic
+#   src/debug/    debug tooling (the scriptable replay driver)
 #
 # NOT here: src/hal/* implementations (platform specific) and src/main_*.cpp
 # (entry points). Those belong to spd_pc / spd_pico.
@@ -56,7 +57,9 @@ if(NOT SPD_EXPLICIT_SOURCES)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/noosa/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/noosa/*.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c")
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/game/*.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/debug/*.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/debug/*.c")
 endif()
 
 add_library(spd_core STATIC ${SPD_CORE_SOURCES})
