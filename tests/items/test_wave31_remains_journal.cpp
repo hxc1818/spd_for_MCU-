@@ -241,21 +241,52 @@ void testJournalItems() {
 	check(guidePage.isInstanceOf(kItem), "GuidePage: isInstanceOf(Item)");
 	checkMessageClass(guidePage, kGuidePage, "GuidePage");
 
+	// document() returns the real journal.Document enum constant.
+	check(guidePage.document() ==
+	          journal::DocumentPage::Document::ADVENTURERS_GUIDE,
+	      "GuidePage: document() = ADVENTURERS_GUIDE");
+
+	journal::AlchemyPage alchemyPage;
+	check(alchemyPage.document() ==
+	          journal::DocumentPage::Document::ALCHEMY_GUIDE,
+	      "AlchemyPage: document() = ALCHEMY_GUIDE");
+
 	journal::RegionLorePage::Sewers sewers;
 	checkStr(sewers.javaClassName(), kSewers, "Sewers: javaClassName");
 	check(sewers.isInstanceOf(kDocumentPage),
 	      "Sewers: isInstanceOf(DocumentPage)");
 	check(sewers.isInstanceOf(kItem), "Sewers: isInstanceOf(Item)");
 	checkMessageClass(sewers, kSewers, "Sewers");
+	check(sewers.document() == journal::DocumentPage::Document::SEWERS_GUARD,
+	      "Sewers: document() = SEWERS_GUARD");
 
 	journal::RegionLorePage::Prison prison;
 	checkStr(prison.javaClassName(), kPrison, "Prison: javaClassName");
+	check(prison.document() == journal::DocumentPage::Document::PRISON_WARDEN,
+	      "Prison: document() = PRISON_WARDEN");
 	journal::RegionLorePage::Caves caves;
 	checkStr(caves.javaClassName(), kCaves, "Caves: javaClassName");
+	check(caves.document() == journal::DocumentPage::Document::CAVES_EXPLORER,
+	      "Caves: document() = CAVES_EXPLORER");
 	journal::RegionLorePage::City city;
 	checkStr(city.javaClassName(), kCity, "City: javaClassName");
+	check(city.document() == journal::DocumentPage::Document::CITY_WARLOCK,
+	      "City: document() = CITY_WARLOCK");
 	journal::RegionLorePage::Halls halls;
 	checkStr(halls.javaClassName(), kHalls, "Halls: javaClassName");
+	check(halls.document() == journal::DocumentPage::Document::HALLS_KING,
+	      "Halls: document() = HALLS_KING");
+
+	// pageForDoc maps each document to its page class; SEWERS_GUARD is the
+	// default.
+	checkStr(journal::RegionLorePage::pageForDoc(
+	             journal::DocumentPage::Document::PRISON_WARDEN)
+	             ->javaClassName(),
+	         kPrison, "pageForDoc(PRISON_WARDEN) = Prison");
+	checkStr(journal::RegionLorePage::pageForDoc(
+	             journal::DocumentPage::Document::INTROS)
+	             ->javaClassName(),
+	         kSewers, "pageForDoc(default) = Sewers");
 
 	journal::AlchemyPage alchemyPage;
 	checkStr(alchemyPage.javaClassName(), kAlchemyPage,

@@ -26,11 +26,12 @@
 //     -- Java NPEs at Dungeon.hero.buff.
 //   * onthrow-no-level: hero set, Dungeon.level null -- Java NPEs at
 //     Dungeon.level.pit.
-//   * inventory-execute-use / inventory-direct-activate: GameScene.selectItem
-//     and WndBag are UI, so activate()/directActivate() abort.
 //   * inventory-execute-use-null-hero: Java NPEs at hero.buff.
-//   * inventory-use-animation: after spend/busy, HeroSprite.operate and Sample
-//     are unported.
+//
+// inventory-execute-use / inventory-direct-activate / inventory-use-animation
+// are no longer fatal: GameScene.selectItem is a safe null return with no
+// scene, and useAnimation() is ported (operate only with a sprite, Sample and
+// Invisibility.dispel).
 //
 // onthrow-drop / inventory-throw are no longer fatal: Level::drop is ported
 // (wave40), so testOnThrowDrops/testInventoryThrow assert the dropped item.
@@ -501,32 +502,10 @@ void caseOnThrowNoLevel() {
     stone.onThrow(0);  // Dungeon.level.pit -> NPE
 }
 
-void caseInventoryExecuteUse() {
-    installHero();
-    const spd::Ref<TestInventoryStone> stone =
-        spd::makeRef<TestInventoryStone>();
-    stone->execute(spdn::Dungeon::hero.get(),
-                   spd::String(stones::InventoryStone::AC_USE));
-}
-
 void caseInventoryExecuteUseNullHero() {
     const spd::Ref<TestInventoryStone> stone =
         spd::makeRef<TestInventoryStone>();
     stone->execute(nullptr, spd::String(stones::InventoryStone::AC_USE));
-}
-
-void caseInventoryDirectActivate() {
-    const spd::Ref<TestInventoryStone> stone =
-        spd::makeRef<TestInventoryStone>();
-    stone->directActivate();
-}
-
-void caseInventoryUseAnimation() {
-    installHero();
-    const spd::Ref<TestInventoryStone> stone =
-        spd::makeRef<TestInventoryStone>();
-    stone->setCurrent(spdn::Dungeon::hero.get());
-    stone->runUseAnimation();  // HeroSprite.operate and Sample
 }
 
 struct Case {
@@ -537,10 +516,7 @@ struct Case {
 const Case kCases[] = {
     {"onthrow-no-hero", caseOnThrowNoHero},
     {"onthrow-no-level", caseOnThrowNoLevel},
-    {"inventory-execute-use", caseInventoryExecuteUse},
     {"inventory-execute-use-null-hero", caseInventoryExecuteUseNullHero},
-    {"inventory-direct-activate", caseInventoryDirectActivate},
-    {"inventory-use-animation", caseInventoryUseAnimation},
 };
 
 const int kSurvived = 42;  // child walked into the case and lived: a BUG

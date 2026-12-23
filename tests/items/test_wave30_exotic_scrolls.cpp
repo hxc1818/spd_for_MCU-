@@ -27,7 +27,10 @@
 //     documented loud refusals abort instead of silently doing nothing.
 //     The Enchantment/Sirens selector cases are no longer fatal: both selector
 //     seams are wired (GameScene::selectItem/selectCell), and the hook paths
-//     are pinned in testEnchantment/testSirensSong.
+//     are pinned in testEnchantment/testSirensSong. The PrismaticImage,
+//     Divination and unlocked-Passage cases are no longer fatal either:
+//     their dependencies (PrismaticGuard/Stasis, the getUnknown pools and
+//     InterlevelScene) are ported.
 //
 // All actors stand on INTERIOR cells of a 9x9 map (x,y in [1..7]). Items are
 // constructed with spd::makeRef<T>() whenever setCurrent() may run (Item's
@@ -872,33 +875,6 @@ void testSirensSong() {
 // ---------------------------------------------------------------------------
 // 13. Fatal paths (subprocess)
 // ---------------------------------------------------------------------------
-void casePrismaticImageNoPort() {
-	TestEnv env;
-	const spd::Ref<hero_ns::Hero> hero = makeHero(env, 2, 2);
-	const spd::Ref<exotic::ScrollOfPrismaticImage> scroll =
-		spd::makeRef<exotic::ScrollOfPrismaticImage>();
-	scroll->setCurrent(hero.get());
-	scroll->doRead();
-}
-
-void caseDivinationNoPools() {
-	TestEnv env;
-	const spd::Ref<hero_ns::Hero> hero = makeHero(env, 2, 2);
-	const spd::Ref<exotic::ScrollOfDivination> scroll =
-		spd::makeRef<exotic::ScrollOfDivination>();
-	scroll->setCurrent(hero.get());
-	scroll->doRead();
-}
-
-void casePassageUnlocked() {
-	TestEnv env;
-	const spd::Ref<hero_ns::Hero> hero = makeHero(env, 2, 2);
-	const spd::Ref<exotic::ScrollOfPassage> scroll =
-		spd::makeRef<exotic::ScrollOfPassage>();
-	scroll->setCurrent(hero.get());
-	scroll->doRead();
-}
-
 void caseMetamorphosisWindow() {
 	TestEnv env;
 	const spd::Ref<hero_ns::Hero> hero = makeHero(env, 2, 2);
@@ -927,9 +903,6 @@ struct Case {
 };
 
 const Case kCases[] = {
-	{"prismatic-image", casePrismaticImageNoPort},
-	{"divination-no-pools", caseDivinationNoPools},
-	{"passage-unlocked", casePassageUnlocked},
 	{"metamorphosis-window", caseMetamorphosisWindow},
 	{"sirens-enthrall", caseSirensEnthrall},
 };

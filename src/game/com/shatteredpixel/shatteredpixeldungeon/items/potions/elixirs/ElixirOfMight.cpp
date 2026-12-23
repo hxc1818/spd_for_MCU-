@@ -7,13 +7,17 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
@@ -74,7 +78,13 @@ void ElixirOfMight::apply(actors::hero::Hero* hero) {
 	// Java (:52): hero.STR++; (the port's field is STR_, Hero.h).
 	hero->STR_++;
 
-	// Java (:53): hero.sprite.showStatusWithIcon(...) -- CharSprite unported.
+	// Java (:53): hero.sprite.showStatusWithIcon(CharSprite.POSITIVE, "1",
+	// FloatingText.STRENGTH);
+	if (hero->sprite != nullptr) {
+		hero->sprite->showStatusWithIcon(
+			actors::sprites::CharSprite::POSITIVE, spd::String("1"),
+			effects::FloatingText::STRENGTH);
+	}
 
 	// Java (:55-57), verbatim: affect().reset(), then affect again and reset.
 	actors::buffs::Buff::affect<HTBoost>(refOf(*hero), kHTBoost)->reset();
@@ -82,23 +92,17 @@ void ElixirOfMight::apply(actors::hero::Hero* hero) {
 		actors::buffs::Buff::affect<HTBoost>(refOf(*hero), kHTBoost);
 	boost->reset();
 
-	// Java (:59): hero.updateHT(true). Hero::updateHT refuses while a HTBoost
-	// buff is attached (the frozen Hero.cpp guard), so its exact arithmetic is
-	// reproduced here: RingOfMight's multiplier is 1 with no ring (a non-null
-	// ring still refuses), then the buff's boost, then the HP bookkeeping.
-	if (hero->belongings.ring() != nullptr) {
-		unportedMethod("ElixirOfMight::apply(updateHT)", "RingOfMight");
-	}
-	const int32_t curHT = hero->HT;
-	hero->HT = 20 + 5 * (hero->lvl - 1) + hero->HTBoost;
-	hero->HT += boost->boost();
-	hero->HP += spd::Math::max(hero->HT - curHT, 0);
-	hero->HP = spd::Math::min(hero->HP, hero->HT);
+	// Java (:59): hero.updateHT(true). Hero::updateHT is ported (RingOfMight's
+	// multiplier and the HTBoost buff are real classes).
+	hero->updateHT(true);
 
-	// Java (:60): GLog.p( Messages.get(this, "msg", hero.STR()) ) -- GLog
-	// unported (the message is items.potions.elixirs.elixirofmight.msg).
-	// Java (:62-63): Badges.validateStrengthAttained()/validateDuelistUnlock()
-	// -- Badges unported.
+	// Java (:60): GLog.p( Messages.get(this, "msg", hero.STR()) ).
+	utils::GLog::p(messages::Messages::get(messageClass(), "msg",
+	                                     hero->STR()));
+
+	// Java (:62-63).
+	Badges::validateStrengthAttained();
+	Badges::validateDuelistUnlock();
 }
 
 // Java (:66-68).

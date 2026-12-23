@@ -15,10 +15,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -178,12 +180,13 @@ bool ElixirOfAquaticRejuvenation::AquaHealing::act() {
 			target->HP += healed;
 			left -= healed;
 
-			// Java (:89): target.sprite.showStatusWithIcon(...) -- the headless
-			// port has no sprite, so the VFX is skipped; a real sprite would
-			// need the unported CharSprite/FloatingText and refuses loudly.
+			// Java (:89): target.sprite.showStatusWithIcon(CharSprite.POSITIVE,
+			//     Integer.toString((int)healAmt), FloatingText.HEALING);
 			if (target->sprite != nullptr) {
-				unportedMethod("AquaHealing::act",
-				               "CharSprite::showStatusWithIcon and FloatingText");
+				target->sprite->showStatusWithIcon(
+					actors::sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(healed).c_str()),
+					effects::FloatingText::HEALING);
 			}
 
 			if (target->HP >= target->HT) {

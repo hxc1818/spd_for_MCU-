@@ -113,8 +113,7 @@ void ShrapnelBomb::explode(int32_t cell) {
 		// Java: if (ch == Dungeon.hero && !ch.isAlive()) Dungeon.fail(this);
 		// (:79-81)
 		if (isDungeonHero(*ch) && !ch->isAlive()) {
-			unportedMethod("ShrapnelBomb::explode(hero death)",
-			               "Dungeon::fail");
+			Dungeon::fail(spd::findClass(javaClassName()));
 		}
 	}
 }

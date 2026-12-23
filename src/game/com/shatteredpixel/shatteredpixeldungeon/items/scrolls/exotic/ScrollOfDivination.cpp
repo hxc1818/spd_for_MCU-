@@ -4,11 +4,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfDivination.h"
 
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/ItemStatusHandler.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 // Ring.h declares its nested RingBuff twice (an upstream header defect); keep
 // this TU warning-free without touching the unowned header.
 #if defined(__clang__)
@@ -20,6 +24,7 @@
 #pragma clang diagnostic pop
 #endif
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -44,6 +49,16 @@ const char* const kRingName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
 
 const ScrollOfDivination::UnknownPools* testPools = nullptr;
+
+// Copies a name list into the loop's pointer list. The backing strings must
+// outlive the result (doRead keeps them in local vectors).
+spd::ArrayList<const char*> toNameList(const std::vector<std::string>& names) {
+	spd::ArrayList<const char*> result;
+	for (const std::string& name : names) {
+		result.add(name.c_str());
+	}
+	return result;
+}
 
 // Java: Reflection.newInstance(cls) -- a registry lookup. A null result is
 // Java's null, and the next call (identify/setKnown) NPE'd there.
@@ -82,19 +97,32 @@ void ScrollOfDivination::doRead() {
 	// curUser.sprite.parent.add(new Identification(...)) -- VFX.
 	// Sample.INSTANCE.play(Assets.Sounds.READ) -- audio.
 
+	// Java's sets (HashSet<Class>) are the registry's ItemStatusKey sets.
+	// They are fetched before the loop-local `potions` shadows the namespace.
+	std::vector<std::string> potionNames;
+	std::vector<std::string> scrollNames;
+	std::vector<std::string> ringNames;
 	if (testPools == nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ScrollOfDivination::doRead() is not implemented yet: "
-			"Potion::getUnknown, Scroll::getUnknown and Ring::getUnknown are "
-			"unported (ScrollOfDivination.java:57-59); install the test seam "
-			"ScrollOfDivination::setUnknownPoolsForTest to exercise the loop");
+		for (const ItemStatusKey& key : items::potions::Potion::getUnknown()) {
+			potionNames.push_back(key);
+		}
+		for (const ItemStatusKey& key : items::scrolls::Scroll::getUnknown()) {
+			scrollNames.push_back(key);
+		}
+		for (const ItemStatusKey& key : items::rings::Ring::getUnknown()) {
+			ringNames.push_back(key);
+		}
 	}
 
-	// Java's sets: our lists are sets by contract (see the header).
-	spd::ArrayList<const char*> potions = testPools->potions;
-	spd::ArrayList<const char*> scrolls = testPools->scrolls;
-	spd::ArrayList<const char*> rings = testPools->rings;
+	// Java's sets: our lists are sets by contract (see the header). The
+	// test seam supplies literal names; otherwise the registry sets above
+	// back the c_str() pointers.
+	spd::ArrayList<const char*> potions =
+		testPools != nullptr ? testPools->potions : toNameList(potionNames);
+	spd::ArrayList<const char*> scrolls =
+		testPools != nullptr ? testPools->scrolls : toNameList(scrollNames);
+	spd::ArrayList<const char*> rings =
+		testPools != nullptr ? testPools->rings : toNameList(ringNames);
 
 	int total = potions.size() + scrolls.size() + rings.size();
 
@@ -183,10 +211,11 @@ void ScrollOfDivination::doRead() {
 	}
 
 	if (left == 4) {
-		// GLog.n(Messages.get(this, "nothing_left")) -- message log.
+		utils::GLog::n(messages::Messages::get(messageClass(),
+		                                      "nothing_left"));
 	} else {
-		// GameScene.show(new WndDivination(IDed)) -- UI only; the window
-		// just lists the identified items.
+		// Java: GameScene.show(new WndDivination(IDed)); -- the window is
+		// UI only; it just lists the identified items.
 	}
 	(void)identified;
 

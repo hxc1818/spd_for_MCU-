@@ -7,9 +7,13 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Enchanting.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfEnchantment.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -18,8 +22,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace stones {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -45,23 +47,31 @@ StoneOfEnchantment::StoneOfEnchantment() {
 
 // Java (:46-49): return ScrollOfEnchantment.enchantable(item);
 bool StoneOfEnchantment::usableOnItem(Item& item) const {
-	(void)item;
-	unportedMethod("StoneOfEnchantment::usableOnItem",
-	               "ScrollOfEnchantment::enchantable");
+	return scrolls::exotic::ScrollOfEnchantment::enchantable(item);
 }
 
 // Java (:52-80).
 void StoneOfEnchantment::onItemSelected(Item& item) {
+	if (curUser == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"StoneOfEnchantment::onItemSelected: curUser is null (Java NPE'd "
+			"at curUser.belongings, StoneOfEnchantment.java:54)");
+	}
 	if (!anonymous) {
-		// Java: curItem.detach(curUser.belongings.backpack); -- the Bag detach
-		// is the documented limitation (Item::detachAll is a loud stub).
-		// Java: Catalog.countUse(getClass()); -- Catalog is unported.
-		if (curUser == nullptr) {
+		// Java (:54-56): curItem.detach(curUser.belongings.backpack);
+		//   Catalog.countUse(getClass());
+		//   Talent.onRunestoneUsed(curUser, curUser.pos, getClass());
+		if (curItem == nullptr) {
+			// Java NPEs at curItem.detach; onItemSelected is reached through
+			// the selector, which always sets curItem.
 			spd::throwJavaException(
 				"NullPointerException",
-				"StoneOfEnchantment::onItemSelected: curUser is null (Java "
-				"NPE'd at curUser.pos, StoneOfEnchantment.java:56)");
+				"StoneOfEnchantment::onItemSelected: curItem is null (Java "
+				"NPE'd at curItem.detach, StoneOfEnchantment.java:54)");
 		}
+		curItem->detach(&curUser->belongings.backpack);
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
 		actors::hero::talent::onRunestoneUsed(
 			*curUser, curUser->pos, spd::findClass(javaClassName()));
 	}
@@ -82,23 +92,13 @@ void StoneOfEnchantment::onItemSelected(Item& item) {
 	}
 
 	// Java: curUser.sprite.emitter().start(Speck.factory(Speck.LIGHT), ...);
-	//       Enchanting.show(curUser, item); (:69-70)
-	// -- sprite VFX and the unported Enchanting effect. Java dereferences
-	// curUser first (its NPE); guarded like Stylus::inscribe: a headless hero
-	// has no sprite, a real one refuses.
-	if (curUser == nullptr) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"StoneOfEnchantment::onItemSelected: curUser is null (Java NPE'd "
-			"at curUser.sprite, StoneOfEnchantment.java:69)");
-	}
-	if (curUser->sprite != nullptr) {
-		unportedMethod("StoneOfEnchantment::onItemSelected",
-		               "Enchanting and Sample");
-	}
+	// -- sprite VFX (headless null sprite).
+	effects::Enchanting::show(*curUser, item);
 
-	// Java: GLog.p(Messages.get(this, "weapon"/"armor")); (:72-76) -- the
-	// message log is unported.
+	// Java (:72-76): GLog.p(Messages.get(this, "weapon"/"armor")).
+	utils::GLog::p(messages::Messages::get(
+		messageClass(),
+		item.isInstanceOf(kWeaponName) ? "weapon" : "armor"));
 
 	// Java: useAnimation(); (:78) -- InventoryStone's loud stub.
 	useAnimation();

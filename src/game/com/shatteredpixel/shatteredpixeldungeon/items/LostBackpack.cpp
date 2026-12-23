@@ -12,7 +12,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/MagicalHolster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -119,23 +123,23 @@ bool LostBackpack::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	// Java (:78).
 	Item::updateQuickslot();
 
-	// Java: Sample.INSTANCE.play(Assets.Sounds.DEWDROP); -- audio only.
+	// Java (:79): Sample.INSTANCE.play(Assets.Sounds.DEWDROP);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::DEWDROP);
 
 	// Java (:80).
 	hero->spendAndNext(pickupDelay());
 
-	// Java: GameScene.pickUp(this, pos); -- the toolbar animation only
-	// (GameScene.java:1282-1284); the headless port has no toolbar.
-	(void)pos;
+	// Java (:81): GameScene.pickUp(this, pos);
+	scenes::GameScene::pickUp(selfRef(), pos);
 
-	// Java: ((HeroSprite)hero.sprite).updateArmor(); -- the port does not
-	// downcast the hero's sprite here yet; a headless hero has no sprite
-	// (Java's own no-op state), a real one refuses.
+	// Java (:82): ((HeroSprite)hero.sprite).updateArmor(); -- HeroSprite is
+	// ported; the sprite is null only in the headless world.
 	if (hero->sprite != nullptr) {
-		unportedMethod("LostBackpack::doPickUp(updateArmor)", "HeroSprite");
+		static_cast<sprites::HeroSprite*>(hero->sprite)->updateArmor();
 	}
 
-	// Java: Notes.remove(Notes.Landmark.LOST_PACK); -- Notes is unported.
+	// Java (:84): Notes.remove(Notes.Landmark.LOST_PACK);
+	journal::Notes::remove(journal::Notes::Landmark::LOST_PACK);
 
 	return true;
 }

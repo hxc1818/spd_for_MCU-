@@ -5,9 +5,17 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SkeletonKey.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -50,32 +58,48 @@ bool Key::isSimilar(const Item& item) const {
 
 // Java (:58-69).
 bool Key::doPickUp(actors::hero::Hero* hero, int32_t pos) {
-	(void)pos;
-	// Java: Catalog.setSeen(getClass()); -- journal state, Catalog unported.
-	// Java: Statistics.itemTypesDiscovered.add(getClass()); -- real state;
-	// the registry entry is exactly Java's Class object.
 	const spd::Class* const cls = spd::findClass(javaClassName());
-	if (cls != nullptr) {
-		Statistics::itemTypesDiscovered.add(cls);
+	if (cls == nullptr) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Key::doPickUp: %s is not registered", javaClassName());
 	}
+	// Java: Catalog.setSeen(getClass());
+	journal::Catalog::setSeen(cls);
+	// Java: Statistics.itemTypesDiscovered.add(getClass());
+	Statistics::itemTypesDiscovered.add(cls);
+
 	// Java: GameScene.pickUpJournal(this, pos);
 	//       WndJournal.last_index = 0;
-	//       Notes.add(this);
-	//       Sample.INSTANCE.play(Assets.Sounds.ITEM);
-	// -- journal, audio and scene UI, all unported.
+	const spd::Ref<Item> self = selfRef();
+	scenes::GameScene::pickUpJournal(self, pos);
+	windows::WndJournal::last_index = 0;
+
+	// Java: Notes.add(this);
+	journal::Notes::add(std::static_pointer_cast<Key>(self));
+
+	// Java: Sample.INSTANCE.play(Assets.Sounds.ITEM);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ITEM);
+
 	if (hero == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
 			"Key::doPickUp: hero is null (Java NPE'd at hero.spendAndNext, "
-			"Key.java:64)");
+			"Key.java:61)");
 	}
 	hero->spendAndNext(pickupDelay());
-	// Java: GameScene.updateKeyDisplay(); -- toolbar UI.
+
+	// Java: GameScene.updateKeyDisplay();
+	scenes::GameScene::updateKeyDisplay();
+
 	// Java: if (hero.buff(SkeletonKey.KeyReplacementTracker.class) != null)
 	//           hero.buff(...).processExcessKeys();
-	if (hero->buff(kKeyReplacementTracker) != nullptr) {
-		unportedMethod("Key::doPickUp",
-		               "SkeletonKey$KeyReplacementTracker::processExcessKeys");
+	const spd::Ref<actors::buffs::Buff> tracker =
+		hero->buff(kKeyReplacementTracker);
+	if (tracker != nullptr) {
+		static_cast<artifacts::SkeletonKey::KeyReplacementTracker*>(
+			tracker.get())
+			->processExcessKeys();
 	}
 	return true;
 }

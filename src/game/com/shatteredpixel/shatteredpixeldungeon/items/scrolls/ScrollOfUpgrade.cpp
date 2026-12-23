@@ -7,17 +7,23 @@
 #include <utility>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUpgrade.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -27,7 +33,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace scrolls {
 
-using items::unportedMethod;
 using armor::Armor;
 using weapon::Weapon;
 
@@ -170,10 +175,11 @@ Item& ScrollOfUpgrade::upgradeItem(Item& item) {
 			weakenCurse(Dungeon::hero.get());
 		}
 		if (wasHardened && !w.enchantHardened) {
-			// GLog.w(Messages.get(Weapon.class, "hardening_gone")) -- the
-			// message log is unported.
+			utils::GLog::w(messages::Messages::get(
+				weapon::Weapon::staticMessageClass(), "hardening_gone"));
 		} else if (hadGoodEnchant && !w.hasGoodEnchant()) {
-			// GLog.w(Messages.get(Weapon.class, "incompatible")) -- unported.
+			utils::GLog::w(messages::Messages::get(
+				weapon::Weapon::staticMessageClass(), "incompatible"));
 		}
 	} else if (item.isInstanceOf(kArmorName)) {
 		Armor& a = static_cast<Armor&>(item);
@@ -190,9 +196,11 @@ Item& ScrollOfUpgrade::upgradeItem(Item& item) {
 			weakenCurse(Dungeon::hero.get());
 		}
 		if (wasHardened && !a.glyphHardened) {
-			// GLog.w(Messages.get(Armor.class, "hardening_gone")) -- unported.
+			utils::GLog::w(messages::Messages::get(
+				armor::Armor::staticMessageClass(), "hardening_gone"));
 		} else if (hadGoodGlyph && !a.hasGoodGlyph()) {
-			// GLog.w(Messages.get(Armor.class, "incompatible")) -- unported.
+			utils::GLog::w(messages::Messages::get(
+				armor::Armor::staticMessageClass(), "incompatible"));
 		}
 	} else if (item.isInstanceOf(kWandName) || item.isInstanceOf(kRingName)) {
 		const bool wasCursed = item.cursed;
@@ -206,11 +214,10 @@ Item& ScrollOfUpgrade::upgradeItem(Item& item) {
 		item.upgrade();
 	}
 
-	// Badges.validateItemLevelAquired(item) -- Badges is unported; it only
-	// records an achievement.
+	Badges::validateItemLevelAquired(item);
 	Statistics::upgradesUsed++;
-	// Badges.validateMageUnlock() -- unported.
-	// Catalog.countUse(item.getClass()) -- Catalog is unported.
+	Badges::validateMageUnlock();
+	journal::Catalog::countUse(spd::findClass(item.javaClassName()));
 
 	return item;
 }
@@ -218,28 +225,41 @@ Item& ScrollOfUpgrade::upgradeItem(Item& item) {
 // Java (:149-151).
 void ScrollOfUpgrade::upgrade(actors::hero::Hero* hero) {
 	if (hero != nullptr && hero->sprite != nullptr) {
-		unportedMethod("ScrollOfUpgrade::upgrade",
-		               "HeroSprite emitter and Speck");
+		watabou::noosa::particles::Emitter* const emitter =
+			hero->sprite->emitter();
+		if (emitter != nullptr) {
+			emitter->start(effects::Speck::factory(effects::Speck::UP), 0.2f,
+			               3);
+		}
 	}
 }
 
 // Java (:153-156).
 void ScrollOfUpgrade::weakenCurse(actors::hero::Hero* hero) {
-	// GLog.p(Messages.get(ScrollOfUpgrade.class, "weaken_curse")) -- the
-	// message log is unported.
+	utils::GLog::p(messages::Messages::get(
+		ScrollOfUpgrade::staticMessageClass(), "weaken_curse"));
 	if (hero != nullptr && hero->sprite != nullptr) {
-		unportedMethod("ScrollOfUpgrade::weakenCurse",
-		               "HeroSprite emitter and ShadowParticle");
+		watabou::noosa::particles::Emitter* const emitter =
+			hero->sprite->emitter();
+		if (emitter != nullptr) {
+			emitter->start(effects::particles::ShadowParticle::UP, 0.05f, 5);
+		}
 	}
 }
 
 // Java (:158-162).
 void ScrollOfUpgrade::removeCurse(actors::hero::Hero* hero) {
-	// GLog.p(Messages.get(ScrollOfUpgrade.class, "remove_curse")) -- unported.
+	utils::GLog::p(messages::Messages::get(
+		ScrollOfUpgrade::staticMessageClass(), "remove_curse"));
 	if (hero != nullptr && hero->sprite != nullptr) {
-		unportedMethod("ScrollOfUpgrade::removeCurse",
-		               "HeroSprite emitter, ShadowParticle and Badges");
+		watabou::noosa::particles::Emitter* const emitter =
+			hero->sprite->emitter();
+		if (emitter != nullptr) {
+			emitter->start(effects::particles::ShadowParticle::UP, 0.05f,
+			               10);
+		}
 	}
+	Badges::validateClericUnlock();
 }
 
 // Java (:164-167).

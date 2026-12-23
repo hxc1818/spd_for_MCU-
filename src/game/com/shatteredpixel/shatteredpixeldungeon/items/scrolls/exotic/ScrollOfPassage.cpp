@@ -9,7 +9,10 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
 namespace game {
@@ -61,21 +64,19 @@ void ScrollOfPassage::doRead() {
 	// Java:
 	//   Level.beforeTransition();
 	//   InterlevelScene.mode = InterlevelScene.Mode.RETURN;
-	//   InterlevelScene.returnDepth =
-	//       Math.max(1, (Dungeon.depth - 1 - (Dungeon.depth-2)%5));
+	//   InterlevelScene.returnDepth = ...
 	//   InterlevelScene.returnBranch = 0;
 	//   InterlevelScene.returnPos = -1;
 	//   Game.switchScene( InterlevelScene.class );
 	const int32_t returnDepth =
 		spd::Math::max(1, Dungeon::depth - 1 - (Dungeon::depth - 2) % 5);
 
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ScrollOfPassage::doRead() is not implemented yet: Level::"
-		"beforeTransition, InterlevelScene (mode RETURN, returnDepth %d, "
-		"returnBranch 0, returnPos -1) and Game::switchScene are unported "
-		"(ScrollOfPassage.java:50-58)",
-		returnDepth);
+	levels::Level::beforeTransition();
+	scenes::InterlevelScene::mode = scenes::InterlevelScene::Mode::RETURN;
+	scenes::InterlevelScene::returnDepth = returnDepth;
+	scenes::InterlevelScene::returnBranch = 0;
+	scenes::InterlevelScene::returnPos = -1;
+	watabou::noosa::Game::switchScene(scenes::InterlevelScene::createScene);
 }
 
 // ---------------------------------------------------------------------------

@@ -4,8 +4,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.h"
 
 #include <cstring>
+#include <memory>
 
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -22,15 +28,8 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles."
 	"ThrowingKnife";
-const char* const kHeroName =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
-
-// Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so
-// the exact-name compare is the same test (an instanceof stand-in).
-bool isHero(const actors::Char* ch) {
-	return ch != nullptr &&
-	       std::strcmp(ch->javaClassName(), kHeroName) == 0;
-}
+const char* const kMomentumName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum";
 
 }  // namespace
 
@@ -51,24 +50,35 @@ int ThrowingKnife::max(int32_t lvl) {
 
 // Java (:51-73).
 int ThrowingKnife::damageRoll(actors::Char* owner) {
-	if (isHero(owner)) {
-		// Java: enemy = hero.attackTarget(); if (enemy instanceof Mob &&
-		// ((Mob) enemy).surprisedBy(hero)) { ... }.
-		//
-		// Hero::attackTarget() and Mob::surprisedBy() are ported, but
-		// `instanceof Mob` cannot be decided: Char carries no isInstanceOf
-		// seam in this port (the same gap Talent.cpp documents for
-		// SUCKER_PUNCH). Even past that test, the body needs
-		// Hero.heroDamageIntRange for its first term and the Momentum buff
-		// for its last, and neither is ported.
-		//
-		// A Hero owner aborts either way, so this is not a silent behaviour
-		// change: the non-surprise fallback is MissileWeapon::damageRoll,
-		// whose KindOfWeapon::damageRoll also refuses a Hero
-		// (heroDamageIntRange).
-		unportedMethod("ThrowingKnife::damageRoll(surprise)",
-		               "Mob (the instanceof test has no RTTI seam on Char), "
-		               "Hero::heroDamageIntRange and Momentum");
+	actors::hero::Hero* const hero =
+		owner != nullptr ? owner->asHero() : nullptr;
+	if (hero != nullptr) {
+		actors::Char* const enemy = hero->attackTarget();
+		actors::mobs::Mob* const mob =
+			enemy != nullptr ? enemy->asMob() : nullptr;
+		if (mob != nullptr && mob->surprisedBy(hero)) {
+			// Deals 75% toward max to max on surprise, instead of min to max.
+			const int diff = max() - min();
+			int damage = augment.damageFactor(
+				actors::hero::Hero::heroDamageIntRange(
+					min() + spd::Math::round(static_cast<float>(diff) * 0.75f),
+					max()));
+			const int exStr = hero->STR() - STRReq();
+			if (exStr > 0) {
+				damage += actors::hero::Hero::heroDamageIntRange(0, exStr);
+			}
+			const spd::Ref<actors::buffs::Momentum> momentum =
+				std::static_pointer_cast<actors::buffs::Momentum>(
+					owner->buff(kMomentumName));
+			if (momentum != nullptr && momentum->freerunning()) {
+				damage = spd::Math::round(
+					static_cast<float>(damage) *
+					(1.0f + 0.15f *
+					         static_cast<float>(hero->pointsInTalent(
+					             actors::hero::Talent::PROJECTILE_MOMENTUM))));
+			}
+			return damage;
+		}
 	}
 	return MissileWeapon::damageRoll(owner);
 }

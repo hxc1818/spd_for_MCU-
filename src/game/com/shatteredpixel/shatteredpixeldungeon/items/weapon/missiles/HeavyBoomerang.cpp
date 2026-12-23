@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -140,27 +141,68 @@ int32_t HeavyBoomerang::CircleBack::activeDepth() {
 	return returnDepth_;
 }
 
-// Java (:120-166). The depth/branch gate and the countdown are real; the
-// return flight is a loud stub.
+// Java (:120-166).
 bool HeavyBoomerang::CircleBack::act() {
 	if (returnDepth_ == Dungeon::depth && returnBranch_ == Dungeon::branch) {
 		left_--;
 		if (left_ <= 0) {
-			// Java: returnTarget = Actor.findChar(returnPos);
-			//       target = this.target;
-			//       MissileSprite visual = ...recycle(...);
-			//       visual.reset(thrownPos, returnPos, boomerang, callback);
-			//       ...
-			//       (the callback drops/picks up the boomerang or makes the
-			//        target shoot it, then calls next())
+			if (Dungeon::level == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"HeavyBoomerang$CircleBack::act: Dungeon.level is null "
+					"(Java NPE'd at Dungeon.level.trueDistance, "
+					"HeavyBoomerang.java:159)");
+			}
 			actors::Char* const returnTarget =
 				actors::Actor::findChar(returnPos_);
 			actors::Char* const targetChar = target;
-			(void)returnTarget;
-			(void)targetChar;
-			unportedMethod("HeavyBoomerang$CircleBack::act",
-			               "MissileSprite, AlphaTweener, Callback, "
-			               "Dungeon::level drop, Hero::shoot and doPickUp");
+
+			// Java recycles a MissileSprite and fades it in with an
+			// AlphaTweener; both are VFX. The callback body runs inline (the
+			// Sword::cleaveAbility precedent).
+			detach();
+			boomerang_->circlingBack = true;
+			if (returnTarget == targetChar) {
+				if (!boomerang_->spawnedForEffect) {
+					actors::hero::Hero* const heroTarget =
+						targetChar != nullptr ? targetChar->asHero()
+						                      : nullptr;
+					if (heroTarget == nullptr ||
+					    !boomerang_->doPickUp(heroTarget)) {
+						Dungeon::level->drop(boomerang_, returnPos_);
+					}
+				}
+			} else if (returnTarget != nullptr) {
+				if (targetChar == nullptr) {
+					// Java: ((Hero)target).shoot(...) with target null.
+					spd::throwJavaException(
+						"NullPointerException",
+						"HeavyBoomerang$CircleBack::act: target is null "
+						"(Java NPE'd at ((Hero)target).shoot, "
+						"HeavyBoomerang.java:144)");
+				}
+				actors::hero::Hero* const heroTarget = targetChar->asHero();
+				if (heroTarget == nullptr) {
+					// Java's blind (Hero) cast.
+					spd::throwJavaException(
+						"ClassCastException",
+						"HeavyBoomerang$CircleBack::act: %s cannot be cast "
+						"to Hero",
+						targetChar->javaClassName());
+				}
+				if (heroTarget->shoot(returnTarget, boomerang_.get())) {
+					boomerang_->decrementDurability();
+				}
+				if (!boomerang_->spawnedForEffect &&
+				    boomerang_->durability > 0) {
+					Dungeon::level->drop(boomerang_, returnPos_);
+				}
+			} else if (!boomerang_->spawnedForEffect) {
+				Dungeon::level->drop(boomerang_, returnPos_);
+			}
+			boomerang_->circlingBack = false;
+			next();
+			return false;
 		}
 	}
 	spend(TICK);

@@ -12,6 +12,10 @@
 //     status() (:384-393) and value() (:395-414).
 //
 // PORTED IN THIS BATCH:
+//   * defaultAction() (:76-83), actions()'s Duelist branch (:86-92) and
+//     execute(AC_ABILITY) (:104-150): the ability checks, the targeting
+//     listener and the duelistAbility() dispatch. Every weapon ability the
+//     ported subclasses declare is reachable through it.
 //   * status() (:384-393) and the nested Charger buff (:416-585), the
 //     Duelist's weapon-charge resource. Charger is registered under its JVM
 //     binary name (...MeleeWeapon$Charger) so a save carrying one restores;
@@ -23,8 +27,8 @@
 //     charger drain, Aggressive Barrier, the per-talent trackers, Combined
 //     Energy, Counter Ability and Lethal Haste.
 //
-// WHAT IS A LOUD STUB: defaultAction(), execute()'s ability body and the
-// Hero-dependent half of actions(). info() is fully ported.
+// LOUD STUBS: none for the melee core; per-weapon ability bodies keep their own
+// documented refusals.
 //
 // The Hero checks use an exact-class-name test (Hero has no subclasses in the
 // Java tree); the helper is file-local and documented in the .cpp.
@@ -74,7 +78,8 @@ public:
 	spd::String actionName(const spd::String& action,
 	                       actors::hero::Hero* hero) override;
 
-	// Java (:104-150). LOUD STUB for the ability body.
+	// Java (:104-150). Ported; the targeting listener is the nested
+	// AbilitySelector below.
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 
 	// Java (:152-164). Java returns null for "no targeting"; the port uses
@@ -98,6 +103,11 @@ public:
 protected:
 	// Java (:166-168). No-op by default.
 	virtual void duelistAbility(actors::hero::Hero* hero, int32_t target);
+
+	// Java's anonymous CellSelector.Listener in execute(AC_ABILITY)
+	// (:133-146). Defined in the .cpp, where CellSelector's interface is a
+	// complete type.
+	class AbilitySelector;
 
 	// Java (:239-242). Fully ported (1 by default).
 	virtual int baseChargeUse(actors::hero::Hero* hero,

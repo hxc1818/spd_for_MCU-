@@ -27,9 +27,8 @@
 //
 // FATAL GUARDS (each re-executed in a child, see runParent): the bodies that
 // must refuse instead of silently dropping a Java effect --
-//   detect-select, enchant-usable, enchant-select (weapon/armor/other),
-//   augment-usable, augment-select, augment-apply (weapon/armor),
-//   intuition-select, shock-hit.
+//   detect-select, enchant-select (other), augment-select,
+//   augment-apply (weapon/armor), intuition-select, shock-hit.
 //
 // No exceptions, no RTTI, no gtest: plain checks and a nonzero exit.
 
@@ -639,6 +638,18 @@ void testIntuition() {
 // Bundle round trips
 // ---------------------------------------------------------------------------
 
+void testEnchantableUsable() {
+    const spd::Ref<stones::StoneOfEnchantment> enchant =
+        spd::makeRef<stones::StoneOfEnchantment>();
+    const spd::Ref<stones::StoneOfAugmentation> augment =
+        spd::makeRef<stones::StoneOfAugmentation>();
+    const spd::Ref<items::Item> plain = spd::makeRef<items::Item>();
+    check(!enchant->usableOnItem(*plain),
+          "Enchantment rejects a plain item");
+    check(!augment->usableOnItem(*plain),
+          "Augmentation rejects a plain item");
+}
+
 void testBundleRoundTrips() {
     for (const char* name : kExpected) {
         const std::string binary = std::string(kPrefix) + name;
@@ -694,60 +705,12 @@ void caseDetectSelect() {
     stone->onItemSelected(*item);  // useAnimation (HeroSprite/Sample) aborts
 }
 
-void caseEnchantUsable() {
-    const spd::Ref<stones::StoneOfEnchantment> stone =
-        spd::makeRef<stones::StoneOfEnchantment>();
-    const spd::Ref<items::Item> item = spd::makeRef<items::Item>();
-    stone->usableOnItem(*item);  // ScrollOfEnchantment::enchantable
-}
-
-void caseEnchantSelectWeapon() {
-    WorldScope world;
-    installLevel();
-    const spd::Ref<hero::Hero> h = installHero(40);
-    const spd::Ref<stones::StoneOfEnchantment> stone =
-        spd::makeRef<stones::StoneOfEnchantment>();
-    stone->anonymize();
-    stone->setCurrent(h.get());
-    const spd::Ref<items::weapon::melee::Dagger> dagger =
-        spd::makeRef<items::weapon::melee::Dagger>();
-    // Anchor the enchantment the seeded roll picks (Blazing, common #0): a
-    // static archive only links a translation unit something references, and
-    // its registry entry is what Enchantment::random instantiates.
-    (void)spd::makeRef<items::weapon::enchantments::Blazing>();
-    // Weapon::enchant() is real now, so the remaining refusal is
-    // InventoryStone::useAnimation() (HeroSprite::operate and Sample). Seed
-    // the roll so the enchant is deterministic: chances -> common,
-    // element -> index 0.
-    watabou::Random::pushGenerator(21);
-    stone->onItemSelected(*dagger);  // aborts in useAnimation
-}
-
-void caseEnchantSelectArmor() {
-    WorldScope world;
-    installLevel();
-    installHero(40);
-    const spd::Ref<stones::StoneOfEnchantment> stone =
-        spd::makeRef<stones::StoneOfEnchantment>();
-    stone->anonymize();
-    const spd::Ref<items::armor::ClothArmor> armor =
-        spd::makeRef<items::armor::ClothArmor>();
-    stone->onItemSelected(*armor);  // inscribe() is real; aborts on null curUser
-}
-
 void caseEnchantSelectOther() {
     const spd::Ref<stones::StoneOfEnchantment> stone =
         spd::makeRef<stones::StoneOfEnchantment>();
     stone->anonymize();
     const spd::Ref<items::Item> item = spd::makeRef<items::Item>();
     stone->onItemSelected(*item);  // ClassCastException
-}
-
-void caseAugmentUsable() {
-    const spd::Ref<stones::StoneOfAugmentation> stone =
-        spd::makeRef<stones::StoneOfAugmentation>();
-    const spd::Ref<items::Item> item = spd::makeRef<items::Item>();
-    stone->usableOnItem(*item);  // ScrollOfEnchantment::enchantable
 }
 
 void caseAugmentSelect() {
@@ -807,11 +770,7 @@ struct Case {
 
 const Case kCases[] = {
     {"detect-select", caseDetectSelect},
-    {"enchant-usable", caseEnchantUsable},
-    {"enchant-select-weapon", caseEnchantSelectWeapon},
-    {"enchant-select-armor", caseEnchantSelectArmor},
     {"enchant-select-other", caseEnchantSelectOther},
-    {"augment-usable", caseAugmentUsable},
     {"augment-select", caseAugmentSelect},
     {"augment-apply-weapon", caseAugmentApplyWeapon},
     {"augment-apply-armor", caseAugmentApplyArmor},
@@ -888,6 +847,7 @@ int main(int argc, char** argv) {
     testShockWithoutHits();
     testDetectMagic();
     testIntuition();
+    testEnchantableUsable();
     testBundleRoundTrips();
 
     if (g_failures != 0) {

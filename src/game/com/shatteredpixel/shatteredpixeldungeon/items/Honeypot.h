@@ -22,16 +22,13 @@
 //
 // SEAMS / LOUD STUBS (they abort naming the missing classes, never a silent
 // no-op):
-//   * execute(SHATTER) (:62-85) -- hero.sprite.zap, the backpack detach,
-//     Catalog, Item.collect and Level.drop are unported. Item.execute() runs
-//     first, exactly like Java's super call;
-//   * onThrow() (:87-95) -- Catalog and Level.drop are unported, so the
-//     non-pit branch refuses before spawning the bee (the port's
-//     refuse-before-mutating rule). The pit branch reaches Item::onThrow,
-//     which itself ends at Level::drop;
-//   * ShatteredPot.doPickUp/doDrop/onThrow go through Item's own loud stubs
-//     for the Hero backpack and Level.drop before their bee bookkeeping could
-//     run -- Java's order is kept.
+//   * execute(SHATTER) (:62-85) -- ported: the sprite zap (when a sprite
+//     exists), the backpack detach, Catalog, shatter(), Item.collect and
+//     Level.drop;
+//   * onThrow() (:87-95) -- ported: the pit branch reaches Item::onThrow,
+//     the other branch catalogs and drops the shattered pot;
+//   * ShatteredPot.doPickUp/doDrop/onThrow go through Item's own stubs for
+//     anything the Hero backpack cannot express -- Java's order is kept.
 //
 // SKIPPED (rendering/audio only, no headless state): Sample/Splash in
 // shatter(), the sprite alpha tween, and the Pushing effect actor Java adds
@@ -75,7 +72,7 @@ public:
 	// Java (:55-60).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:62-85). LOUD STUB for the SHATTER branch.
+	// Java (:62-85).
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 	// C++ hides the base overload of the same name; Java keeps both.
 	using Item::execute;
