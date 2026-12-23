@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClericArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/DuelistArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/HuntressArmor.h"
