@@ -15,6 +15,7 @@ set(SPD_CORE_SOURCES
     "src/compat/java_random.cpp"
     "src/compat/java_string.cpp"
     "src/compat/json.cpp"
+    "src/compat/png_write.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Alchemy.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blizzard.cpp"

@@ -9,6 +9,7 @@
  */
 #include "hal/hal.h"
 #include "hal/pc_sdl2/audio_mix.h"
+#include "hal/pc_sdl2/hal_pc_internal.h"
 
 #include <SDL.h>
 
@@ -663,6 +664,49 @@ void hal_display_invalidate(int y0, int y1) {
 	if (y0 >= y1) return;
 	if (y0 < g_dirty_y0) g_dirty_y0 = y0;
 	if (y1 > g_dirty_y1) g_dirty_y1 = y1;
+}
+
+/* Debug readback for the replay harness: the last rendered frame as
+ * 0xAARRGGBB, one row at a time from the top. SDL hands back ARGB8888, whose
+ * 32-bit value is exactly 0xAARRGGBB on every endianness, but its rows are
+ * padded to the surface pitch, so the copy below walks rows. Headless/dummy
+ * runs have no renderer and get HAL_ERR_IO instead of a crash. */
+int hal_pc_capture_argb(std::uint32_t* out, int width, int height) {
+	if (!out || width <= 0 || height <= 0) return HAL_ERR_INVAL;
+	if (g_headless || !g_renderer) return HAL_ERR_IO;
+
+	int targetW = 0;
+	int targetH = 0;
+	if (SDL_GetRendererOutputSize(g_renderer, &targetW, &targetH) != 0 ||
+	    targetW <= 0 || targetH <= 0) {
+		SDL_ClearError();
+		return HAL_ERR_IO;
+	}
+
+	SDL_Surface* shot = SDL_CreateRGBSurfaceWithFormat(
+	    0, targetW, targetH, 32, SDL_PIXELFORMAT_ARGB8888);
+	if (!shot) return HAL_ERR_IO;
+	if (!shot->pixels ||
+	    SDL_RenderReadPixels(g_renderer, nullptr, SDL_PIXELFORMAT_ARGB8888,
+	                         shot->pixels, shot->pitch) != 0) {
+		SDL_FreeSurface(shot);
+		return HAL_ERR_IO;
+	}
+
+	/* The caller asks for the logical frame, which may be smaller than the
+	 * window (a resized or high-DPI desktop): copy the top-left crop and zero
+	 * the rest so `out` always holds exactly width*height entries. */
+	memset(out, 0, (size_t)width * (size_t)height * sizeof(std::uint32_t));
+	const int copyW = (width < targetW) ? width : targetW;
+	const int copyH = (height < targetH) ? height : targetH;
+	for (int y = 0; y < copyH; ++y) {
+		const uint8_t* row = (const uint8_t*)shot->pixels +
+		                    (size_t)y * (size_t)shot->pitch;
+		memcpy(out + (size_t)y * (size_t)width, row,
+		       (size_t)copyW * sizeof(std::uint32_t));
+	}
+	SDL_FreeSurface(shot);
+	return HAL_OK;
 }
 
 /* ======================================================================
