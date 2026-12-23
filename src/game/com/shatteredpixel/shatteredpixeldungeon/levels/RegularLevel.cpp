@@ -910,7 +910,7 @@ void RegularLevel::createItems() {
 							"missing page (RegularLevel.java:635-636)");
 					}
 					const spd::Ref<items::journal::DocumentPage> page =
-						journal::RegionLorePage::pageForDoc(*regionDoc);
+						items::journal::RegionLorePage::pageForDoc(*regionDoc);
 					page->page(*pageToDrop);
 					const int cell = randomDropCell();
 					if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
