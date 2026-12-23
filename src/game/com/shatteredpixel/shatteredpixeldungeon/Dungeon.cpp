@@ -221,14 +221,6 @@ int32_t levelId(int depth, int branch) {
 	return wrapAdd(depth, wrapMul(1000, branch));
 }
 
-// Loud refusal, the same policy as the registry's unportedClass().
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported",
-		method, dependency);
-}
-
 // Challenges::isChallenged(int) reads Dungeon.challenges through its provider
 // seam (Challenges.h). Dungeon is now ported, so it installs the real
 // provider; a test may still override it.
@@ -1657,15 +1649,6 @@ void Dungeon::preview(GamesInProgress::Info& info, spd::Bundle& bundle) {
 	//   info.maxDepth      = bundle.getInt("maxDepth");
 	info.goldCollected = bundle.getInt("score");
 	info.maxDepth = bundle.getInt("maxDepth");
-}
-
-void Dungeon::preview() {
-	// PORT-ONLY reduced overload (Dungeon.h): the real preview needs a
-	// GamesInProgress::Info, and this form is pinned as a fatal path by
-	// tests/dungeon/test_dungeon_fatal.cpp.
-	unportedMethod("Dungeon::preview()",
-	               "a GamesInProgress::Info; use "
-	               "Dungeon::preview(Info&, Bundle&)");
 }
 
 // Java: public static void updateLevelExplored() (:890-894)

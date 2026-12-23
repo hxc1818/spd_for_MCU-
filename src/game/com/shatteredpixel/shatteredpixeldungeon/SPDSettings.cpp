@@ -6,6 +6,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/utils/DeviceCompat.h"
@@ -56,8 +57,9 @@ int SPDSettings::brightness() {
 
 void SPDSettings::visualGrid(int value) {
 	GameSettings::put(KEY_GRID, value);
-	// Java: GameScene.updateMap(). Not wired; the tilemap reads the value when
-	// it next draws.
+	// Java: GameScene.updateMap() -- re-resolve the grid layer (GridTileMap
+	// reads the setting in its updateMap override).
+	scenes::GameScene::updateMap();
 }
 int SPDSettings::visualGrid() {
 	return GameSettings::getInt(KEY_GRID, 0, -1, 2);

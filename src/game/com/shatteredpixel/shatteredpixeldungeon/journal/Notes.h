@@ -32,10 +32,13 @@
 //     policy (compat/java_map.h).
 //
 // LOUD STUBS (UI only, named dependency in the abort message)
-//   * Record::icon()/secondIcon(), LandmarkRecord::icon()/title()/desc(),
+//   * Record::icon()/secondIcon(), LandmarkRecord::icon(),
 //     CustomRecord::icon()/secondIcon(): they need Icons, ItemSprite,
-//     BitmapText, PixelScene and (for the landmark text) a dozen unported
-//     NPC/blob classes.
+//     BitmapText and PixelScene.
+//
+// LandmarkRecord::title()/desc() are PORTED: the text comes from the baked
+// message bundles through local MessageClass chains (the exact Java class
+// names), and RAT_KING's variable description constructs a RatKing like Java.
 //
 // SKIPPED (documented, no ported caller)
 //   * KeyRecord::icon()/secondIcon() -- same UI reason.

@@ -159,8 +159,7 @@ bool WellWater::affect(int32_t pos) {
 				heap->replace(oldItem, newItem);
 			}
 
-			// Java: heap.sprite.link(); -- the heap's sprite is non-owning and
-			// null headless (Java's is always non-null).
+			// Java: heap.sprite.link(); -- re-views the sprite from the heap.
 			if (heap->sprite != nullptr) {
 				heap->sprite->link();
 			}
@@ -178,8 +177,7 @@ bool WellWater::affect(int32_t pos) {
 		         flagAt(level.avoid, newPlace, "WellWater::affect") == 0);
 
 		// Java: Dungeon.level.drop( heap.pickUp(), newPlace ).sprite.drop( pos );
-		// Level::drop is a LOUD STUB in this build (Item/Heap); the returned
-		// heap's sprite is null headless (Java's is always non-null).
+		// The returned heap's sprite is null headless (Java's is always non-null).
 		const spd::Ref<items::Heap> dropped = level.drop(heap->pickUp(), newPlace);
 		if (dropped != nullptr && dropped->sprite != nullptr) {
 			dropped->sprite->drop(pos);
@@ -231,8 +229,9 @@ void WellWater::affectCell(int32_t cell) {
 
 			if (water->landmark() != nullptr) {
 				if (water->volume <= 0) {
-					// Java: Notes.remove(water.landmark()); -- Notes is
-					// unported (journal bookkeeping, see WellWater.h).
+					// Java: Notes.remove(water.landmark()); -- skipped: the
+					// landmark is a dotted name, not the enum constant
+					// Notes::remove() takes (see WellWater.h).
 				} else {
 					bool removing = true;
 					for (int32_t i = 0;

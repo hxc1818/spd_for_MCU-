@@ -6,10 +6,12 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/RatKing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/Key.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
 namespace game {
@@ -29,14 +31,6 @@ const char* const kKeyRecord =
 const char* const kCustomRecord =
 	"com.shatteredpixel.shatteredpixeldungeon.journal.Notes$CustomRecord";
 
-// UI-only method whose dependencies (Icons/ItemSprite/BitmapText/PixelScene
-// and the NPC classes) are unported: refuse loudly instead of a silent no-op.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Notes::%s() needs %s, which is not ported yet", method, dependency);
-}
-
 // Java Bundle keys, verbatim.
 const char* const DEPTH = "depth";                     // Record :102
 const char* const LANDMARK = "landmark";                // LandmarkRecord :281
@@ -52,6 +46,59 @@ const char* const NEXT_CUSTOM_ID = "next_custom_id";    // Notes :540
 const char* customTypeName(Notes::CustomType t) {
 	return Notes::CUSTOM_TYPE_NAMES[static_cast<int32_t>(t)];
 }
+
+// Messages.get(class, key) only needs the binary name: these are the classes
+// LandmarkRecord::title()/desc() name in Java, spelled exactly. Every key used
+// resolves at the named class, so the superclass links of Java's lookup chain
+// are never followed and a null superclass is exact here (MessageClass
+// convention, Messages.h).
+const messages::MessageClass kLandmarkClass{
+	"com.shatteredpixel.shatteredpixeldungeon.journal.Notes$Landmark", nullptr};
+const messages::MessageClass kFeelingClass{
+	"com.shatteredpixel.shatteredpixeldungeon.levels.Level$Feeling", nullptr};
+const messages::MessageClass kLevelClass{
+	"com.shatteredpixel.shatteredpixeldungeon.levels.Level", nullptr};
+const messages::MessageClass kLostBackpackClass{
+	"com.shatteredpixel.shatteredpixeldungeon.items.LostBackpack", nullptr};
+const messages::MessageClass kBeaconOfReturningClass{
+	"com.shatteredpixel.shatteredpixeldungeon.items.spells.BeaconOfReturning",
+	nullptr};
+const messages::MessageClass kImpShopkeeperClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.ImpShopkeeper",
+	nullptr};
+const messages::MessageClass kShopkeeperClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper",
+	nullptr};
+const messages::MessageClass kFoliageClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Foliage", nullptr};
+const messages::MessageClass kHiddenWellClass{
+	"com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special."
+	"WeakFloorRoom$HiddenWell",
+	nullptr};
+const messages::MessageClass kWaterOfHealthClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfHealth",
+	nullptr};
+const messages::MessageClass kWaterOfAwarenessClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfAwareness",
+	nullptr};
+const messages::MessageClass kSacrificialFireClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.SacrificialFire",
+	nullptr};
+const messages::MessageClass kStatueClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue", nullptr};
+const messages::MessageClass kGhostClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost", nullptr};
+const messages::MessageClass kWandmakerClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker",
+	nullptr};
+const messages::MessageClass kBlacksmithClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith",
+	nullptr};
+const messages::MessageClass kImpClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp", nullptr};
+const messages::MessageClass kDemonSpawnerClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner",
+	nullptr};
 
 }  // namespace
 
@@ -128,12 +175,96 @@ int Notes::LandmarkRecord::order() const {
 	return static_cast<int32_t>(landmark);
 }
 
+// Java: @Override public String title() (:216-230)
 spd::String Notes::LandmarkRecord::title() const {
-	unportedMethod("LandmarkRecord::title", "the NPC/blob message classes");
+	using messages::Messages;
+	switch (landmark) {
+		case Landmark::CHASM_FLOOR:
+			return Messages::get(&kFeelingClass, "chasm_title");
+		case Landmark::WATER_FLOOR:
+			return Messages::get(&kFeelingClass, "water_title");
+		case Landmark::GRASS_FLOOR:
+			return Messages::get(&kFeelingClass, "grass_title");
+		case Landmark::DARK_FLOOR:
+			return Messages::get(&kFeelingClass, "dark_title");
+		case Landmark::LARGE_FLOOR:
+			return Messages::get(&kFeelingClass, "large_title");
+		case Landmark::TRAPS_FLOOR:
+			return Messages::get(&kFeelingClass, "traps_title");
+		case Landmark::SECRETS_FLOOR:
+			return Messages::get(&kFeelingClass, "secrets_title");
+		case Landmark::LOST_PACK:
+			return Messages::get(&kLostBackpackClass, "name");
+		case Landmark::BEACON_LOCATION:
+			return Messages::get(&kBeaconOfReturningClass, "name");
+		default:
+			// Java: Messages.get(Landmark.class, landmark.name())
+			return Messages::get(&kLandmarkClass,
+			                     spd::String(landmarkName(landmark)));
+	}
 }
 
+// Java: @Override public String desc() (:233-267)
 spd::String Notes::LandmarkRecord::desc() const {
-	unportedMethod("LandmarkRecord::desc", "the NPC/blob message classes");
+	using messages::Messages;
+	switch (landmark) {
+		case Landmark::CHASM_FLOOR:
+			return Messages::get(&kFeelingClass, "chasm_desc");
+		case Landmark::WATER_FLOOR:
+			return Messages::get(&kFeelingClass, "water_desc");
+		case Landmark::GRASS_FLOOR:
+			return Messages::get(&kFeelingClass, "grass_desc");
+		case Landmark::DARK_FLOOR:
+			return Messages::get(&kFeelingClass, "dark_desc");
+		case Landmark::LARGE_FLOOR:
+			return Messages::get(&kFeelingClass, "large_desc");
+		case Landmark::TRAPS_FLOOR:
+			return Messages::get(&kFeelingClass, "traps_desc");
+		case Landmark::SECRETS_FLOOR:
+			return Messages::get(&kFeelingClass, "secrets_desc");
+		case Landmark::SHOP:
+			if (depth_ == 20) {
+				return Messages::get(&kImpShopkeeperClass, "desc");
+			}
+			return Messages::get(&kShopkeeperClass, "desc");
+		case Landmark::ALCHEMY:
+			return Messages::get(&kLevelClass, "alchemy_desc");
+		case Landmark::GARDEN:
+			return Messages::get(&kFoliageClass, "desc");
+		case Landmark::DISTANT_WELL:
+			return Messages::get(&kHiddenWellClass, "desc");
+		case Landmark::WELL_OF_HEALTH:
+			return Messages::get(&kWaterOfHealthClass, "desc");
+		case Landmark::WELL_OF_AWARENESS:
+			return Messages::get(&kWaterOfAwarenessClass, "desc");
+		case Landmark::SACRIFICIAL_FIRE:
+			return Messages::get(&kSacrificialFireClass, "desc");
+		case Landmark::STATUE:
+			return Messages::get(&kStatueClass, "desc");
+		case Landmark::LOST_PACK:
+			return Messages::get(&kLostBackpackClass, "desc");
+		case Landmark::BEACON_LOCATION:
+			return Messages::get(&kBeaconOfReturningClass, "desc");
+		case Landmark::GHOST:
+			return Messages::get(&kGhostClass, "desc");
+		case Landmark::RAT_KING: {
+			// Java: new RatKing().description() -- variable description based
+			// on holiday/run state.
+			const spd::Ref<actors::mobs::npcs::RatKing> ratKing =
+				spd::makeRef<actors::mobs::npcs::RatKing>();
+			return ratKing->description();
+		}
+		case Landmark::WANDMAKER:
+			return Messages::get(&kWandmakerClass, "desc");
+		case Landmark::TROLL:
+			return Messages::get(&kBlacksmithClass, "desc");
+		case Landmark::IMP:
+			return Messages::get(&kImpClass, "desc");
+		case Landmark::DEMON_SPAWNER:
+			return Messages::get(&kDemonSpawnerClass, "desc");
+		default:
+			return "";
+	}
 }
 
 bool Notes::LandmarkRecord::equals(const Record& obj) const {

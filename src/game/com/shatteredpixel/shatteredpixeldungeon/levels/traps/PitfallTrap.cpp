@@ -18,6 +18,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -41,15 +43,6 @@ const char* const POSITIONS = "positions";
 const char* const DEPTH = "depth";
 const char* const BRANCH = "branch";
 const char* const IGNORE_ALLIES = "ignore_allies";
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy):
-// a silent skip would act on missing state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Static-archive linkage: DelayedPit is referenced through the
 // Buff::append template and its dotted name only.
@@ -209,10 +202,9 @@ bool PitfallTrap::DelayedPit::act() {
 				if (heap->sprite != nullptr) {
 					// Java: heap.sprite.kill(); GameScene.discard(heap);
 					//       heap.sprite.drop(); (:125-127)
-					// ItemSprite::kill/drop are ported; GameScene::discard
-					// (which recycles a DiscardedItemSprite) is not.
-					unportedMethod("PitfallTrap$DelayedPit::act(heap)",
-					               "GameScene::discard (DiscardedItemSprite)");
+					heap->sprite->kill();
+					scenes::GameScene::discard(heap);
+					heap->sprite->drop();
 				}
 				// With no sprite, kill()/drop()/discard() are visual-only:
 				// documented no-ops. The heap removal is real state.
