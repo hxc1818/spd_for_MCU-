@@ -9,12 +9,12 @@
 // (drop/throw removed inside the mining level, with the exact-name
 // `instanceof MiningLevel` test) (:64-72), keptThroughLostInventory()
 // (:74-78, a SHADOW of Item's non-virtual method), targetingPrompt()
-// (:79-82), abilityInfo() (:124-128) and upgradeAbilityStat() (:130-134).
+// (:79-82), duelistAbility() (:84-122, the ability-weapon borrow, the
+// sprite attack callback, AttackIndicator, Sample and the kill tail) and
+// abilityInfo() (:124-128) and upgradeAbilityStat() (:130-134).
 //
-// LOUD STUB: duelistAbility() (:84-122). The body needs the Hero sprite's
-// attack callback, AttackIndicator, Sample and belongings.abilityWeapon.
-// AttackIndicator and the sprite animation are unported UI, so the method
-// aborts with a message after the null-target early return Java has.
+// SEAM: Java's `if (target == null) return;` has no C++ equivalent: the
+// port's target is a plain int with no null value.
 
 #pragma once
 
@@ -53,7 +53,7 @@ public:
 	spd::String upgradeAbilityStat(int32_t level) override;
 
 protected:
-	// Java (:84-122). LOUD STUB -- see the header note.
+	// Java (:84-122).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;
 
 public:

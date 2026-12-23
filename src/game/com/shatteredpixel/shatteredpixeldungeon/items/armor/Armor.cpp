@@ -256,9 +256,31 @@ spd::ArrayList<spd::String> Armor::actions(actors::hero::Hero* hero) {
 void Armor::execute(actors::hero::Hero* hero, const spd::String& action) {
 	EquipableItem::execute(hero, action);
 	if (action.equals(AC_DETACH) && seal != nullptr) {
-		unportedMethod("Armor::execute(DETACH)",
-		               "BrokenSeal, GLog, HeroSprite, Dungeon.level and "
-		               "Bag::collect");
+		const spd::Ref<BrokenSeal> detaching = detachSeal();
+		// Java: GLog.i(Messages.get(Armor.class, "detach_seal"));
+		utils::GLog::i(messages::Messages::get(staticMessageClass(),
+		                                      "detach_seal"));
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Armor::execute(DETACH): hero is null (Java NPE'd at "
+				"hero.sprite, Armor.java:193)");
+		}
+		// Java: hero.sprite.operate(hero.pos);
+		if (hero->sprite != nullptr) {
+			hero->sprite->operate(hero->pos);
+		}
+		// Java: if (!detaching.collect()) Dungeon.level.drop(detaching, hero.pos);
+		if (!detaching->collect()) {
+			if (Dungeon::level == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Armor::execute(DETACH): Dungeon.level is null (Java "
+					"NPE'd at Dungeon.level.drop, Armor.java:195)");
+			}
+			Dungeon::level->drop(detaching, hero->pos);
+		}
+		Item::updateQuickslot();
 	}
 }
 
@@ -452,17 +474,24 @@ bool Armor::doEquip(actors::hero::Hero* hero) {
 // Java (:301-304).
 void Armor::activate(actors::Char* ch) {
 	if (seal != nullptr) {
-		// Java: Buff.affect(ch, BrokenSeal.WarriorShield.class).setArmor(this);
-		// Buff::affect needs a Ref<Char>; the only Ref<Char> this build can
-		// name is Dungeon::hero.
-		if (Dungeon::hero != nullptr && ch == Dungeon::hero.get()) {
-			actors::buffs::Buff::affect<BrokenSeal::WarriorShield>(
-				Dungeon::hero, kWarriorShieldName)->setArmor(this);
-		} else {
-			unportedMethod("Armor::activate",
-			               "BrokenSeal::WarriorShield for a non-hero Char "
-			               "(no Ref<Char> seam)");
+		if (ch == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Armor::activate: ch is null (Java NPE'd at Buff.affect, "
+				"Armor.java:303)");
 		}
+		// Java: Buff.affect(ch, BrokenSeal.WarriorShield.class).setArmor(this);
+		// Buff::affect needs the shared owner Java's GC always had.
+		const spd::Ref<actors::Char> ref = ch->weak_from_this().lock();
+		if (!ref) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Armor::activate: unmanaged Char (%s); Buff::affect needs "
+				"the shared reference Java's GC always had",
+				ch->javaClassName());
+		}
+		actors::buffs::Buff::affect<BrokenSeal::WarriorShield>(
+			ref, kWarriorShieldName)->setArmor(this);
 	}
 }
 

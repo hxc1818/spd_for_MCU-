@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/EnergyParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
@@ -28,8 +29,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace stones {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -37,6 +36,8 @@ const char* const kName =
 
 const char* const kParalysisName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis";
+const char* const kWandCharger =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
 
 // Static-archive linkage: Paralysis is named here only as a string, so
 // without this never-called thunk Paralysis.cpp.obj (and its
@@ -131,9 +132,13 @@ void StoneOfShock::activate(int32_t cell) {
 		}
 		// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
 		watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
-		// Java: curUser.belongings.charge(1f + hits);
-		unportedMethod("StoneOfShock::activate",
-		               "Belongings::charge");
+		// Java: curUser.belongings.charge(1f + hits); -- Belongings' Java body
+		// only calls gainCharge() on every attached Wand.Charger.
+		for (const spd::Ref<actors::buffs::Buff>& buff :
+		     curUser->buffs(kWandCharger)) {
+			static_cast<wands::Wand::Charger&>(*buff)
+				.gainCharge(1.0f + static_cast<float>(hits));
+		}
 	}
 }
 

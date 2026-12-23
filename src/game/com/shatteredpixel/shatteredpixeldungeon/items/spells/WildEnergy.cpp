@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
@@ -21,8 +22,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace spells {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -61,13 +60,12 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 	return ref;
 }
 
-// Belongings::charge(1f) is not ported. Its Java body only calls
-// gainCharge() on every attached Wand.Charger, so with none attached it is
-// Java's no-op.
+// Java's hero.belongings.charge(1f): Belongings is not a source file of its
+// own here, but its Java body only calls gainCharge() on every attached
+// Wand.Charger, all of which are ported.
 void chargeBelongings(actors::hero::Hero& hero) {
-	if (!hero.buffs(kWandCharger).isEmpty()) {
-		unportedMethod("WildEnergy::affectTarget(belongings.charge)",
-		               "Belongings::charge and Wand::Charger");
+	for (const spd::Ref<actors::buffs::Buff>& buff : hero.buffs(kWandCharger)) {
+		static_cast<wands::Wand::Charger&>(*buff).gainCharge(1.0f);
 	}
 }
 

@@ -13,12 +13,9 @@
 //   for every reachable cell with a char:
 //       Lightning.Arc arc (VFX only), Buff.prolong(n, Paralysis.class, 1f),
 //       hits++;
-//   every hit is real: Paralysis is ported and Buff.prolong attaches it.
-//
-// LOUD REFUSAL: curUser.belongings.charge(1f + hits) (:74) -- Belongings has
-// no charge() in the port (Hero::belongings.charge is documented unported, see
-// Potential.cpp). When hits > 0 the stone refuses there, after the paralysis
-// effects, never pretending the recharge happened.
+//   every hit is real: Paralysis is ported and Buff.prolong attaches it, and
+//   curUser.belongings.charge(1f + hits) (:74) is Java's loop over the
+//   attached Wand.Charger buffs (each gainCharge()).
 //
 // NOT PORTED: the instance initializer's image (:44-46), the Lightning arc
 // visuals (:52, :67-72), the spark/energy particle bursts and Sample audio --

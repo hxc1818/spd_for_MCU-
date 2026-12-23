@@ -15,13 +15,10 @@
 //   * testing/testingEvasion() (:103-108): the flag Armor.evasionFactor()
 //     reads.
 //
-// GUARDED (loud refusal when the Java condition is reachable):
-//   * ChampionEnemy's per-buff evasionAndAccuracyFactor() -- attached
-//     ChampionEnemy buffs;
-//   * AscensionChallenge.statModifier() -- attached AscensionChallenge;
-//   * the hero's BLESS talent factor (:66-72) -- Dungeon.hero is dereferenced
-//     unconditionally in Java, and the factor itself is ported once the hero
-//     exists (hasTalent/pointsInTalent are).
+// PORTED IN FULL over the ported buffs: ChampionEnemy's per-buff
+// evasionAndAccuracyFactor() and AscensionChallenge.statModifier().
+// The hero's BLESS talent factor (:66-72) is real too -- Dungeon.hero is
+// dereferenced unconditionally in Java, which the port reports as its NPE.
 // TAKEN AS JAVA'S NO-EFFECT VALUE: FerretTuft.evasionMultiplier() (no trinket
 // system is ported, so no FerretTuft can be equipped: 1).
 //

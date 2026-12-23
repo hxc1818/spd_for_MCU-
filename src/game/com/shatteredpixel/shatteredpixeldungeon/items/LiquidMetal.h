@@ -15,9 +15,14 @@
 //   * isUpgradable()/isIdentified() (:100-108) and value() (:110-113), one
 //     per unit.
 //
-// LOUD STUB: execute(APPLY) calls GameScene.selectItem(itemSelector)
-// (:77). The WndBag.ItemSelector inner class (:115-189) belongs to the
-// unported window layer and is NOT ported; the selection stub names it.
+// THE SELECTOR: execute(APPLY) calls GameScene.selectItem(itemSelector)
+// (:77), exactly Java. The anonymous WndBag.ItemSelector (:115-189) is kept as
+// plain methods (textPrompt/itemSelectable/onSelect) and selectItem() builds
+// the adapter that forwards them to the real WndBag::ItemSelector, the
+// InventoryScroll pattern.
+//
+// PORT NOTE: onThrow()'s shatter branch now runs Java's GLog/Sample/Splash
+// calls (all three are ported).
 //
 // NOT PORTED: the nested Recipe (:191-243). MissileWeapon$UpgradedSetTracker
 // is ported now (MissileWeapon.h), but Recipe itself (the base class and the
@@ -54,11 +59,20 @@ public:
 	// Java (:62-67).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:69-80). LOUD STUB at GameScene.selectItem.
+	// Java (:69-80).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 	// C++ hides the base overload of the same name; Java keeps both.
 	using Item::execute;
+
+	// Java's anonymous WndBag.ItemSelector (:115-189), kept as plain methods
+	// (the InventoryScroll pattern). onSelect( null ) does nothing.
+	spd::String textPrompt();
+	bool itemSelectable(Item& item);
+	void onSelect(Item* item);
+
+	// Java: GameScene.selectItem(itemSelector).
+	void selectItem();
 
 	// Java (:82-98). Public here although Java declares it protected: Item's
 	// override is public in the port (the Potion/Bomb convention).

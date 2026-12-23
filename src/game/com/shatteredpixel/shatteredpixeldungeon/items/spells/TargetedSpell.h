@@ -10,28 +10,21 @@
 //   * affectTarget() (:40) abstract;
 //   * fx()'s default (:42-49) -- MagicMissile + Sample, pure VFX/audio, so the
 //     port's body does nothing and the effect runs right after it;
-//   * onSpellused() (:51-60) -- Invisibility.dispel(), the quickslot refresh,
-//     the hero's turn and the talent hook are real; detach() and Catalog are
-//     the documented unported pieces;
+//   * onSpellused() (:51-60) -- detach(), Invisibility.dispel(), the quickslot
+//     refresh, the hero's turn, Catalog and the talent hook are real;
 //   * timeToCast() (:62-64);
 //   * the targeter listener (:66-113): its onSelect() logic is
 //     onCellSelected() and its prompt() is prompt().
 //
-// THE TARGETER: Java's GameScene.selectCell(targeter) is the cell-selector UI.
-// setSelectCellHookForTest() installs a hook that receives the spell and the
-// hero instead, so a test can feed a target cell through onCellSelected();
-// without a hook selectCell() refuses loudly. onCellSelected() is the real
-// listener body: it builds the Ballistica, refuses at the sprite layer if a
-// sprite exists, spends the hero's turn and calls fx() + affectTarget().
-// QuickSlotButton.target() is UI-only and skipped with a comment.
+// THE TARGETER: Java's GameScene.selectCell(targeter) is ported, so
+// selectCell() installs a real adapter; setSelectCellHookForTest() still
+// replaces it with a hook that receives the spell and the hero.
+// onCellSelected() is the real listener body: it builds the Ballistica, zaps
+// through the sprite when one exists, spends the hero's turn and calls fx() +
+// affectTarget(). QuickSlotButton.target() is UI-only and skipped with a
+// comment.
 //
-// WHAT IS A LOUD STUB / NOT PORTED:
-//   * curUser.sprite.zap(cell) -- the sprite layer; a real sprite refuses.
-//   * detach(curUser.belongings.backpack) in onSpellused() -- Item::detach and
-//     detachAll are fully ported, but the .cpp still skips this call, so the
-//     spell is not consumed.
-//   * Catalog.countUse(getClass()) -- Catalog is unported.
-//   * MagicMissile and Sample -- VFX/audio.
+// NOT PORTED: MagicMissile and Sample -- VFX/audio.
 //
 // BUNDLE: TargetedSpell adds no save keys (Item's format is the whole item).
 #pragma once

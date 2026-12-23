@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstring>
+#include <utility>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
@@ -28,8 +29,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MissileSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -63,6 +68,13 @@ const char* const kRevealedAreaName =
 // Java's anonymous VFX-priority Actor in proc() (:106-130).
 const char* const kNaturesWrathActorName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow$1";
+// Java's anonymous Actor in the flurry callback (:439-454).
+const char* const kFlurryActorName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow$2";
+// Talent.LethalMomentumTracker's binary name.
+const char* const kLethalMomentumTrackerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+	"Talent$LethalMomentumTracker";
 
 // Java's harmfulPlants array (:97-99), in declaration order: the random draw
 // is Random.element over these five entries, i.e. exactly Random.Int(5).
@@ -636,11 +648,153 @@ void SpiritBow::SpiritArrow::cast(actors::hero::Hero* user, int32_t dst) {
 
 	if (bow_->sniperSpecial && bow_->augment == Augment::SPEED) {
 		if (flurryCount == -1) flurryCount = 3;
-		// The flurry body needs the sprite, QuickSlotButton, Callback,
-		// LethalMomentumTracker and the Actor re-scheduling.
-		unportedMethod("SpiritBow$SpiritArrow::cast(flurry)",
-		               "Actor, QuickSlotButton, MissileSprite, Callback, "
-		               "Talent$LethalMomentumTracker and Hero");
+
+		actors::Char* const enemy = actors::Actor::findChar(cell);
+
+		if (enemy == nullptr) {
+			// Java (:401-416).
+			if (user->buff(kLethalMomentumTrackerName) != nullptr) {
+				user->buff(kLethalMomentumTrackerName)->detach();
+				user->next();
+			} else {
+				user->spendAndNext(castDelay(user, cell));
+			}
+			bow_->sniperSpecial = false;
+			flurryCount = -1;
+
+			if (flurryActor != nullptr) {
+				flurryActor->next();
+				flurryActor = nullptr;
+			}
+			return;
+		}
+
+		// Java (:418-424).
+		ui::QuickSlotButton::target(enemy);
+		user->busy();
+		throwSound();
+
+		// Java's Callback handed to MissileSprite (:429-472).
+		class FlurryCallback : public com::watabou::utils::Callback {
+		public:
+			FlurryCallback(spd::Ref<SpiritArrow> arrow,
+			               spd::Ref<actors::hero::Hero> user,
+			               spd::Ref<actors::Char> enemy, int32_t cell)
+			    : arrow_(std::move(arrow)),
+			      user_(std::move(user)),
+			      enemy_(std::move(enemy)),
+			      cell_(cell) {}
+
+			void call() override {
+				if (enemy_->isAlive()) {
+					curUser = user_.get();
+					arrow_->onThrow(cell_);
+				}
+
+				arrow_->flurryCount--;
+				if (arrow_->flurryCount > 0) {
+					// Java's anonymous Actor (:439-454).
+					class FlurryActor : public actors::Actor {
+					public:
+						FlurryActor(spd::Ref<SpiritArrow> arrow,
+						            spd::Ref<actors::hero::Hero> user,
+						            spd::Ref<actors::Char> enemy,
+						            int32_t cell)
+						    : arrow_(std::move(arrow)),
+						      user_(std::move(user)),
+						      enemy_(std::move(enemy)),
+						      cell_(cell) {
+							actPriority_ = VFX_PRIO - 1;
+						}
+
+						const char* javaClassName() const override {
+							return kFlurryActorName;
+						}
+
+						spd::Ref<actors::Actor> self_;
+
+					protected:
+						bool act() override {
+							arrow_->flurryActor = self_;
+							int target = ui::QuickSlotButton::autoAim(
+								enemy_.get(), arrow_);
+							if (target == -1) target = cell_;
+							arrow_->cast(user_.get(), target);
+							actors::Actor::remove(self_);
+							return false;
+						}
+
+					private:
+						spd::Ref<SpiritArrow> arrow_;
+						spd::Ref<actors::hero::Hero> user_;
+						spd::Ref<actors::Char> enemy_;
+						int32_t cell_;
+					};
+
+					const spd::Ref<FlurryActor> actor =
+						spd::makeRef<FlurryActor>(arrow_, user_, enemy_, cell_);
+					actor->self_ = actor;
+					actors::Actor::add(actor);
+					// Java: curUser.next();
+					if (curUser == nullptr) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"SpiritBow$SpiritArrow flurry: curUser is null "
+							"(Java NPE'd at curUser.next, SpiritBow.java:455)");
+					}
+					curUser->next();
+				} else {
+					// Java (:456-465).
+					if (user_->buff(kLethalMomentumTrackerName) != nullptr) {
+						user_->buff(kLethalMomentumTrackerName)->detach();
+						user_->next();
+					} else {
+						user_->spendAndNext(
+							arrow_->castDelay(user_.get(), cell_));
+					}
+					arrow_->bow_->sniperSpecial = false;
+					arrow_->flurryCount = -1;
+				}
+
+				// Java (:467-470).
+				if (arrow_->flurryActor != nullptr) {
+					arrow_->flurryActor->next();
+					arrow_->flurryActor = nullptr;
+				}
+			}
+
+		private:
+			spd::Ref<SpiritArrow> arrow_;
+			spd::Ref<actors::hero::Hero> user_;
+			spd::Ref<actors::Char> enemy_;
+			int32_t cell_;
+		};
+
+		const spd::Ref<SpiritArrow> arrow =
+			std::static_pointer_cast<SpiritArrow>(selfRef());
+		const spd::Ref<actors::hero::Hero> userRef =
+			std::static_pointer_cast<actors::hero::Hero>(
+				user->shared_from_this());
+		const spd::Ref<actors::Char> enemyRef = enemy->shared_from_this();
+
+		// Java: user.sprite.zap(cell);
+		//         ((MissileSprite) user.sprite.parent.recycle(...)).reset(...)
+		if (user->sprite != nullptr) {
+			user->sprite->zap(cell);
+			if (user->sprite->parent != nullptr) {
+				actors::sprites::MissileSprite& missile =
+					actors::sprites::MissileSprite::obtain(
+						*user->sprite->parent);
+				missile.reset(
+					user->sprite, cell, this,
+					spd::makeRef<FlurryCallback>(arrow, userRef, enemyRef,
+					                             cell));
+			}
+		} else {
+			// Headless: the animation is instantaneous, so the callback body
+			// runs directly (the MasterThievesArmband convention).
+			FlurryCallback(arrow, userRef, enemyRef, cell).call();
+		}
 	} else {
 		if (user->hasTalent(actors::hero::Talent::SEER_SHOT) &&
 		    user->buff(kSeerShotCooldownName) == nullptr) {

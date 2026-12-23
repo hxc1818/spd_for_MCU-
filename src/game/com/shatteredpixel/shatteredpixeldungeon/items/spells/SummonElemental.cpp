@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -16,14 +17,23 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Elemental.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/RainbowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShaftParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -35,7 +45,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace spells {
 
-using items::unportedMethod;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -261,16 +270,24 @@ void SummonElemental::onCast(actors::hero::Hero& hero) {
 		scrolls::ScrollOfTeleportation::appear(
 			*elemental, *Random::element(spawnPoints));
 		actors::buffs::Invisibility::dispel(*curUser);
-		// curUser.sprite.operate(curUser.pos) -- sprite layer.
+		// Java: curUser.sprite.operate(curUser.pos);
 		if (curUser->sprite != nullptr) {
-			unportedMethod("SummonElemental::onCast(sprite.operate)",
-			               "HeroSprite");
+			curUser->sprite->operate(curUser->pos);
 		}
 		curUser->spendAndNext(actors::Actor::TICK);
 
-		// detach(Dungeon.hero.belongings.backpack) -- Item::detach ends in the
-		// loud detachAll() stub at quantity 1, so the spell is not consumed.
-		// Catalog.countUse(getClass()) -- Catalog is unported.
+		// Java: detach(Dungeon.hero.belongings.backpack);
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"SummonElemental::onCast: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.belongings, SummonElemental.java:123)");
+		}
+		detach(&Dungeon::hero->belongings.backpack);
+		// Java: Catalog.countUse(getClass());
+		if (const spd::Class* const cls = spd::findClass(kName)) {
+			journal::Catalog::countUse(cls);
+		}
 		if (Random::Float() < talentChance) {
 			const spd::Class* const cls = spd::findClass(kName);
 			if (cls != nullptr) {
@@ -357,41 +374,94 @@ void SummonElemental::onSelect(Item* item) {
 	if (item == nullptr) {
 		return;
 	}
-	// item.detach(Dungeon.hero.belongings.backpack) -- Item::detach ends in
-	// the loud detachAll() stub at quantity 1, so the item is not consumed.
+	// Java: item.detach(Dungeon.hero.belongings.backpack);
+	if (Dungeon::hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SummonElemental::onSelect: Dungeon.hero is null (Java NPE'd at "
+			"Dungeon.hero.belongings, SummonElemental.java:200)");
+	}
+	item->detach(&Dungeon::hero->belongings.backpack);
 
+	actors::hero::Hero* const user = curUser;
+	if (user == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"SummonElemental::onSelect: curUser is null (Java NPE'd at "
+			"curUser.sprite, SummonElemental.java:203)");
+	}
+
+	// The image assignment per family is an unported asset id; the emitter
+	// bursts are VFX and run when the hero has a sprite.
+	watabou::noosa::particles::Emitter::Factory* burst = nullptr;
+	int burstCount = 12;
 	if (item->isInstanceOf(kPotionOfLiquidFlame)) {
-		// Sample BURNING and the FlameParticle burst -- audio/VFX.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
+		burst = effects::particles::FlameParticle::FACTORY;
 		summonClass_ = kFireElemental;
 	} else if (item->isInstanceOf(kPotionOfFrost)) {
-		// Sample SHATTER and the magic-particle burst -- audio/VFX.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::SHATTER);
+		burst = effects::MagicMissile::MagicParticle::FACTORY;
 		summonClass_ = kFrostElemental;
 	} else if (item->isInstanceOf(kScrollOfRecharging)) {
-		// Sample ZAP and the shaft-particle burst -- audio/VFX.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
+		burst = effects::particles::ShaftParticle::FACTORY;
 		summonClass_ = kShockElemental;
 	} else if (item->isInstanceOf(kScrollOfTransmutation)) {
-		// Sample READ and the rainbow burst -- audio/VFX.
+		watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
+		burst = effects::particles::RainbowParticle::BURST;
 		summonClass_ = kChaosElemental;
 	}
-	// The image assignment per family is an unported asset id.
 
-	// curUser.sprite.operate(curUser.pos) -- sprite layer.
-	if (curUser != nullptr && curUser->sprite != nullptr) {
-		unportedMethod("SummonElemental::onSelect(sprite.operate)",
-		               "HeroSprite");
+	// Java: curUser.sprite.operate(curUser.pos);
+	if (user->sprite != nullptr) {
+		user->sprite->operate(user->pos);
+		if (burst != nullptr) {
+			watabou::noosa::particles::Emitter* const emitter =
+				user->sprite->emitter();
+			if (emitter != nullptr) {
+				emitter->burst(burst, burstCount);
+			}
+		}
 	}
 
-	updateQuickslot();
+	Item::updateQuickslot();
 }
 
-// Java: GameScene.selectItem(selector). The hook replaces the UI.
+// Java: GameScene.selectItem(selector). The hook replaces the UI; the real
+// WndBag adapter forwards to the plain selector methods.
 void SummonElemental::selectItem() {
 	if (selectItemHook != nullptr) {
 		selectItemHook(*this);
 		return;
 	}
-	unportedMethod("SummonElemental::selectItem",
-	               "GameScene::selectItem and WndBag::ItemSelector");
+
+	// Java's public WndBag.ItemSelector `selector` (:179-231).
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		explicit Selector(SummonElemental& spell) : spell_(spell) {}
+
+		std::string textPrompt() override { return spell_.textPrompt().str(); }
+
+		bool itemSelectable(spd::Ref<Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"SummonElemental::Selector::itemSelectable: item is null "
+					"(Java NPE'd in itemSelectable)");
+			}
+			return spell_.itemSelectable(*item);
+		}
+
+		void onSelect(spd::Ref<Item> item) override {
+			spell_.onSelect(item.get());
+		}
+
+	private:
+		SummonElemental& spell_;
+	};
+
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
 // ---------------------------------------------------------------------------

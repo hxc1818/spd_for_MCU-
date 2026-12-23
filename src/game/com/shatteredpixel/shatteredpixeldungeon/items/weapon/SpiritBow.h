@@ -40,9 +40,9 @@
 //     listener itself is ported in the .cpp.
 //   * targetingPos() (:204-207): the arrow's targetingPos is Item's
 //     Ballistica stub.
-//   * SpiritArrow::cast()'s flurry branch (:392-490): it needs the retargeting
-//     Actor, QuickSlotButton::autoAim and the missile-sprite callback. The
-//     seer-shot branch and the ordinary cast are real.
+//   * SpiritArrow::cast()'s flurry branch (:392-490): the retargeting Actor,
+//     QuickSlotButton::autoAim and the missile-sprite callback are real; the
+//     seer-shot branch and the ordinary cast too.
 //
 // CLOSED (Wave 74): proc()'s NaturesPower branch (:101-135) now schedules the
 // real VFX-priority Actor -- one Random.Int(12), then (inside) the harmful-plant
@@ -189,10 +189,10 @@ public:
 		// Java (:384-387).
 		void throwSound() override;
 
-		// Java (:392-490). LOUD STUB -- see the header note.
+		// Java (:392-490).
 		void cast(actors::hero::Hero* user, int32_t dst) override;
 
-		// Java (:389-390), used only by the unported flurry path.
+		// Java (:389-390), the flurry state.
 		int32_t flurryCount = -1;
 		spd::Ref<actors::Actor> flurryActor;
 

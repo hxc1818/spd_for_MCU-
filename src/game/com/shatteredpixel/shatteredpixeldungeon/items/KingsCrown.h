@@ -10,15 +10,14 @@
 //     unique. `image = ItemSpriteSheet.CROWN` is an unported asset id, so
 //     image_ keeps Item's default (the Dagger policy);
 //   * actions() (:56-61), adding AC_WEAR to Item's DROP/THROW;
-//   * execute(WEAR) (:63-78): curUser is set, a worn armor opens the ability
-//     window (unported UI, refuses), no armor only logs "naked" (skipped);
+//   * execute(WEAR) (:63-78): curUser is set, a worn armor opens the real
+//     WndChooseAbility window, no armor logs "naked";
 //   * isUpgradable()/isIdentified() (:80-88);
-//   * upgradeArmor() (:90-127) up to the first unported dependency: detach is
-//     a loud stub in Item, the Catalog hook is skipped (journal state),
-//     spend/busy are real, then ClassArmor (unported) refuses. The ability
-//     assignment and Talent.initArmorTalents are written faithfully after it;
-//     the armor swap needs ClassArmor, and the sprite/Sample tail is
-//     rendering and audio.
+//   * upgradeArmor() (:90-127): detach, the Catalog hook, spend/busy, the
+//     ClassArmor upgrade and the armor swap (the equipped slot is reassigned
+//     through Belongings::armor_ and HeroSprite::updateArmor), then the
+//     ability assignment and Talent.initArmorTalents. The sprite/Sample tail
+//     is guarded for a headless hero.
 //
 // -fno-rtti: the Messages chain is KingsCrown -> Item -> java.lang.Object and
 // javaClassName() is the JVM binary name.
@@ -63,7 +62,7 @@ public:
 	// Java (:56-61).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:63-78). PARTIAL: the ability window is unported UI.
+	// Java (:63-78).
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 	// C++ hides the base overload of the same name; Java keeps both.
 	using Item::execute;
@@ -72,9 +71,9 @@ public:
 	bool isUpgradable() override;
 	bool isIdentified() override;
 
-	// Java (:90-127). PARTIAL: see the header note. `armor` is a non-owning
-	// borrow of the hero's equipment (the BrokenSeal::affixToArmor rule);
-	// `ability` is Java's possibly-null ArmorAbility.
+	// Java (:90-127). `armor` is a non-owning borrow of the hero's equipment
+	// (the BrokenSeal::affixToArmor rule); `ability` is Java's possibly-null
+	// ArmorAbility.
 	void upgradeArmor(
 		actors::hero::Hero* hero, armor::Armor* armor,
 		const spd::Ref<actors::hero::abilities::ArmorAbility>& ability);

@@ -16,20 +16,17 @@
 //     field copy, including the seal/glyph and identify branches;
 //   * the save pair (:146-161) with Java's exact "armortier"/"charge" keys,
 //     actions() (:163-171), status() (:182-185), value() (:316-319);
-//   * Charger::attachTo (:323-333).
+//   * Charger::attachTo (:323-333) and Charger::act (:335-348) with the real
+//     RingOfEnergy::rechargeSpeedMultiplier, charge gain, quickslot and cap;
+//   * execute()'s ABILITY path (:187-205): the real WndChooseAbility window,
+//     the GLog gates and ArmorAbility::use, and its TRANSFER path
+//     (:207-292): the WndOptions + WndBag selector flow with the armor swap.
 //
 // LOUD STUBS (named, never silently dropped):
 //   * targetingPos() (:93-96) delegates to ArmorAbility::targetedPos, itself
 //     a loud stub (Ballistica).
-//   * Charger::act (:335-348) stops at RingOfEnergy.rechargeSpeedMultiplier:
-//     RingOfEnergy is only a generated stub without its static helpers.
 //   * actionName() (:173-180) is real except that no concrete ArmorAbility is
 //     ported, so hero.armorAbility is always empty in this build.
-//   * execute() (:187-293): the ABILITY gates are real; the WndChooseAbility
-//     window, the GLog lines and the whole TRANSFER window (WndBag selector,
-//     HeroSprite, Speck, Sample, Badges) are UI-only. With no GameScene the
-//     window branches do nothing, exactly like the AlchemistsToolkit policy;
-//     a real scene refuses loudly.
 //   * desc() (:295-314): the Dungeon.hero branch is ported up to the unported
 //     ArmorAbility content; `instanceof Trinity` has no RTTI seam on
 //     ArmorAbility, so it is the exact-name compare (Trinity has no
@@ -109,7 +106,7 @@ public:
 	// Java (:182-185).
 	spd::String status() override;
 
-	// Java (:187-293). PARTIAL, see the header note.
+	// Java (:187-293).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 

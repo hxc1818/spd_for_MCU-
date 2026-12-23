@@ -4,13 +4,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/spells/TargetedSpell.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -21,7 +26,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace spells {
 
-using items::unportedMethod;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -45,14 +49,30 @@ void TargetedSpell::onCast(actors::hero::Hero& hero) {
 	selectCell(hero);
 }
 
-// Java: GameScene.selectCell(targeter). The hook replaces the UI.
+// Java: GameScene.selectCell(targeter). The hook replaces the UI; otherwise
+// the real cell selector is installed with an adapter for Java's anonymous
+// CellSelector.Listener (:75-118).
 void TargetedSpell::selectCell(actors::hero::Hero& hero) {
 	if (selectCellHook != nullptr) {
 		selectCellHook(*this, hero);
 		return;
 	}
-	unportedMethod("TargetedSpell::selectCell",
-	               "GameScene::selectCell and CellSelector");
+
+	class Targeter : public scenes::CellSelector::Listener {
+	public:
+		explicit Targeter(TargetedSpell& spell) : spell_(spell) {}
+
+		void onSelect(std::optional<int32_t> cell) override {
+			spell_.onCellSelected(cell);
+		}
+
+		std::string prompt() override { return spell_.prompt().str(); }
+
+	private:
+		TargetedSpell& spell_;
+	};
+
+	scenes::GameScene::selectCell(spd::makeRef<Targeter>(*this));
 }
 
 // Java CellSelector.Listener.onSelect(Integer target) (:70-108).
@@ -78,13 +98,10 @@ void TargetedSpell::onCellSelected(std::optional<int32_t> target) {
 	                                 curSpell->collisionProperties);
 	const int32_t cell = shot.collisionPos.value_or(curUser->pos);
 
-	// curUser.sprite.zap(cell) -- the sprite layer. A headless hero has no
-	// sprite; a real one refuses loudly.
+	// Java: curUser.sprite.zap(cell);
 	if (curUser->sprite != nullptr) {
-		unportedMethod("TargetedSpell::onCellSelected(sprite.zap)",
-		               "HeroSprite");
+		curUser->sprite->zap(cell);
 	}
-	(void)cell;
 
 	// QuickSlotButton.target(Actor.findChar(...)) -- UI-only state, skipped.
 
@@ -115,15 +132,17 @@ void TargetedSpell::onSpellused() {
 			"TargetedSpell::onSpellused: curUser is null (Java NPE'd at "
 			"curUser.belongings, TargetedSpell.java:52)");
 	}
-	// detach(curUser.belongings.backpack) -- Item::detach ends in the loud
-	// detachAll() stub at quantity 1, so the spell is not consumed (the
-	// sibling scrolls document the same Bag limitation).
+	// Java: detach(curUser.belongings.backpack);
+	detach(&curUser->belongings.backpack);
 
 	actors::buffs::Invisibility::dispel();
 	updateQuickslot();
 	curUser->spendAndNext(timeToCast());
 
-	// Catalog.countUse(getClass()) -- Catalog is unported.
+	// Java: Catalog.countUse(getClass());
+	if (const spd::Class* const cls = spd::findClass(javaClassName())) {
+		journal::Catalog::countUse(cls);
+	}
 	if (Random::Float() < talentChance) {
 		const spd::Class* const cls = spd::findClass(javaClassName());
 		if (cls != nullptr) {
