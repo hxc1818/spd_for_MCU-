@@ -25,6 +25,11 @@
 //     hazard). LootIndicator is the first consumer.
 //   * hoverText(): Button declares the virtual hook, so ItemSlot overrides it
 //     with Java's body (the ported Tooltip reads it).
+//   * item.icon: Java assigns the small overlay icon id in each item class's
+//     instance initializer; those assignments are still documented as
+//     unported asset fields, so updateText() resolves the same id from the
+//     JVM class name (ItemSpriteSheet::Icons::iconFor). A real assignment
+//     always wins.
 #pragma once
 
 #include <cstdint>

@@ -3,6 +3,8 @@
 // See ItemSpriteSheet.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
+#include <cstring>
+
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Texture.h"
@@ -507,6 +509,94 @@ void ItemSpriteSheet::Icons::assignIconRect(int item, int width, int height) {
 	const int y = (item / WIDTH) * SIZE;
 	film->add(item, static_cast<float>(x), static_cast<float>(y),
 	          static_cast<float>(x + width), static_cast<float>(y + height));
+}
+
+// Java assigns an icon id in each item class's instance initializer
+// (`icon = ItemSpriteSheet.Icons.<NAME>;`). Those assignments are documented
+// as unported asset ids in the item headers, so the exact Java id is kept here
+// by JVM class name until the item classes carry their own field.
+int ItemSpriteSheet::Icons::iconFor(const char* javaClassName) {
+	if (javaClassName == nullptr) return -1;
+
+	struct Entry {
+		const char* className;
+		int icon;
+	};
+
+	// One row per Java assignment, grouped like the Icons block (rings,
+	// scrolls, exotic scrolls, potions, exotic potions).
+	static const Entry kEntries[] = {
+	    // Rings (Java RingOf*.java instance initializers).
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfAccuracy", RING_ACCURACY},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfArcana", RING_ARCANA},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfElements", RING_ELEMENTS},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEnergy", RING_ENERGY},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfEvasion", RING_EVASION},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce", RING_FORCE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfFuror", RING_FUROR},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfHaste", RING_HASTE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfMight", RING_MIGHT},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfSharpshooting", RING_SHARPSHOOT},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfTenacity", RING_TENACITY},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth", RING_WEALTH},
+	    // Scrolls.
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify", SCROLL_IDENTIFY},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfLullaby", SCROLL_LULLABY},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping", SCROLL_MAGICMAP},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMirrorImage", SCROLL_MIRRORIMG},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRage", SCROLL_RAGE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRecharging", SCROLL_RECHARGE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse", SCROLL_REMCURSE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRetribution", SCROLL_RETRIB},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTeleportation", SCROLL_TELEPORT},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTerror", SCROLL_TERROR},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation", SCROLL_TRANSMUTE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade", SCROLL_UPGRADE},
+	    // Exotic scrolls.
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfAntiMagic", SCROLL_ANTIMAGIC},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfChallenge", SCROLL_CHALLENGE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfDivination", SCROLL_DIVINATE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfDread", SCROLL_DREAD},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfEnchantment", SCROLL_ENCHANT},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfForesight", SCROLL_FORESIGHT},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMetamorphosis", SCROLL_METAMORPH},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfMysticalEnergy", SCROLL_MYSTENRG},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPassage", SCROLL_PASSAGE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPrismaticImage", SCROLL_PRISIMG},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfPsionicBlast", SCROLL_PSIBLAST},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic.ScrollOfSirensSong", SCROLL_SIREN},
+	    // Potions.
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience", POTION_EXP},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfFrost", POTION_FROST},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHaste", POTION_HASTE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing", POTION_HEALING},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfInvisibility", POTION_INVIS},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLevitation", POTION_LEVITATE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfLiquidFlame", POTION_LIQFLAME},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfMindVision", POTION_MINDVIS},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfParalyticGas", POTION_PARAGAS},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfPurity", POTION_PURITY},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength", POTION_STRENGTH},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfToxicGas", POTION_TOXICGAS},
+	    // Exotic potions.
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCleansing", POTION_CLEANSE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfCorrosiveGas", POTION_CORROGAS},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDivineInspiration", POTION_DIVINE},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfDragonsBreath", POTION_DRGBREATH},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfEarthenArmor", POTION_EARTHARMR},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfMagicalSight", POTION_MAGISIGHT},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfMastery", POTION_MASTERY},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShielding", POTION_SHIELDING},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfShroudingFog", POTION_SHROUDFOG},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfSnapFreeze", POTION_SNAPFREEZ},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStamina", POTION_STAMINA},
+	    {"com.shatteredpixel.shatteredpixeldungeon.items.potions.exotic.PotionOfStormClouds", POTION_STRMCLOUD},
+	};
+
+	for (const Entry& entry : kEntries) {
+		if (std::strcmp(entry.className, javaClassName) == 0) return entry.icon;
+	}
+	return -1;
 }
 
 }  // namespace sprites

@@ -63,6 +63,17 @@ void BuffIcon::refresh(actors::buffs::Buff& buff) {
 
 // Java: public void refresh( int icon )
 void BuffIcon::refresh(int icon) {
+	// A late asset install replaces the headless stand-in in the UiAtlas slot.
+	// Adopt the real atlas before framing (setTexture resets the frame); a
+	// fallback never replaces a real sheet, so this only upgrades.
+	const spd::Ref<Texture>& atlas =
+	    large_ ? largeAtlas() : smallAtlas();
+	const char* const assetName = large_ ? Assets::Interfaces::BUFFS_LARGE
+	                                     : Assets::Interfaces::BUFFS_SMALL;
+	if (texture != atlas && !uiAtlasIsFallback(assetName, atlas)) {
+		setTexture(atlas);
+	}
+
 	if (large_) {
 		const watabou::utils::RectF* frame = largeFilm().get(icon);
 		SPD_ASSERT(frame != nullptr, "BuffIcon::refresh: no frame for icon");
