@@ -15,21 +15,19 @@
 //     Java's Arrays.asList(Class[]).contains(getClass());
 //   * maxShield() (:95-98), actions() (:105-110), name()/info() (:185-198)
 //     and isUpgradable() (:200-204);
+//   * execute() (:112-123): the AFFIX selector is a real WndBag.ItemSelector
+//     (the armor filter, the backpack tab) and INFO opens WndUseItem;
+//   * affixToArmor() (:125-183): the armor checks and their GLog lines, the
+//     glyph-choice WndOptions (its callback transfers or drops the glyph and
+//     affixes the seal), the backpack detach and the sprite/sample tail;
 //   * the Bundlable pair (:232-244) with Java's exact "glyph" key;
 //   * WarriorShield, the nested shield buff (:246-406): the shield/cooldown
-//     bookkeeping, the icon math and the save format. Its act() refuses only
-//     when it actually needs an unported buff (see the class note).
-//
-// LOUD STUBS (they abort naming the missing classes, never a silent no-op):
-//   * execute(AFFIX / INFO_WINDOW) (:112-123) -- GameScene, WndBag and
-//     WndUseItem are UI;
-//   * affixToArmor()'s glyph-choice window (:134-167) and the Bag detach
-//     (:170-174) plus the sprite/sound tail. The seal attachment itself is
-//     real: it goes through Armor::affixSeal.
+//     bookkeeping, the icon math, act() over Combo/HoldFast and the save
+//     format.
 //
 // NOT PORTED: glowing() (:100-103) -- ItemSprite.Glowing belongs to the
-// sprite layer, which Item.h does not model at all; and the static
-// armorSelector (:206-230), a WndBag.ItemSelector that only the UI uses.
+// sprite layer, which Item.h does not model at all. The WndOptions icon
+// (ItemSprite of the seal) is a visual-only omission.
 #pragma once
 
 #include <cstdint>
@@ -78,14 +76,12 @@ public:
 	// Java (:105-110).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:112-123). LOUD STUB: the two UI branches.
+	// Java (:112-123).
 	void execute(actors::hero::Hero* hero, const spd::String& action) override;
 	// C++ hides the base overload of the same name; Java keeps both.
 	using Item::execute;
 
-	// Java (:125-183). PARTIAL: the armor checks and the final attach are
-	// real; the window, the Bag detach, GLog, the sprite and the sound are
-	// unported and refuse at their exact Java call sites.
+	// Java (:125-183).
 	void affixToArmor(armor::Armor* armor, Item* outgoing);
 
 	// Java (:185-198).
@@ -111,9 +107,9 @@ public:
 	//
 	// The shield pool, cooldown, icon math and save format are Java's.
 	// act() evaluates Regeneration.regenOn() from the one buff it reads
-	// (LockedFloor, ported) and refuses for Combo/HoldFast, which are not
-	// ported and are only consulted when attached. tintIcon() is real:
-	// noosa::Image's Visual base has resetColor/brightness/invert.
+	// (LockedFloor, ported) and uses the real Combo/HoldFast state.
+	// tintIcon() is real: noosa::Image's Visual base has
+	// resetColor/brightness/invert.
 	// -----------------------------------------------------------------
 	class WarriorShield : public actors::buffs::ShieldBuff {
 	public:

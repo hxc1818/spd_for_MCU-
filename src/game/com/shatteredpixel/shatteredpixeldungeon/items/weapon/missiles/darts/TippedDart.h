@@ -22,22 +22,15 @@
 //
 // WHAT IS A LOUD STUB (aborts naming the missing classes, never a silent
 // no-op):
-//   * execute()'s CLEAN branch (:76-123) -- GameScene.show/WndOptions,
-//     ItemSprite, Item.collect() and the hero sprite operate call; the
-//     Item::detachAll it also names is fully ported, but the branch still
-//     aborts.
-//   * rangedHit() (:127-147): MissileWeapon::rangedHit is a loud stub in this
-//     tree; the tail's Catalog.countUse has no port either (the PinCushion and
-//     Level::drop parts after it are named in the header of the .cpp).
-//   * durabilityPerUse()'s hero branch (:175-201): the Durable Tips factor is
-//     real, but the Lotus scan needs `ch instanceof WandOfRegrowth.Lotus`,
-//     and Char has no -fno-rtti instanceof seam. (MissileWeapon's own base
-//     already refuses a non-null hero through RingOfSharpshooting, so this
-//     branch is unreachable in this build.) The ChargedShot bonus (:206-208)
-//     is guarded by the null bow.
 //   * the types table can only be exercised end-to-end for Sungrass: every
 //     other seed class is still a registry stub, so constructing one aborts
 //     with its own Java name before getTipped() is reached.
+//
+// CLOSED (Wave 74): execute()'s CLEAN branch (:76-123, the WndOptions
+// callback over detachAll/collect), rangedHit() (:127-147, Catalog use count,
+// the PinCushion stick and the heap drop) and durabilityPerUse()'s hero
+// branch (:175-201, the Lotus scan by exact class name and the ChargedShot
+// bonus).
 //
 // ASSETS: every concrete subclass's `image = ItemSpriteSheet.*` is an unported
 // asset id and keeps Item's default (documented per class).
@@ -76,7 +69,7 @@ public:
 	// Java (:68-74).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:76-123). The CLEAN branch is a loud stub.
+	// Java (:76-123).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 

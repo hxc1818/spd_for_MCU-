@@ -5,6 +5,9 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WellFed.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -33,10 +36,16 @@ MeatPie::MeatPie() {
 void MeatPie::satisfy(actors::hero::Hero* hero) {
 	Food::satisfy(hero);
 	// Java (:43): Buff.affect(hero, WellFed.class).reset();
-	// WellFed is ported, but Buff::affect takes a Ref<Char> and this method
-	// only has the raw Hero borrow; there is no safe Ref to build here.
-	unportedMethod("MeatPie::satisfy",
-	               "WellFed application (Buff::affect needs a Ref<Char>)");
+	if (hero->weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"MeatPie::satisfy: %s has no shared owner, so Buff::affect "
+			"cannot take a Ref<Char>", hero->javaClassName());
+	}
+	actors::buffs::Buff::affect<actors::buffs::WellFed>(
+		hero->shared_from_this(),
+		"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.WellFed")
+		->reset();
 }
 
 // Java (:46-49).

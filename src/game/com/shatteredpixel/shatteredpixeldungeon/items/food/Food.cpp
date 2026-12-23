@@ -4,10 +4,17 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Berry.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Blandfruit.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/ChargrilledMeat.h"
@@ -19,6 +26,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/SmallRation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/StewedMeat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/SupplyRation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -34,6 +46,11 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.food.Food";
+const char* const kHungerName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger";
+const char* const kHornRechargeName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"HornOfPlenty$hornRecharge";
 
 // Linker anchors for the concrete food classes. spd_core is a STATIC library:
 // a translation unit holding only static registration objects is dropped
@@ -104,7 +121,7 @@ spd::ArrayList<spd::String> Food::actions(actors::hero::Hero* hero) {
 	return actions;
 }
 
-// Java (:69-95). LOUD STUB -- see Food.h.
+// Java (:69-95).
 void Food::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 
@@ -115,15 +132,37 @@ void Food::execute(actors::hero::Hero* hero, const spd::String& action) {
 				"Food::execute(EAT): hero is null (Java NPE'd at "
 				"hero.belongings, Food.java:76)");
 		}
-		unportedMethod("Food::execute(EAT)",
-		               "Bag (belongings.backpack detach), Catalog, GLog, "
-		               "HeroSprite, SpellSprite, Sample, Statistics and Badges");
+		// Java: detach( hero.belongings.backpack );
+		detach(&hero->belongings.backpack);
+		// Java: Catalog.countUse(getClass());
+		const spd::Class* const cls = spd::findClass(javaClassName());
+		if (cls != nullptr) {
+			journal::Catalog::countUse(cls);
+		}
+
+		satisfy(hero);
+		utils::GLog::i(messages::Messages::get(messageClass(), "eat_msg"));
+
+		// Java: hero.sprite.operate( hero.pos ); -- headless keeps no sprite.
+		if (hero->sprite != nullptr) {
+			hero->sprite->operate(hero->pos);
+		}
+		hero->busy();
+		effects::SpellSprite::show(*hero, effects::SpellSprite::FOOD);
+		eatSFX();
+
+		hero->spend(eatingTime());
+
+		actors::hero::talent::onFoodEaten(*hero, energy, *this);
+
+		Statistics::foodEaten++;
+		Badges::validateFoodEaten();
 	}
 }
 
 // Java (:97-99).
 void Food::eatSFX() {
-	unportedMethod("Food::eatSFX", "Sample and Assets.Sounds.EAT");
+	watabou::noosa::Sample::instance().play(Assets::Sounds::EAT);
 }
 
 // Java (:101-112).
@@ -152,11 +191,32 @@ void Food::satisfy(actors::hero::Hero* hero) {
 	if (Dungeon::isChallenged(Challenges::NO_FOOD)) {
 		foodVal /= 3.0f;
 	}
-	// Java then reads HornOfPlenty's recharge buff and applies
-	// Buff.affect(hero, Hunger.class).satisfy(foodVal); both classes are
-	// unported. The computed value is the part that could be checked.
-	(void)foodVal;
-	unportedMethod("Food::satisfy", "HornOfPlenty and the Hunger buff");
+
+	// Artifact.ArtifactBuff buff = hero.buff( HornOfPlenty.hornRecharge.class );
+	// if (buff != null && buff.isCursed()) { foodVal *= 0.67f; GLog.n(...); }
+	const spd::Ref<actors::buffs::Buff> hornBuff =
+		hero->buff(kHornRechargeName);
+	if (hornBuff != nullptr) {
+		const spd::Ref<artifacts::Artifact::ArtifactBuff> horn =
+			std::static_pointer_cast<artifacts::Artifact::ArtifactBuff>(
+				hornBuff);
+		if (horn->isCursed()) {
+			foodVal *= 0.67f;
+			utils::GLog::n(messages::Messages::get(
+				spd::String("actors.buffs.Hunger.cursedhorn")));
+		}
+	}
+
+	// Buff.affect(hero, Hunger.class).satisfy(foodVal);
+	if (hero->weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Food::satisfy: %s has no shared owner, so Buff::affect cannot "
+			"take a Ref<Char>", hero->javaClassName());
+	}
+	actors::buffs::Buff::affect<actors::buffs::Hunger>(
+		hero->shared_from_this(), kHungerName)
+		->satisfy(foodVal);
 }
 
 // Java (:129-132).

@@ -13,8 +13,8 @@
 //   * castDelay() (:57-60): zero delay while no ShurikenInstantTracker is on
 //     the user, MissileWeapon's delay otherwise -- fully real;
 //   * the nested ShurikenInstantTracker (:62-81): DURATION = 20, icon(),
-//     iconFadePercent() and its identity seams. tintIcon() is a LOUD STUB
-//     (com.watabou.noosa.Image is unported).
+//     iconFadePercent() and its identity seams. tintIcon() hardlights the
+//     icon (Image is ported).
 //
 // PARTIAL: onThrow() (:48-55) calls super.onThrow() first, and
 // MissileWeapon::onThrow is a loud stub in this build. The tracker tail is
@@ -67,7 +67,7 @@ public:
 		// Java (:66-69).
 		int32_t icon() override;
 
-		// Java (:71-74). LOUD STUB: com.watabou.noosa.Image is unported.
+		// Java (:71-74).
 		void tintIcon(watabou::noosa::Image& icon) override;
 
 		// Java (:76-79).

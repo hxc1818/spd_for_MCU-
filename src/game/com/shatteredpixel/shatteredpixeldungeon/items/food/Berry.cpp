@@ -6,9 +6,14 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 
 namespace spd {
 namespace game {
@@ -52,12 +57,33 @@ float Berry::eatingTime() {
 // Java (:56-64).
 void Berry::satisfy(actors::hero::Hero* hero) {
 	Food::satisfy(hero);
-	// Java (:59-63): SeedCounter counter = Buff.count(hero, ...);
-	// if (counter.count() >= 2) { Dungeon.level.drop(Generator..., ...);
-	// counter.detach(); }
-	unportedMethod("Berry::satisfy",
-	               "SeedCounter counting (Buff::count needs a Ref<Char>), "
-	               "Generator and Dungeon.level.drop");
+	// SeedCounter counter = Buff.count(hero, SeedCounter.class, 1);
+	if (hero->weak_from_this().expired()) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"Berry::satisfy: %s has no shared owner, so Buff::count cannot "
+			"take a Ref<Char>", hero->javaClassName());
+	}
+	const spd::Ref<Berry::SeedCounter> counter =
+		actors::buffs::Buff::count<Berry::SeedCounter>(
+			hero->shared_from_this(), kSeedCounterName, 1.0f);
+	if (counter->count() >= 2) {
+		// Java: Dungeon.level.drop( Generator.randomUsingDefaults(
+		//           Generator.Category.SEED ), hero.pos ).sprite.drop();
+		if (Dungeon::level == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Berry::satisfy: Dungeon.level is null");
+		}
+		const spd::Ref<items::Heap> heap = Dungeon::level->drop(
+			items::Generator::randomUsingDefaults(
+				items::Generator::Category::SEED),
+			hero->pos);
+		if (heap->sprite != nullptr) {
+			heap->sprite->drop();
+		}
+		counter->detach();
+	}
 }
 
 // Java (:66-69).
