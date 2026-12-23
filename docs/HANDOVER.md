@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`70f519d9` (2026-12-23), after Waves 5-75.
+`d55c47df` (2026-12-23), after Waves 5-76.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -145,9 +145,10 @@ this first when resuming work.
   Wave 45 RNG-order fixes (left-to-right evaluation of
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
-  once-seen transient flake (risk 6) stays unexplained. Waves 74 (443
-  tests) and 75 (445 tests) are pushed; their CI results are not recorded
-  yet.
+  once-seen transient flake (risk 6) stays unexplained. Waves 74-76 (443-449
+  tests) are pushed: the `2b1768ab` run found two incomplete-type errors in
+  `CrystalSpire.cpp`, fixed at `d55c47df`; the other results are not
+  recorded yet.
 - **Counts at `d2bc9a13`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
   the last production additions were Wave 60's `GooParticle.cpp` and
@@ -1651,6 +1652,47 @@ this first when resuming work.
     the necromancer, runestone, regrowth, remains-journal, stones and
     exotic-scroll suites updated - **445 tests registered**. CI: pushed,
     not recorded yet.
+- **Wave 76 - actor/hero refusals, item selectors, the GridTileMap port,
+  frontend seams** (`d55c47df`; lanes `feat/w76-actors`, `feat/w76-items`,
+  `feat/w76-world`, `feat/w76-ui`).
+  - Actors (lane A, 135 sites): `Statue`, `RotHeart`/`RotLasher`, `Thief`,
+    `CrystalMimic`/`GoldenMimic`, `Warlock`, `DM100`, the ShockElemental
+    melee arcs, `Spinner`, `CrystalWisp`, `Guard`, Ghoul's host accept,
+    `Brute`/`ArmoredBrute`, `FungalCore`/`FungalSentry`, `GnollExile`/
+    `HermitCrab`, `GnollGuard`, `DwarfKing`, `DemonSpawner`, `Swarm`,
+    `Wraith`, `Bat`, `Slime`, `TormentedSpirit`, `PrismaticImage`/
+    `PrismaticGuard`, `PowerOfMany`, `Feint`, `ShadowClone`, `Ratmogrify`,
+    the `Talent` hooks (UNENCUMBERED_SPIRIT, HEARTY_MEAL), `WaterOfHealth`,
+    `SacrificialFire`, and `Belongings::charge`/`randomUnequipped`.
+  - Items (lane B, 40 sites): the consumable and inventory selectors
+    (`ArcaneResin`, `LiquidMetal`, `Stylus`, `InventorySpell`,
+    `MagicalInfusion`, `SummonElemental`, `Alchemize`, `TargetedSpell`,
+    `BeaconOfReturning`), the glyph tails (`Potential`, `Entanglement`,
+    `Stone`, `Viscosity`), `Armor`/`ClassArmor`, `KindOfWeapon`'s champion
+    equip, `KingsCrown::upgradeArmor`, `Pickaxe`, `SpiritBow`'s flurry,
+    `WandOfLightning::onHit`, Pasty's winter branch, `BrokenStaff` and
+    `StoneOfShock`.
+  - World (lane C): `RegularLevel`'s lore pages and ebony mimic,
+    `VaultLevel`'s equipment/consumable batches and build preamble,
+    CavesBossLevel's PylonSprite seam documented as always-false in the
+    port, and dead refusal helpers removed. **`GridTileMap` is ported** -
+    the last unported tilemap class (rendering-only; the source list is
+    now 1324 files) with `tests/tiles/test_grid_tilemap.cpp`.
+  - Frontend (lane D, 11 sites): the reward slots of `WndSadGhost`,
+    `WndWandmaker` and `WndResurrect` are Java's `ItemButton`s,
+    `Game::currentSceneFactory` adds the no-RTTI scene-kind tag so
+    `ExitButton` routes exactly (quit on title, switch otherwise),
+    `TitleScene` gains the desktop exit and settings buttons, SurfaceScene/
+    AmuletScene/InterlevelScene/WelcomeScene resolve their real splash
+    textures, and BadgeBanner seeds from the named badge. No
+    `unportedMethod` body remains in the frontend trees.
+  - CI fix (`d55c47df`): the run at `2b1768ab` found 2 incomplete-type
+    errors in `CrystalSpire.cpp`; the fix includes `CharSprite.h` there and
+    in 12 more files that access `Char`'s sprite members.
+  - Tests: new `test_wave76_world`, `test_grid_tilemap`,
+    `test_wave76_item_closures`, `test_wave76_frontend`; the statue,
+    rot-plants, necromancer, ghoul, mimic-variant and abilities suites
+    updated - **449 tests registered**. CI: pushed, not recorded yet.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
