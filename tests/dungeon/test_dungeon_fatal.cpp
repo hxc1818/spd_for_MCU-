@@ -20,8 +20,10 @@
 //     fires is seed-dependent, so it is not pinned here.
 //   * Dungeon::init: the setup is wired, but it still aborts at Hero::live()
 //     (a loud stub in Hero.cpp).
-//   * Dungeon::saveGame/loadGame/deleteGame/preview/observe/switchLevel:
-//     loud stubs naming Hero, items, scenes and the save stack.
+//   * Dungeon::saveGame/loadGame/deleteGame/observe/switchLevel:
+//     loud stubs naming Hero, items, scenes and the save stack. (Dungeon::preview
+//     is ported now: the real preview(Info, Bundle) replaced the port-only
+//     no-argument stub this case used to pin.)
 //   * Level::activateTransition: a loud stub naming Trap; pressCell is a
 //     partial port that still refuses on unported terrain/traps/plants (the
 //     case steps on a trap). createMob is ported, so its case empties the
@@ -101,10 +103,6 @@ void caseDungeonLoadGame() {
 
 void caseDungeonDeleteGame() {
     game::Dungeon::deleteGame(1, true);
-}
-
-void caseDungeonPreview() {
-    game::Dungeon::preview();
 }
 
 void caseDungeonObserve() {
@@ -195,7 +193,6 @@ const Case kCases[] = {
     {"dungeon-savegame", caseDungeonSaveGame},
     {"dungeon-loadgame", caseDungeonLoadGame},
     {"dungeon-deletegame", caseDungeonDeleteGame},
-    {"dungeon-preview", caseDungeonPreview},
     {"dungeon-observe", caseDungeonObserve},
     {"dungeon-switchlevel", caseSwitchLevel},
     {"level-createmob", caseLevelCreateMob},

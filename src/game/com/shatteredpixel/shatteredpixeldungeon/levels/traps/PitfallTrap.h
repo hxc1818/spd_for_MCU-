@@ -16,8 +16,9 @@
 //     ignoreAllies, act()'s per-cell filters (insideMap, solid && !passable,
 //     flying, immovable neutral, allied+ignoreAllies), the hero-vs-mob split,
 //     the heap filter (not FOR_SALE/LOCKED_CHEST/CRYSTAL_CHEST), dropping
-//     every item via Dungeon::dropToChasm and removing the heap, the
-//     deferred Chasm::heroFall, detach() and `return !herofell`;
+//     every item via Dungeon::dropToChasm, the heap sprite kill/discard/drop
+//     (GameScene::discard is ported) and removing the heap, the deferred
+//     Chasm::heroFall, detach() and `return !herofell`;
 //   * setPositions(ArrayList<Integer>) and the save keys
 //     "positions"/"depth"/"branch"/"ignore_allies".
 //
@@ -25,11 +26,8 @@
 //   * GLog warnings in activate() (:54, :72, :74) are UI-only: documented
 //     no-ops.
 //   * CellEmitter/PitfallParticle bursts (:65, :103) are visual only:
-//     documented no-ops.
-//   * heap.sprite.kill()/drop() and GameScene.discard(heap) (:125-127):
-//     ItemSprite::kill/drop are ported, but GameScene has no discard()
-//     (DiscardedItemSprite recycling); the headless heap has a null sprite, so
-//     the sprite calls are no-ops and a non-null sprite refuses loudly.
+//     documented no-ops. The heap sprite calls (:125-127) are real when the
+//     heap has one; the headless heap has a null sprite.
 //
 // The class registers itself by hand in PitfallTrap.cpp, as does its nested
 // DelayedPit FlavourBuff, so the generated save registry drops their stubs.

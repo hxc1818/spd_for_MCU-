@@ -24,7 +24,8 @@
 //     when they join the scene, so the two stay in step if the world scale
 //     ever changes again. Java is always at 16.
 //   * The terrain group holds the real layers in Java's relative paint order
-//     (terrain, occlusion, features, raised terrain, walls, wall blocking).
+//     (terrain, visual grid, occlusion, features, raised terrain, walls, wall
+//     blocking).
 //     Java adds the raised/walls/wall-blocking layers directly to the scene
 //     above the mobs group; the port keeps them inside the terrain group so
 //     the top-level group indices pinned by tests/scenes/test_game_scene.cpp
@@ -135,6 +136,7 @@ class DungeonTerrainTilemap;
 class DungeonTilemap;
 class DungeonWallsTilemap;
 class FogOfWar;
+class GridTileMap;
 class RaisedTerrainTilemap;
 class TerrainFeaturesTilemap;
 class WallBlockingTilemap;
@@ -399,6 +401,9 @@ public:
 	// Java: public static void add( Heap heap ) (:1154-1160) -- mark it
 	// explored and add/recycle its ItemSprite in the heaps group.
 	static void add(const spd::Ref<items::Heap>& heap);
+	// Java: public static void discard( Heap heap ) (:1162-1166) -- hand a
+	// removed heap's sprite to the heaps group as a DiscardedItemSprite.
+	static void discard(const spd::Ref<items::Heap>& heap);
 	// Java: public static void add( Mob mob ) (:1168-1170) and
 	// add( Mob mob, float delay ) (:1176-1185) -- add to the level, sprite the
 	// mob and schedule it a whole turn out when the scene is live.
@@ -467,8 +472,9 @@ public:
 
 	// Port-only test accessors for the terrain stack (Java's private
 	// tiles/terrainFeatures/walls fields, :162-166, and the raised/occlusion/
-	// wallBlocking fields at :164-168).
+	// wallBlocking fields at :164-168, plus the visualGrid field at :163).
 	tiles::DungeonTerrainTilemap* terrainTilemap() const;
+	tiles::GridTileMap* visualGridTilemap() const;
 	tiles::DungeonWallsTilemap* wallsTilemap() const;
 	tiles::TerrainFeaturesTilemap* terrainFeaturesTilemap() const;
 	tiles::RaisedTerrainTilemap* raisedTerrainTilemap() const;
@@ -539,9 +545,11 @@ private:
 	// Java: private void showBanner( Banner banner ) (:1135-1143) -- centre it
 	// on the UI camera above the hero and put it in front.
 	void showBanner(const spd::Ref<ui::Banner>& banner);
-	// Java: private void addHeapSprite( Heap heap ) (:1057-1062) and
+	// Java: private void addHeapSprite( Heap heap ) (:1057-1062),
+	// private void addDiscardedSprite( Heap heap ) (:1064-1069) and
 	// private void addBlobSprite( Blob gas ) (:1071-1075).
 	void addHeapSprite(const spd::Ref<items::Heap>& heap);
+	void addDiscardedSprite(const spd::Ref<items::Heap>& heap);
 	void addBlobSprite(const spd::Ref<actors::blobs::Blob>& gas);
 
 	inline static watabou::noosa::Game::SceneFactory fallbackSceneFactory_ =
@@ -555,10 +563,12 @@ private:
 	// TerrainFeaturesTilemap terrainFeatures (:165); private
 	// DungeonWallsTilemap walls (:166); private WallOcclusionTilemap
 	// occlusion (:164); private RaisedTerrainTilemap raisedTerrain (:166);
-	// private WallBlockingTilemap wallBlocking (:168). The terrain layer's
-	// static instance backs DungeonTerrainTilemap::tile() (WndInfoCell).
-	// All six live in the port's terrain group (see the header note).
+	// private WallBlockingTilemap wallBlocking (:168); private GridTileMap
+	// visualGrid (:163). The terrain layer's static instance backs
+	// DungeonTerrainTilemap::tile() (WndInfoCell).
+	// All seven live in the port's terrain group (see the header note).
 	spd::Ref<tiles::DungeonTerrainTilemap> terrainTilemap_;
+	spd::Ref<tiles::GridTileMap> visualGrid_;
 	spd::Ref<tiles::WallOcclusionTilemap> occlusion_;
 	spd::Ref<tiles::TerrainFeaturesTilemap> terrainFeatures_;
 	spd::Ref<tiles::RaisedTerrainTilemap> raisedTerrain_;

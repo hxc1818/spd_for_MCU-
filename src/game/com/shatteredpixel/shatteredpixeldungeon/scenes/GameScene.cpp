@@ -47,6 +47,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DiscardedItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTerrainTilemap.h"
@@ -54,6 +55,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonWallsTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/GridTileMap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/RaisedTerrainTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/TerrainFeaturesTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/WallBlockingTilemap.h"
@@ -1449,6 +1451,13 @@ void GameScene::add(const spd::Ref<items::Heap>& heap) {
 	}
 }
 
+// Java: public static void discard( Heap heap ) (:1162-1166)
+void GameScene::discard(const spd::Ref<items::Heap>& heap) {
+	if (scene != nullptr) {
+		scene->addDiscardedSprite(heap);
+	}
+}
+
 // Java: public static void add( Mob mob ) (:1168-1170)
 void GameScene::add(const spd::Ref<actors::mobs::Mob>& mob) {
 	add(mob, 0.0f);
@@ -1583,6 +1592,10 @@ spd::Ref<tiles::FogOfWar> GameScene::fogLayer() const {
 
 tiles::DungeonTerrainTilemap* GameScene::terrainTilemap() const {
 	return terrainTilemap_.get();
+}
+
+tiles::GridTileMap* GameScene::visualGridTilemap() const {
+	return visualGrid_.get();
 }
 
 tiles::DungeonWallsTilemap* GameScene::wallsTilemap() const {
@@ -1729,6 +1742,21 @@ void GameScene::create() {
 	terrainTilemap_ = spd::makeRef<tiles::DungeonTerrainTilemap>(terrainTexture);
 	terrainTilemap_->scale.set(tileScale, tileScale);
 	terrain->add(terrainTilemap_);
+
+	// Java :270-271: visualGrid = new GridTileMap(); terrain.add( visualGrid ).
+	// GridTileMap reads Assets.Environment.VISUAL_GRID; the grid is a
+	// translucent overlay, so the opaque fallback sheet would paint over the
+	// terrain in headless renders and it gets the transparent fallback
+	// (the occlusion layer's policy -- visuals are pinned through the tilemap
+	// data, never through pixels).
+	spd::Ref<watabou::noosa::Texture> gridTexture =
+	    watabou::noosa::Texture::get(Assets::Environment::VISUAL_GRID);
+	if (gridTexture == nullptr) {
+		gridTexture = fallbackTransparentSheet();
+	}
+	visualGrid_ = spd::makeRef<tiles::GridTileMap>(gridTexture);
+	visualGrid_->scale.set(tileScale, tileScale);
+	terrain->add(visualGrid_);
 
 	// Java :273-274: occlusion = new WallOcclusionTilemap();
 	// terrain.add( occlusion ). The transparent fallback keeps the headless
@@ -2253,6 +2281,7 @@ void GameScene::destroy() {
 		tiles::DungeonTerrainTilemap::instance = nullptr;
 	}
 	terrainTilemap_ = nullptr;
+	visualGrid_ = nullptr;
 	occlusion_ = nullptr;
 	raisedTerrain_ = nullptr;
 	wallBlocking_ = nullptr;
@@ -2318,8 +2347,8 @@ void GameScene::remapTilemaps() {
 	                             Dungeon::level->map.end());
 	const int width = Dungeon::level->width();
 	const spd::Ref<tiles::DungeonTilemap> layers[] = {
-	    terrainTilemap_, occlusion_, terrainFeatures_, raisedTerrain_,
-	    wallsTilemap_};
+	    terrainTilemap_, visualGrid_, occlusion_, terrainFeatures_,
+	    raisedTerrain_, wallsTilemap_};
 	for (const spd::Ref<tiles::DungeonTilemap>& layer : layers) {
 		if (layer != nullptr) {
 			layer->map(cells, width);
@@ -2341,8 +2370,8 @@ void GameScene::remapTilemapCell(int cell) {
 		return;
 	}
 	const spd::Ref<tiles::DungeonTilemap> layers[] = {
-	    terrainTilemap_, occlusion_, terrainFeatures_, raisedTerrain_,
-	    wallsTilemap_};
+	    terrainTilemap_, visualGrid_, occlusion_, terrainFeatures_,
+	    raisedTerrain_, wallsTilemap_};
 	for (const spd::Ref<tiles::DungeonTilemap>& layer : layers) {
 		if (layer != nullptr) {
 			layer->syncMapFromLevel();
@@ -2395,6 +2424,25 @@ void GameScene::addHeapSprite(const spd::Ref<items::Heap>& heap) {
 	}
 	sprite->revive();
 	sprite->link(heap.get());
+	heap->sprite = sprite.get();
+}
+
+// Java: private void addDiscardedSprite( Heap heap ) (:1064-1069)
+void GameScene::addDiscardedSprite(const spd::Ref<items::Heap>& heap) {
+	if (heap == nullptr || heaps == nullptr) {
+		return;
+	}
+	// Java recycles a DiscardedItemSprite from the heaps group; the typed
+	// recycle only reuses members it created as that exact type (Group.h).
+	const spd::Ref<sprites::DiscardedItemSprite> sprite =
+		acquireTyped<sprites::DiscardedItemSprite>(heaps);
+	if (sprite == nullptr) {
+		return;
+	}
+	sprite->revive();
+	sprite->link(heap.get());
+	// Java: heaps.add( heap.sprite ) -- acquireTyped already added a fresh
+	// sprite and a recycled one is still a child of the group.
 	heap->sprite = sprite.get();
 }
 
