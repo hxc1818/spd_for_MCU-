@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "debug/Replay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
@@ -49,9 +50,28 @@ int GameMain::runHeadlessFrames(int maxFrames, int w, int h) {
 	watabou::noosa::Game game(&scenes::TitleScene::createScene, w, h);
 	game.create();
 
+	// A replay script owns the input timeline: it defines the run length. The
+	// loop runs to its last stamped frame plus a margin for the game to process
+	// it, an explicit --frames can ask for more, and a script that closes the
+	// game still ends early through the quit check below. The unbounded
+	// default (INT_MAX on a windowed backend) is clamped to the script end so
+	// an automated replay terminates on its own.
+	constexpr int kReplayMarginFrames = 5;
+	if (spd::debug::Replay::active()) {
+		const int replayEnd =
+		    spd::debug::Replay::lastFrame() + kReplayMarginFrames;
+		if (maxFrames == INT_MAX || maxFrames < replayEnd) {
+			maxFrames = replayEnd;
+		}
+	}
+
 	int rendered = 0;
 	while (rendered < maxFrames) {
+		// Inject this frame's scripted input before the game's update runs, and
+		// run end-of-frame captures after it was drawn (Replay.h).
+		spd::debug::Replay::onFrameStart(rendered);
 		game.render();
+		spd::debug::Replay::onFrameEnd(rendered);
 		++rendered;
 		if (game.quitRequested() || game.finished()) {
 			break;

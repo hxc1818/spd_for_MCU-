@@ -9,6 +9,7 @@
 // The real game loop lives in src/game/. Do not put game logic in this file.
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 // SDL2's headers rename main() to SDL_main() on Windows: SDL2main provides the
@@ -25,6 +26,15 @@
 #if __has_include("hal/hal.h")
 #include "hal/hal.h"
 #define SPD_HAVE_HAL_H 1
+#endif
+
+#include "debug/Replay.h"
+
+// PC-only capture hook for the replay driver (Wave 78 lane A owns it):
+// hal_pc_capture_argb() reads the SDL2 framebuffer back as ARGB pixels.
+#if __has_include("hal/pc_sdl2/hal_pc_internal.h")
+#include "hal/pc_sdl2/hal_pc_internal.h"
+#define SPD_HAVE_PC_HAL_INTERNAL 1
 #endif
 
 // The game layer publishes spd_game_main from src/game/. The reference is
@@ -85,6 +95,43 @@ int main(int argc, char** argv) {
     }
 
 #ifndef SPD_PC_NO_GAME_MAIN
+    // ---- replay driver flags (Wave 78 lane B) --------------------------
+    // The script timeline is advanced by GameMain::runHeadlessFrames; this
+    // platform shell only parses the flags, installs the SDL2 capture hook and
+    // loads the script. --frames (parsed by spd_game_main) still caps the run
+    // and --selftest above still wins over a replay.
+    const char* replayPath = nullptr;
+    const char* shotsDir = nullptr;
+    int shotEvery = 0;
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--replay") == 0 && i + 1 < argc) {
+            replayPath = argv[++i];
+        } else if (std::strcmp(argv[i], "--shots") == 0 && i + 1 < argc) {
+            shotsDir = argv[++i];
+        } else if (std::strcmp(argv[i], "--shot-every") == 0 && i + 1 < argc) {
+            shotEvery = std::atoi(argv[++i]);
+        }
+    }
+    if (replayPath != nullptr) {
+#ifdef SPD_HAVE_HAL_H
+        // Script and shot paths follow the HAL file namespace (a relative path
+        // lives under the writable root); resolve that root before reading.
+        // Pass an absolute path for a script anywhere else on disk.
+        (void)hal_files_init();
+#endif
+#ifdef SPD_HAVE_PC_HAL_INTERNAL
+        spd::debug::Replay::setCapture(&hal_pc_capture_argb);
+#endif
+        spd::debug::Replay::setShotEvery(shotEvery);
+        if (!spd::debug::Replay::load(replayPath,
+                                     shotsDir != nullptr ? shotsDir
+                                                         : "replay_shots")) {
+            std::fprintf(stderr, "[spd_pc] could not load replay: %s\n",
+                         replayPath);
+            return 2;
+        }
+    }
+
     // --frames N and the normal game loop are handled by spd_game_main itself;
     // hand it the untouched argv so both keep working.
     return spd_game_main(argc, argv);

@@ -28,7 +28,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'cmake' / 'spd_sources.cmake'
-SUBTREES = ('compat', 'noosa', 'game')
+SUBTREES = ('compat', 'noosa', 'game', 'debug')
 SUFFIXES = ('.cpp', '.c')
 
 HEADER = """\

@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`a81fc85a` (2026-12-23), after Waves 5-77.
+`701258cf` (2026-12-23), after Waves 5-78.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -145,9 +145,10 @@ this first when resuming work.
   Wave 45 RNG-order fixes (left-to-right evaluation of
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
-  once-seen transient flake (risk 6) stays unexplained. Waves 74-77 (443-455
+  once-seen transient flake (risk 6) stays unexplained. Waves 74-78 (443-457
   tests) are pushed: the `2b1768ab` run found two incomplete-type errors in
-  `CrystalSpire.cpp`, fixed at `d55c47df`; the other results are not
+  `CrystalSpire.cpp` (fixed at `d55c47df`) and `091e167c` found the
+  `BlobEmitter` one (fixed at `f1bcbba8`); the other results are not
   recorded yet.
 - **Counts at `d2bc9a13`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
@@ -1724,6 +1725,25 @@ this first when resuming work.
     `test_wave77_notes_text`, `test_wave77_hud_art`; the ghoul,
     necromancer, hero-fatal, bombs and dungeon-fatal suites updated -
     **455 tests registered**. CI: pushed, not recorded yet.
+- **Wave 78 - the replay harness: scriptable input, cheats and screenshots**
+  (`701258cf`; lanes `feat/w78-capture`, `feat/w78-replay`).
+  - Capture (lane A): `compat/png_write.{h,cpp}` is a deterministic 8-bit
+    RGBA PNG encoder (filter-0 rows, one IDAT from `mz_compress`,
+    `mz_crc32`, written through the HAL file API), and the PC HAL gained
+    `hal_pc_capture_argb` (`SDL_RenderReadPixels` at ARGB8888,
+    pitch-aware, `HAL_ERR_IO` when headless).
+    `tests/hal/test_wave78_png_write.cpp` round-trips a 4x3 image through
+    the existing decoder, plus determinism and bad-argument cases.
+  - Replay driver (lane B): `src/debug/Replay.{h,cpp}` - a frame-stamped
+    script (`click`, `key`, `shot`, `give`, `upgrade`, `heal`, `god`,
+    `reveal`, `teleport`, `dump`) that injects real PointerEvent/KeyEvent
+    input at frame start, runs the cheats against the live hero and
+    captures frames to PNG at frame end. `spd_pc` gains `--replay FILE`,
+    `--shots DIR` and `--shot-every N`, driven from `GameMain`'s frame
+    loop; `tests/scenes/test_wave78_replay_parse.cpp` pins the parser.
+  - This is the shell for an agent-driven playthrough: run a few frames,
+    read the PNG, decide the next clicks, repeat. The source list is now
+    1325 files.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated
