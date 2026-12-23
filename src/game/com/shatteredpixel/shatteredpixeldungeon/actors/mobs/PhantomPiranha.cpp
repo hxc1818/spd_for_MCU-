@@ -240,10 +240,12 @@ bool PhantomPiranha::teleportAway() {
 		// Java: if (Dungeon.level.heroFOV[pos])
 		//           GLog.i(Messages.get(this, "teleport_away")); (:118)
 		// Text-only UI; GLog is unported, skipped not faked.
-		appear(*this, *Random::element(outFOVCandidates));
+		items::scrolls::ScrollOfTeleportation::appear(
+			*this, *Random::element(outFOVCandidates));
 		return true;
 	} else if (!inFOVCandidates.empty()) {
-		appear(*this, *Random::element(inFOVCandidates));
+		items::scrolls::ScrollOfTeleportation::appear(
+			*this, *Random::element(inFOVCandidates));
 		return true;
 	}
 
