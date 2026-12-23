@@ -199,17 +199,16 @@ public:
 		int pos, bool useDecks,
 		std::initializer_list<spd::Ref<items::Item>> items);
 
-protected:
-	// Java: protected void generatePrize(boolean useDecks) (:332-359).
-	// Virtual: GoldenMimic and CrystalMimic override it.
-	virtual void generatePrize(bool useDecks);
-
-private:
 	// Java: public static Mimic spawnAt(int pos, Class mimicType,
 	//         boolean useDecks, Item... items) (:306-330)
 	static spd::Ref<Mimic> spawnAt(
 		int pos, const char* mimicType, bool useDecks,
 		std::initializer_list<spd::Ref<items::Item>> items);
+
+protected:
+	// Java: protected void generatePrize(boolean useDecks) (:332-359).
+	// Virtual: GoldenMimic and CrystalMimic override it.
+	virtual void generatePrize(bool useDecks);
 };
 
 }  // namespace mobs
