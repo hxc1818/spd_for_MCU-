@@ -9,6 +9,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
+
+// The root journal package (this file lives in items::journal, whose own
+// `journal` name would shadow it).
+namespace rootJournal =
+    spd::game::com::shatteredpixel::shatteredpixeldungeon::journal;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
@@ -64,13 +69,13 @@ bool Guidebook::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	}
 
 	// Java (:47-53): mark seven guide pages found.
-	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_INTRO);
-	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_EXAMINING);
-	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_SURPRISE_ATKS);
-	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_IDING);
-	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_FOOD);
-	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_ALCHEMY);
-	Document::findPage(Document::ADVENTURERS_GUIDE, Document::GUIDE_DIEING);
+	rootJournal::Document::findPage(rootJournal::Document::ADVENTURERS_GUIDE, rootJournal::Document::GUIDE_INTRO);
+	rootJournal::Document::findPage(rootJournal::Document::ADVENTURERS_GUIDE, rootJournal::Document::GUIDE_EXAMINING);
+	rootJournal::Document::findPage(rootJournal::Document::ADVENTURERS_GUIDE, rootJournal::Document::GUIDE_SURPRISE_ATKS);
+	rootJournal::Document::findPage(rootJournal::Document::ADVENTURERS_GUIDE, rootJournal::Document::GUIDE_IDING);
+	rootJournal::Document::findPage(rootJournal::Document::ADVENTURERS_GUIDE, rootJournal::Document::GUIDE_FOOD);
+	rootJournal::Document::findPage(rootJournal::Document::ADVENTURERS_GUIDE, rootJournal::Document::GUIDE_ALCHEMY);
+	rootJournal::Document::findPage(rootJournal::Document::ADVENTURERS_GUIDE, rootJournal::Document::GUIDE_DIEING);
 
 	// Java: GameScene.pickUpJournal(this, pos);
 	scenes::GameScene::pickUpJournal(selfRef(), pos);
@@ -95,8 +100,8 @@ bool Guidebook::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 
 	// Java: GameScene.flashForDocument(Document.ADVENTURERS_GUIDE,
 	//                                 Document.GUIDE_INTRO);
-	scenes::GameScene::flashForDocument(Document::ADVENTURERS_GUIDE,
-	                                   Document::GUIDE_INTRO);
+	scenes::GameScene::flashForDocument(rootJournal::Document::ADVENTURERS_GUIDE,
+	                                   rootJournal::Document::GUIDE_INTRO);
 
 	// Java: Sample.INSTANCE.play( Assets.Sounds.ITEM );
 	watabou::noosa::Sample::instance().play(Assets::Sounds::ITEM);
