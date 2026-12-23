@@ -74,13 +74,6 @@ int32_t javaMul(int32_t a, int32_t b) {
 	                            static_cast<uint32_t>(b));
 }
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern): the
 // rooms retired from generated_standard_rooms.generated.cpp live in their own
 // TUs whose only global effect is their SPD_REGISTER_CLASS initializer. A

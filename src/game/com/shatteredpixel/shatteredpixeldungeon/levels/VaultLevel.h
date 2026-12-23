@@ -29,7 +29,17 @@
 //     the base then unlocks every VaultFinalRoom;
 //   * createMobs() = empty -- mob creation is left to the rooms (:575-578);
 //   * rollForChampion() = no-op (:565-568);
-//   * addRespawner() = null (:602-604).
+//   * addRespawner() = null (:602-604);
+//   * build() (:130-146): the loot preamble (4x createEquipment(0), Dart,
+//     5x createConsumabe(0), 3x Generator food) in Java's draw order;
+//   * createItems() (:606-647): itemsToSpawn placement, the darkness torches
+//     and the entrance-adjacent healing potion;
+//   * the loot API: setupEquipment() (:220-234), setupEquipmentAtTier()
+//     (:241-379), createEquipment() (:381-426), setupConsumables() (:431-483)
+//     and createConsumabe() (:485-491);
+//   * occupyCell() (:580-600): super, the Imp quest transition (beforeTransition,
+//     InterlevelScene curTransition/mode, the scene switch) and the
+//     VaultFinalRoom.processHeroStep() branch.
 //
 // OVERRIDE STATUS: seal()/unseal() (Level virtual since Wave 68) and
 // occupyCell()/addRespawner() (virtual since Wave 69) are real overrides, so a
@@ -39,24 +49,18 @@
 // hiding StandardRoom's).
 //
 // GUARDED (unported dependency, no silent skip)
-//   * build() (:130-146): the loot preamble (createEquipment/createConsumabe,
-//     Dart, Generator food) is skipped with a diagnostic; super.build() runs.
-//     itemsToSpawn is cleared exactly as Java does.
-//   * createItems() (:606-647): needs Heap/Item placement (Level::drop is a
-//     loud stub) and Challenges/Torch; skipped with a diagnostic.
-//   * occupyCell() (:580-600): super.occupyCell() runs; the Imp quest
-//     transition and VaultFinalRoom.processHeroStep() branch need Imp.Quest,
-//     InterlevelScene and the hero, so it is documented as unported.
-//   * createMob() (:547-563) is ported: the T1/T2/T3 rotation, the extra
-//     Random.oneOf picks, the Collections.shuffle and the VaultElemental
-//     random() branch all run in Java's draw order. The loot API
-//     (createEquipment :381-426, createConsumabe :485-491, findT2/T3SolveItem
-//     :493-526) still needs Generator categories, item mutations and
-//     instanceof chains that the port does not have; it aborts loudly.
-//   * unseal()'s music fade (:666-676) IS wired inline (there is no render
-//     thread in the port); see the .cpp.
+//   * none left in this class. createMob() (:547-563) runs the T1/T2/T3
+//     rotation in Java's draw order; unseal()'s music fade (:666-676) is wired
+//     inline (there is no render thread in the port).
+//
+// RNG NOTE: Java's Collections.shuffle(List) uses an unseeded java.util.Random
+// (not the game's generator, so Java itself is not reproducible there). The
+// port pins the game's seeded Random instead, the Mob.cpp policy.
 #pragma once
 
+#include <array>
+#include <set>
+#include <string>
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.h"
@@ -121,11 +125,13 @@ public:
 	void rollForChampion(spd::Ref<actors::mobs::Mob> m);
 
 	// --- loot API, declared for the treasure rooms ---------------------------
-	// Java: public Item createEquipment(int lootTier) (:381-426). GUARDED:
-	// setupEquipmentAtTier() is not ported.
+	// Java: public void setupEquipment() (:220-234)
+	void setupEquipment();
+	// Java: public void setupEquipmentAtTier(int lootTier) (:241-379)
+	void setupEquipmentAtTier(int lootTier);
+	// Java: public Item createEquipment(int lootTier) (:381-426)
 	spd::Ref<items::Item> createEquipment(int lootTier);
-	// Java: public Item createConsumabe(int tier) (:485-491). GUARDED:
-	// setupConsumables() is not ported.
+	// Java: public Item createConsumabe(int tier) (:485-491)
 	spd::Ref<items::Item> createConsumabe(int tier);
 	// Java: public Item findT2SolveItem() (:515-526)
 	spd::Ref<items::Item> findT2SolveItem();
@@ -162,6 +168,23 @@ private:
 	// The port keeps the dotted class names; VaultElemental is abstract and is
 	// resolved through VaultElemental::random() at creation time, as in Java.
 	std::vector<const char*> mobsToSpawn;
+
+	// --- loot state (Java :211-218, :239, :429; levelgen-only, not bundled) --
+	// Java: Item[][] equipmentLoot = new Item[4][];
+	std::array<std::vector<spd::Ref<items::Item>>, 4> equipmentLoot;
+	// Java: int higherTierIdx = 0; int lowerTierIdx = 0;
+	int higherTierIdx = 0;
+	int lowerTierIdx = 0;
+	// Java: private HashSet<Class<? extends Item>> generatedClasses.
+	// The port keeps each class's dotted Java name (no RTTI).
+	std::set<std::string> generatedClasses;
+	// Java: ArrayList<ArrayList<Item>> consumableLoot = new ArrayList<>();
+	// Java's outer list starts empty and setupConsumables() fills four inner
+	// lists; the fixed array is the same after that first call.
+	std::array<std::vector<spd::Ref<items::Item>>, 4> consumableLoot;
+
+	// Java: private void setupConsumables() (:431-483)
+	void setupConsumables();
 
 protected:
 	// Java: @Override protected ArrayList<Room> initRooms() (:148-171)

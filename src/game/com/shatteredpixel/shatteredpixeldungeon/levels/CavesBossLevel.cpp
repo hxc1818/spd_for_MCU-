@@ -114,15 +114,6 @@ const bool kRegisteredEnergy = SPD_REGISTER_CLASS(
 	"PylonEnergy",
 	CavesBossLevel::PylonEnergy);
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for the direct dereferences Java does (it NPEs on null; the
 // port refuses loudly instead of touching a null Ref).
 levels::Level& levelOrThrow(const char* method) {
@@ -1431,14 +1422,15 @@ void CavesBossLevel::PylonEnergy::evolve() {
 						// Java: if (energySourceSprite != null &&
 						//   energySourceSprite instanceof PylonSprite)
 						//   Statistics.qualifiedForBossChallengeBadge = false;
-						// PylonSprite is ported, but CharSprite carries no
-						// class-name seam, so instanceof cannot be tested.
-						if (energySourceSprite != nullptr) {
-							unportedMethod(
-								"PylonEnergy::evolve()",
-								"instanceof PylonSprite (no CharSprite "
-								"class-name seam; CavesBossLevel.java:918-921)");
-						}
+						// -fno-rtti: CharSprite carries no class-name seam, and
+						// the only Java code that can put a PylonSprite in
+						// energySourceSprite is DIRECTED_SPARKS.emit() (in
+						// use(), unported). The field is also a non-owning raw
+						// pointer, so dereferencing it to test the linked char
+						// could touch a dangling sprite. The instanceof is
+						// therefore always false in the port: the only value
+						// reachable here is DM300's sprite, for which Java's
+						// check is false too. The badge flag is not cleared.
 						if (Statistics::bossScores.size() < 3) {
 							spd::throwJavaException(
 								"ArrayIndexOutOfBoundsException",

@@ -3,22 +3,87 @@
 // See VaultLevel.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
 
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultElemental.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Torch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/LeatherArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MailArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/PlateArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLevitation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfMindVision.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfLullaby.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMirrorImage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRetribution.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAggression.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAugmentation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlast.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlink.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfClairvoyance.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfDeepSleep.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfEnchantment.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFear.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfShock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfCorruption.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfTransfusion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/Dart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/builders/GridBuilder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Blindweed.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Firebloom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Icecap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Mageroyal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sorrowmoss.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Starflower.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Stormvine.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sungrass.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultEntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultFinalRoom.h"
@@ -27,6 +92,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultTokensRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultTreasureRoom.h"
 #include "game/com/watabou/utils/Random.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 
 namespace spd {
@@ -37,6 +103,7 @@ namespace shatteredpixeldungeon {
 namespace levels {
 
 using spd::game::com::watabou::noosa::Music;
+using spd::game::com::watabou::utils::Random;
 using rooms::Room;
 using rooms::quest::vault::VaultEntranceRoom;
 using rooms::quest::vault::VaultFinalRoom;
@@ -71,6 +138,32 @@ const bool kRegisteredFlameTrap = SPD_REGISTER_CLASS(
 	"VaultFlameTrap",
 	VaultLevel::VaultFlameTrap);
 
+// Java: Reflection.newInstance(Random.oneOf(Class...)): one Int(n) draw, then
+// the chosen no-arg constructor (which draws nothing itself).
+template <typename... Ts>
+spd::Ref<items::Item> newOneOf() {
+	const int32_t pick = Random::Int(static_cast<int32_t>(sizeof...(Ts)));
+	const std::array<spd::Ref<items::Item> (*)(), sizeof...(Ts)> makers{
+		[]() -> spd::Ref<items::Item> { return spd::makeRef<Ts>(); }...};
+	return makers[static_cast<size_t>(pick)]();
+}
+
+// `instanceof` targets for the loot tables (-fno-rtti: dotted names).
+const char* const kRingName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
+const char* const kWandOfRegrowthName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth";
+const char* const kWandOfTransfusionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfTransfusion";
+const char* const kWandOfCorruptionName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfCorruption";
+const char* const kRingOfWealthName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfWealth";
+const char* const kRingOfMightName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfMight";
+const char* const kRingOfForceName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.rings.RingOfForce";
+
 }  // namespace
 
 const char* VaultLevel::javaClassName() const { return JAVA_CLASS_NAME; }
@@ -84,16 +177,17 @@ void VaultLevel::playLevelMusic() {
 bool VaultLevel::build() {
 	itemsToSpawn.clear();
 
-	// UNPORTED preamble (:134-143):
-	//   4x addItemToSpawn(createEquipment(0));
-	//   addItemToSpawn(new Dart());
-	//   5x addItemToSpawn(createConsumabe(0));
-	//   3x addItemToSpawn(Generator.randomUsingDefaults(Category.FOOD));
-	// createEquipment/createConsumabe are guarded below; the preamble's RNG
-	// draws are skipped with it.
-	spd::javaLog(
-		"VaultLevel::build(): UNPORTED loot preamble "
-		"(createEquipment/createConsumabe/Dart/Generator food)");
+	// Java (:134-143): the loot preamble, in Java's exact draw order.
+	for (int i = 0; i < 4; i++) {
+		addItemToSpawn(createEquipment(0));
+	}
+	addItemToSpawn(spd::makeRef<items::weapon::missiles::darts::Dart>());
+	for (int i = 0; i < 5; i++) {
+		addItemToSpawn(createConsumabe(0));
+	}
+	addItemToSpawn(Generator::randomUsingDefaults(Generator::Category::FOOD));
+	addItemToSpawn(Generator::randomUsingDefaults(Generator::Category::FOOD));
+	addItemToSpawn(Generator::randomUsingDefaults(Generator::Category::FOOD));
 
 	return RegularLevel::build();
 }
@@ -137,12 +231,61 @@ bool VaultLevel::activateTransition(
 // individual rooms.
 void VaultLevel::createMobs() {}
 
-// Java: @Override protected void createItems() (:606-647). GUARDED.
+// Java: @Override protected void createItems() (:606-647)
 void VaultLevel::createItems() {
-	spd::javaLog(
-		"VaultLevel::createItems(): UNPORTED "
-		"(Level::drop/Heap, Challenges.DARKNESS, Torch, PotionOfHealing, "
-		"randomDropCell adjacency loop)");
+	// Java: for (Item item : itemsToSpawn) { drop(item, randomDropCell()) ... }
+	// (:609-616)
+	for (const spd::Ref<items::Item>& item : itemsToSpawn.vec()) {
+		const int cell = randomDropCell();
+		drop(item, cell)->type = items::Heap::Type::HEAP;
+		if (map[static_cast<size_t>(cell)] == Terrain::HIGH_GRASS ||
+		    map[static_cast<size_t>(cell)] == Terrain::FURROWED_GRASS) {
+			map[static_cast<size_t>(cell)] = Terrain::GRASS;
+			losBlocking[static_cast<size_t>(cell)] = 0;
+		}
+	}
+
+	// Java: also generate 2 torches if into darkness is enabled, on a
+	// separate seed to avoid affecting other parts of levelgen (:618-630).
+	if (Dungeon::isChallenged(Challenges::DARKNESS)) {
+		Random::pushGenerator(Random::Long());
+		for (int i = 0; i < 2; i++) {
+			const int cell = randomDropCell();
+			drop(spd::makeRef<items::Torch>(), cell)->type =
+				items::Heap::Type::HEAP;
+			if (map[static_cast<size_t>(cell)] == Terrain::HIGH_GRASS ||
+			    map[static_cast<size_t>(cell)] == Terrain::FURROWED_GRASS) {
+				map[static_cast<size_t>(cell)] = Terrain::GRASS;
+				losBlocking[static_cast<size_t>(cell)] = 0;
+			}
+		}
+		Random::popGenerator();
+	}
+
+	// Java: generate one extra healing potion that is (almost) guaranteed to
+	// be in a room adjacent to the entrance (:632-645).
+	int tries = 1000;
+	int cell;
+	spd::Ref<rooms::Room> r;
+	do {
+		cell = randomDropCell();
+		r = room(cell);
+		if (r == nullptr) {
+			// Java NPEs at r.connected.
+			spd::throwJavaException(
+				"NullPointerException",
+				"VaultLevel::createItems: room(cell) is null (Java NPEs at "
+				"VaultLevel.java:640)");
+		}
+		tries--;
+	} while (!r->connected.containsKey(roomEntrance.get()) && tries > 0);
+	drop(spd::makeRef<items::potions::PotionOfHealing>(), cell)->type =
+		items::Heap::Type::HEAP;
+	if (map[static_cast<size_t>(cell)] == Terrain::HIGH_GRASS ||
+	    map[static_cast<size_t>(cell)] == Terrain::FURROWED_GRASS) {
+		map[static_cast<size_t>(cell)] = Terrain::GRASS;
+		losBlocking[static_cast<size_t>(cell)] = 0;
+	}
 }
 
 // Java: @Override public void seal() (:649-656).
@@ -172,12 +315,30 @@ void VaultLevel::unseal() {
 // Java: @Override public void occupyCell(Char ch) (:580-600).
 void VaultLevel::occupyCell(actors::Char& ch) {
 	Level::occupyCell(ch);
-	// UNPORTED: the Imp quest branch (:584-593) and the VaultFinalRoom
-	// processHeroStep branch (:594-599) -- Imp.Quest, InterlevelScene and the
-	// concrete hero are not available here.
-	spd::javaLog(
-		"VaultLevel::occupyCell(): UNPORTED Imp quest transition and "
-		"VaultFinalRoom step handling");
+	// extra check to ensure vault is left if quest is completed
+	if (&ch == Dungeon::hero.get() &&
+	    (actors::mobs::npcs::Imp::Quest::isCompleted() &&
+	     !actors::mobs::npcs::Imp::Quest::isOld())) {
+		Level::beforeTransition();
+		// Java passes Dungeon.level; occupyCell runs on exactly that level.
+		scenes::InterlevelScene::curTransition =
+			spd::makeRef<features::LevelTransition>(
+				*this, Dungeon::hero->pos,
+				features::LevelTransition::Type::BRANCH_ENTRANCE,
+				Dungeon::depth, 0,
+				features::LevelTransition::Type::BRANCH_EXIT);
+		scenes::InterlevelScene::mode =
+			scenes::InterlevelScene::Mode::ASCEND;
+		watabou::noosa::Game::switchScene(
+			scenes::InterlevelScene::createScene);
+	} else if (&ch == Dungeon::hero.get()) {
+		const spd::Ref<Room> r = room(ch.pos);
+		if (r != nullptr &&
+		    r->isInstanceOf(VaultFinalRoom::JAVA_CLASS_NAME)) {
+			static_cast<VaultFinalRoom*>(r.get())->processHeroStep(
+				static_cast<actors::hero::Hero&>(ch));
+		}
+	}
 }
 
 // Java: @Override public Actor addRespawner() { return null; } (:602-604)
@@ -242,24 +403,333 @@ spd::Ref<actors::mobs::Mob> VaultLevel::createMob() {
 // Java: @Override public void rollForChampion(Mob m) -- no champions here.
 void VaultLevel::rollForChampion(spd::Ref<actors::mobs::Mob> m) { (void)m; }
 
-// Java: public Item createEquipment(int lootTier) (:381-426). GUARDED.
-spd::Ref<items::Item> VaultLevel::createEquipment(int lootTier) {
-	(void)lootTier;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"VaultLevel::createEquipment() is not implemented yet: it needs "
-		"Generator's WEP/MIS/WAND/RING categories, item enchant/inscribe/"
-		"level mutation and instanceof chains that are not ported");
+// Java: public void setupEquipment() (:220-234)
+void VaultLevel::setupEquipment() {
+	for (int i = 0; i < static_cast<int>(equipmentLoot.size()); i++) {
+		bool empty = true;
+		if (!equipmentLoot[static_cast<size_t>(i)].empty()) {
+			for (const spd::Ref<items::Item>& item :
+			     equipmentLoot[static_cast<size_t>(i)]) {
+				if (item != nullptr) {
+					empty = false;
+				}
+			}
+		}
+		if (empty) {
+			setupEquipmentAtTier(i);
+		}
+	}
 }
 
-// Java: public Item createConsumabe(int tier) (:485-491). GUARDED.
+// Java: public void setupEquipmentAtTier(int lootTier) (:241-379)
+void VaultLevel::setupEquipmentAtTier(int lootTier) {
+	std::vector<spd::Ref<items::Item>> lootList;
+	spd::Ref<items::Item> loot;
+
+	auto seen = [this](const spd::Ref<items::Item>& item) {
+		return generatedClasses.count(item->javaClassName()) != 0;
+	};
+	auto remember = [this](const spd::Ref<items::Item>& item) {
+		generatedClasses.insert(item->javaClassName());
+	};
+
+	// first weapon (lower tier, more upgrades)
+	do {
+		switch (lootTier) {
+		default:
+		case 0:
+		case 1:
+			loot = Generator::randomUsingDefaults(Generator::Category::WEP_T2);
+			break;
+		case 2:
+			loot = Generator::randomUsingDefaults(Generator::Category::WEP_T3);
+			break;
+		case 3:
+			loot = Generator::randomUsingDefaults(Generator::Category::WEP_T4);
+			break;
+		}
+		// T2 weapon duplicates allowed, because so many can be generated
+	} while (lootTier > 1 && seen(loot));
+	remember(loot);
+	if (lootTier == 0) {  // always +0 at T0
+		loot->level(lootTier);
+	} else {
+		loot->level(lootTier + 1);
+	}
+	if (Random::Int(3) >= lootTier) {
+		static_cast<items::weapon::Weapon&>(*loot).enchant(nullptr);
+	} else {
+		static_cast<items::weapon::Weapon&>(*loot).enchant();
+	}
+	lootList.push_back(loot);
+
+	// second weapon (higher tier, fewer upgrades)
+	do {
+		switch (lootTier) {
+		default:
+		case 0:
+			loot = Generator::randomUsingDefaults(Generator::Category::WEP_T2);
+			break;
+		case 1:
+			loot = Generator::randomUsingDefaults(Generator::Category::WEP_T3);
+			break;
+		case 2:
+			loot = Generator::randomUsingDefaults(Generator::Category::WEP_T4);
+			break;
+		case 3:
+			loot = Generator::randomUsingDefaults(Generator::Category::WEP_T5);
+			break;
+		}
+		// T2 weapon duplicates allowed, because so many can be generated
+	} while (lootTier > 0 && seen(loot));
+	remember(loot);
+	loot->level(lootTier);
+	if (Random::Int(3) >= lootTier) {
+		static_cast<items::weapon::Weapon&>(*loot).enchant(nullptr);
+	} else {
+		static_cast<items::weapon::Weapon&>(*loot).enchant();
+	}
+	lootList.push_back(loot);
+
+	// missile weapon (same level/tiering as 2nd weapon)
+	do {
+		switch (lootTier) {
+		default:
+		case 0:
+			loot = Generator::randomUsingDefaults(Generator::Category::MIS_T2);
+			break;
+		case 1:
+			loot = Generator::randomUsingDefaults(Generator::Category::MIS_T3);
+			break;
+		case 2:
+			loot = Generator::randomUsingDefaults(Generator::Category::MIS_T4);
+			break;
+		case 3:
+			loot = Generator::randomUsingDefaults(Generator::Category::MIS_T5);
+			break;
+		}
+	} while (seen(loot));
+	remember(loot);
+	loot->level(lootTier);
+	if (Random::Int(3) >= lootTier) {
+		static_cast<items::weapon::Weapon&>(*loot).enchant(nullptr);
+	} else {
+		static_cast<items::weapon::Weapon&>(*loot).enchant();
+	}
+	lootList.push_back(loot);
+
+	// armor (same level/tiering as 2nd weapon)
+	switch (lootTier) {
+	default:
+	case 0:
+		loot = spd::makeRef<items::armor::LeatherArmor>();
+		break;
+	case 1:
+		loot = spd::makeRef<items::armor::MailArmor>();
+		break;
+	case 2:
+		loot = spd::makeRef<items::armor::ScaleArmor>();
+		break;
+	case 3:
+		loot = spd::makeRef<items::armor::PlateArmor>();
+		break;
+	}
+	// skip duplicate check, only 1 armor per tier atm anyway
+	remember(loot);
+	loot->level(lootTier);
+	if (Random::Int(3) >= lootTier) {
+		static_cast<items::armor::Armor&>(*loot).inscribe(nullptr);
+	} else {
+		static_cast<items::armor::Armor&>(*loot).inscribe();
+	}
+	lootList.push_back(loot);
+
+	// wand (some wands are banned)
+	do {
+		loot = Generator::randomUsingDefaults(Generator::Category::WAND);
+	} while (seen(loot) || loot->isInstanceOf(kWandOfRegrowthName) ||
+	         loot->isInstanceOf(kWandOfTransfusionName) ||
+	         loot->isInstanceOf(kWandOfCorruptionName));
+	remember(loot);
+	loot->level(lootTier);
+	{
+		items::wands::Wand& wand = static_cast<items::wands::Wand&>(*loot);
+		wand.curCharges = wand.maxCharges;
+	}
+	lootList.push_back(loot);
+
+	// ring (some rings are banned)
+	do {
+		loot = Generator::randomUsingDefaults(Generator::Category::RING);
+	} while (seen(loot) || loot->isInstanceOf(kRingOfWealthName) ||
+	         loot->isInstanceOf(kRingOfMightName) ||
+	         loot->isInstanceOf(kRingOfForceName));
+	remember(loot);
+	loot->level(lootTier);
+	lootList.push_back(loot);
+
+	equipmentLoot[static_cast<size_t>(lootTier)] = lootList;
+}
+
+// Java: public Item createEquipment(int lootTier) (:381-426)
+spd::Ref<items::Item> VaultLevel::createEquipment(int lootTier) {
+	// ensure we don't have any empty loot lists
+	setupEquipment();
+
+	if (lootTier < 0 ||
+	    lootTier >= static_cast<int>(equipmentLoot.size())) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"VaultLevel::createEquipment(%d): Index %d out of bounds for "
+			"length 4",
+			lootTier, lootTier);
+	}
+
+	int idx;
+	if (lootTier >= 2) {
+		idx = higherTierIdx;
+		if (idx >= static_cast<int>(
+		               equipmentLoot[static_cast<size_t>(lootTier)].size())) {
+			idx = 0;
+			higherTierIdx = 0;
+		} else {
+			higherTierIdx++;
+		}
+	} else {
+		idx = lowerTierIdx;
+		if (idx >= static_cast<int>(
+		               equipmentLoot[static_cast<size_t>(lootTier)].size())) {
+			idx = 0;
+			lowerTierIdx = 0;
+		} else {
+			lowerTierIdx++;
+		}
+	}
+
+	std::vector<spd::Ref<items::Item>>& tierLoot =
+		equipmentLoot[static_cast<size_t>(lootTier)];
+	while (tierLoot[static_cast<size_t>(idx)] == nullptr) {
+		idx++;
+		if (idx >= static_cast<int>(tierLoot.size())) {
+			idx = 0;
+		}
+	}
+
+	const spd::Ref<items::Item> loot = tierLoot[static_cast<size_t>(idx)];
+	tierLoot[static_cast<size_t>(idx)] = nullptr;
+
+	loot->cursed = false;
+	if (loot->isInstanceOf(kRingName)) {
+		// rings in the vault get 20% of ID for each defeated enemy. See
+		// Mob.destroy()
+		loot->levelKnown = true;
+		loot->cursedKnown = true;
+	} else {
+		loot->identify(false);
+	}
+
+	return loot;
+}
+
+// Java: private void setupConsumables() (:431-483)
+void VaultLevel::setupConsumables() {
+	// Java: if (consumableLoot.isEmpty()) { add four lists } -- the fixed
+	// array is already those four lists.
+
+	// T0, floor loot
+	if (consumableLoot[0].empty()) {
+		consumableLoot[0].push_back(newOneOf<items::potions::PotionOfFrost,
+		                                    items::potions::PotionOfLevitation>());
+		consumableLoot[0].push_back(
+			newOneOf<plants::Mageroyal::Seed, plants::Icecap::Seed,
+			         plants::Stormvine::Seed>());
+		consumableLoot[0].push_back(
+			newOneOf<items::scrolls::ScrollOfMirrorImage,
+			         items::scrolls::ScrollOfTeleportation>());
+		consumableLoot[0].push_back(newOneOf<items::stones::StoneOfFlock,
+		                                    items::stones::StoneOfShock,
+		                                    items::stones::StoneOfFear>());
+		// Java: Collections.shuffle(...) -- an unseeded java.util.Random in
+		// Java (not reproducible there either); the port pins the game's
+		// seeded Random (the Mob.cpp policy).
+		Random::shuffle(consumableLoot[0]);
+		// first item in each tier is always a potion of healing (except T3,
+		// which has one randomly)
+		consumableLoot[0].insert(
+			consumableLoot[0].begin(),
+			spd::makeRef<items::potions::PotionOfHealing>());
+	}
+
+	// T1
+	if (consumableLoot[1].empty()) {
+		consumableLoot[1].push_back(newOneOf<items::potions::PotionOfToxicGas,
+		                                    items::potions::PotionOfParalyticGas>());
+		consumableLoot[1].push_back(
+			newOneOf<plants::Firebloom::Seed, plants::Sorrowmoss::Seed,
+			         plants::Blindweed::Seed>());
+		consumableLoot[1].push_back(newOneOf<items::scrolls::ScrollOfRecharging,
+		                                    items::scrolls::ScrollOfTerror>());
+		consumableLoot[1].push_back(newOneOf<items::stones::StoneOfDeepSleep,
+		                                    items::stones::StoneOfClairvoyance,
+		                                    items::stones::StoneOfAggression>());
+		Random::shuffle(consumableLoot[1]);
+		consumableLoot[1].insert(
+			consumableLoot[1].begin(),
+			spd::makeRef<items::potions::PotionOfHealing>());
+	}
+
+	// T2
+	if (consumableLoot[2].empty()) {
+		consumableLoot[2].push_back(newOneOf<items::potions::PotionOfMindVision,
+		                                    items::potions::PotionOfLiquidFlame>());
+		consumableLoot[2].push_back(newOneOf<plants::Swiftthistle::Seed,
+		                                    plants::Sungrass::Seed>());
+		consumableLoot[2].push_back(newOneOf<items::scrolls::ScrollOfLullaby,
+		                                    items::scrolls::ScrollOfMagicMapping>());
+		consumableLoot[2].push_back(newOneOf<items::stones::StoneOfBlast,
+		                                    items::stones::StoneOfBlink>());
+		Random::shuffle(consumableLoot[2]);
+		consumableLoot[2].insert(
+			consumableLoot[2].begin(),
+			spd::makeRef<items::potions::PotionOfHealing>());
+	}
+
+	// T3
+	if (consumableLoot[3].empty()) {
+		consumableLoot[3].push_back(
+			newOneOf<items::potions::PotionOfExperience,
+			         items::potions::PotionOfInvisibility>());
+		consumableLoot[3].push_back(
+			newOneOf<plants::Earthroot::Seed, plants::Starflower::Seed>());
+		consumableLoot[3].push_back(
+			newOneOf<items::scrolls::ScrollOfRetribution,
+			         items::scrolls::ScrollOfTransmutation>());
+		consumableLoot[3].push_back(
+			newOneOf<items::stones::StoneOfEnchantment,
+			         items::stones::StoneOfAugmentation>());
+		consumableLoot[3].push_back(
+			spd::makeRef<items::potions::PotionOfHealing>());
+		Random::shuffle(consumableLoot[3]);
+	}
+}
+
+// Java: public Item createConsumabe(int tier) (:485-491)
 spd::Ref<items::Item> VaultLevel::createConsumabe(int tier) {
-	(void)tier;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"VaultLevel::createConsumabe() is not implemented yet: it needs the "
-		"consumable tables and Reflection over potion/plant/scroll/stone "
-		"classes");
+	if (tier < 0 || tier >= static_cast<int>(consumableLoot.size())) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"VaultLevel::createConsumabe(%d): Index %d out of bounds for "
+			"length 4",
+			tier, tier);
+	}
+	if (consumableLoot[static_cast<size_t>(tier)].empty()) {
+		setupConsumables();
+	}
+	std::vector<spd::Ref<items::Item>>& tierLoot =
+		consumableLoot[static_cast<size_t>(tier)];
+	const spd::Ref<items::Item> result = tierLoot.front();
+	tierLoot.erase(tierLoot.begin());
+	return result;
 }
 
 // Java: static Class<?extends Item>[] T2SolveItems / T3SolveItems, each
