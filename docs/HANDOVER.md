@@ -1,7 +1,7 @@
 # Handover
 
 State of the Shattered Pixel Dungeon 4.0.3 -> C++17 port as of
-`04de0a59` (2026-12-23), after Waves 5-74.
+`70f519d9` (2026-12-23), after Waves 5-75.
 Wave 36B-Core finished the central
 wiring (rooms/generator/dungeon/levels/MobSpawner and
 Hero/Char/HeroClass/Talent/Belongings) on top of the Wave 36A UI/windows/scenes
@@ -145,8 +145,9 @@ this first when resuming work.
   Wave 45 RNG-order fixes (left-to-right evaluation of
   multi-draw `Random` expressions) resolved the compiler-dependent
   `painters.painters_golden` mismatch the gcc legs hit at `5d86605`; the
-  once-seen transient flake (risk 6) stays unexplained. Wave 74 (443 tests)
-  is pushed but not recorded yet.
+  once-seen transient flake (risk 6) stays unexplained. Waves 74 (443
+  tests) and 75 (445 tests) are pushed; their CI results are not recorded
+  yet.
 - **Counts at `d2bc9a13`:** source list **1323** core source files
   (`cmake/spd_sources.cmake`; +1 in Wave 66 for `ui/UiAtlas.cpp` - before it
   the last production additions were Wave 60's `GooParticle.cpp` and
@@ -1616,6 +1617,40 @@ this first when resuming work.
     `test_wave74_frontend`; `test_golem`, `test_skeleton`, `test_scroll_pane`
     updated - **443 tests registered**. CI for this wave: pushed, not
     recorded yet.
+- **Wave 75 - refusal sweep continued across actors, items, world and
+  frontend** (`70f519d9`; lanes `feat/w75-actors`, `feat/w75-items`,
+  `feat/w75-world`, `feat/w75-ui`). 205 refusal sites closed.
+  - Actors (lane A, 83 sites): `Pylon` (alert/lost sprites, the lightning
+    ring, the hero shock, DM300 death, `CavesBossLevel::eliminatePylon`),
+    `Eye` (idle/turn, charge/zap, dew loot), `Necromancer` and
+    `SpectralNecromancer` (cancel/finish summoning, zap branches, Pushing,
+    death tails), `DM300` (pylon energy, zap/slam branches, supercharge
+    visuals, gate carving), `Tengu` (both jump phases, missile/fire/
+    lightning/blob attacks, bomb blobs), `YogDzewa`, `VaultBossElemental`
+    (form switch, zap, defense proc, death tails), `GnollGeomancer`
+    (interact, armor), `CrystalSpire` and `Electricity`'s death.
+  - Items (lane B, 76 sites): the wand family's remaining effect tails,
+    the melee duelist abilities (`Greataxe`, `Whip`, `Rapier`) and
+    `MeleeWeapon`'s action/execute core, missile procs, bomb hero-death
+    tails, Food/Blandfruit/Pasty, the journal `DocumentPage` family and
+    `RegionLorePage::pageForDoc`, remains items, stone selectors,
+    `ScrollOfUpgrade` and the exotic scrolls, `Waterskin`, `Key`,
+    `KingsCrown`, `TengusMask`.
+  - World (lane C, 27 sites): `Chasm::heroJump`/`heroFall` (the options
+    prompt, the alive fall through `InterlevelScene`, the dead sprite),
+    `HighGrass::trample(fungi)`, `MiningLevel`'s mobs/textures/painter,
+    `VaultLevel`'s solve-item shuffles, `SewerLevel`'s SURFACE ascent and
+    `HallsBossLevel`'s amulet prompt, `RegularLevel`'s dried rose and
+    cached rations, the Summoning/Disarming/Gateway/Distortion/Flock traps
+    and the Mine large/giant/treasury rooms.
+  - Frontend (lane D): `WndDocument`'s page icons, the bestiary text
+    through `Mob::messageClass()`, HeroSelect's hero sheet slice and splash
+    art, `WndChangesTabbed` adopted onto `WndTabbed`, `WndTradeItem`'s
+    steal button, and `ui::ExitButton` adopted in five scenes.
+  - Tests: new `test_wave75_actor_closures` and `test_wave75_frontend`;
+    the necromancer, runestone, regrowth, remains-journal, stones and
+    exotic-scroll suites updated - **445 tests registered**. CI: pushed,
+    not recorded yet.
 - **Batch item generation.** `tools/gen_items.py` grew `--family NAME` and
   `--all` over the committed families (12 configured; `potions` and `scrolls`
   are fully hand-ported now and emit no files). The Wave 18 batch generated

@@ -11,12 +11,11 @@
 // message, one button per subclass with an info button, and cancel.
 //
 // PORT NOTES / SEAMS
-//   * SEAM: WndInfoSubclass belongs to the other windows batch and is not in
-//     this tree yet; both info paths are TODOs.
-//   * SEAM: HeroIcon(HeroSubClass) is blocked (HeroSubClass::icon() is not
-//     ported), so the confirmation WndOptions has a null icon; WndOptions'
-//     IconTitle seam already drops icons.
-//   * IconButton::hoverText() has no C++ counterpart, documented omission.
+//   * WndInfoSubclass is ported: both info paths (the per-subclass INFO
+//     button and the shuffle confirmation) open it.
+//   * HeroIcon(HeroSubClass) is ported, so the confirmation WndOptions carries
+//     the subclass icon through IconTitle.
+//   * hoverText() feeds the ported Tooltip.
 #pragma once
 
 #include "compat/compat.h"

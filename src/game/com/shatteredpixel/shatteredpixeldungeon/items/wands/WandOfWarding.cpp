@@ -45,8 +45,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace wands {
 
-using items::unportedMethod;
-
 namespace {
 
 namespace wu = ::spd::game::com::watabou::utils;
@@ -304,7 +302,9 @@ void WandOfWarding::fx(
 	fxBolt(effects::MagicMissile::WARD, bolt, callback, Assets::Sounds::ZAP);
 }
 
-// Java (:184-203). The MagesStaff parameter is reduced away by the seam.
+// Java (:184-203). The MagesStaff parameter is reduced away by the seam;
+// buffedLvl() stands in for staff.buffedLvl() (the WandOfPrismaticLight
+// convention). The sprite emitter bursts are visual-only.
 void WandOfWarding::onHit(actors::Char* attacker, actors::Char* defender,
                           int32_t damage) {
 	(void)defender;
@@ -316,24 +316,26 @@ void WandOfWarding::onHit(actors::Char* attacker, actors::Char* defender,
 			"procChanceMultiplier, WandOfWarding.java:191)");
 	}
 
-	// With no Ward on the level Java's loop body is empty: the only remaining
-	// effect is one Random.Float() draw, which cannot be reproduced faithfully
-	// without the staff level the seam dropped. With a Ward present the heal
-	// is real state, so refuse rather than silently lose it.
-	bool anyWard = false;
-	for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
-		actors::Char* const ch = a->asChar();
-		if (ch != nullptr && isWard(*ch)) {
-			anyWard = true;
-			break;
+	const int32_t level = Math::max(0, buffedLvl());
+
+	// lvl 0 - 20%, lvl 1 - 33%, lvl 2 - 43%.
+	const float procChance =
+		(static_cast<float>(level) + 1.0f) /
+		(static_cast<float>(level) + 5.0f) *
+		Wand::procChanceMultiplier(*attacker);
+	if (wu::Random::Float() < procChance) {
+		const float powerMulti = Math::max(1.0f, procChance);
+
+		for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
+			actors::Char* const ch = a->asChar();
+			if (ch != nullptr && isWard(*ch)) {
+				Ward* const ward = static_cast<Ward*>(ch);
+				ward->wandHeal(buffedLvl(), powerMulti);
+				// Java: ch.sprite.emitter().burst(
+				//     MagicMissile.WardParticle.UP, ward.tier); -- visual.
+			}
 		}
 	}
-	if (!anyWard) {
-		return;
-	}
-	unportedMethod("WandOfWarding::onHit",
-	               "MagesStaff (its buffed level), procChanceMultiplier and "
-	               "the Ward heal");
 }
 
 // Java (:205-213).

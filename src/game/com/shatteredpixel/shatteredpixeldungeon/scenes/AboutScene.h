@@ -13,8 +13,7 @@
 //   * PixelScene::getCommonInsets() is not declared in the ported PixelScene;
 //     commonInsets() in the .cpp returns an empty rect because the HAL has no
 //     system bars, cutouts or safe insets.
-//   * ui.ExitButton is not ported. The exit control is a StyledButton in the
-//     same corner with the same role (the ChangesScene convention).
+//   * ui.ExitButton is the real port and is used directly.
 //   * ShatteredPixelDungeon.platform.openURI() is not ported; openURI() in the
 //     .cpp logs the URL (documented TODO) so link clicks stay observable.
 //   * The private nested CreditsBlock is a file-local Component in the .cpp:

@@ -10,14 +10,19 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -36,19 +41,12 @@ const char* const kName =
 const char* const kHazardAssistTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap$"
 	"HazardAssistTracker";
+const char* const kShatteredPotName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Honeypot$ShatteredPot";
 
 // Java: private static final String TELE_POS = "tele_pos"; (:151) -- the save
 // spelling.
 const char* const kTelePos = "tele_pos";
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy): a
-// silent skip would act on missing state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java: `ch instanceof Mob` (Hero has no subclasses in the Java tree).
 bool isMob(actors::Char& ch) {
@@ -156,15 +154,16 @@ void GatewayTrap::activate() {
 				//       Item item = heap.pickUp();
 				//       if (cell != -1) { Dungeon.level.drop(item, cell);
 				//                        telePos = cell; break; } (:73-81)
-				// randomRespawnCell(), Heap::pickUp and Honeypot.ShatteredPot
-				// are ported, but the picked-up item has nowhere to go:
-				// Level::drop is a loud stub. Refuse BEFORE mutating the
-				// heap, so no item is lost silently (the
-				// TeleportationTrap/Thief convention).
-				unportedMethod(
-					"GatewayTrap::activate(heap)",
-					"Level::drop (Heap::pickUp and Honeypot.ShatteredPot are "
-					"ported but the picked-up item has nowhere to go)");
+				// The local shadows the loop's `cell` in Java too; the port
+				// names it respawnCell. Note the pickup happens even when
+				// respawnCell is -1, exactly like Java (the item is lost).
+				const int respawnCell = level.randomRespawnCell(nullptr);
+				const spd::Ref<items::Item> item = heap->pickUp();
+				if (respawnCell != -1) {
+					level.drop(item, respawnCell);
+					telePos = respawnCell;
+					break;
+				}
 			}
 		}
 	}
@@ -263,11 +262,24 @@ void GatewayTrap::activate() {
 			//           if (item instanceof Honeypot.ShatteredPot) ...
 			//           Sample...; CellEmitter...; } (:137-145)
 			if (heap != nullptr && heap->type == items::Heap::Type::HEAP) {
-				unportedMethod(
-					"GatewayTrap::activate(heap drop)",
-					"Level::drop (Heap::pickUp and Honeypot.ShatteredPot are "
-					"ported but the picked-up item has nowhere to go, and "
-					"Sample/CellEmitter are unported)");
+				const spd::Ref<items::Item> item = heap->pickUp();
+				level.drop(item, telePos);
+				// Java: if (item instanceof Honeypot.ShatteredPot)
+				//           ((Honeypot.ShatteredPot)item).movePot(pos, telePos);
+				if (item->isInstanceOf(kShatteredPotName)) {
+					static_cast<items::Honeypot::ShatteredPot*>(item.get())
+						->movePot(pos, telePos);
+				}
+				// Java: Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
+				watabou::noosa::Sample::instance().play(
+					Assets::Sounds::TELEPORT);
+				// Java: CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
+				watabou::noosa::particles::Emitter* const emitter =
+					effects::CellEmitter::get(pos);
+				if (emitter != nullptr) {
+					emitter->burst(effects::Speck::factory(effects::Speck::LIGHT),
+					               4);
+				}
 			}
 		}
 	}

@@ -7,16 +7,12 @@
 //
 // PORTED: the stackable identity, the two constructors (Java's no-arg one is
 // `this(1)`), actions() (empty, Java returns a fresh empty list), the
-// isUpgradable()/isIdentified() answers and random(), which rolls the
-// depth-scaled quantity with the real Random.IntRange.
-//
-// LOUD STUB: doPickUp(Hero, int) (:60-77). Its first statements are
-// Catalog.setSeen and Statistics.itemTypesDiscovered.add -- the same
-// cataloguing pair Item::collect refuses -- and the rest needs Badges,
-// GameScene.pickUp, the hero sprite with FloatingText and Sample. The gold
-// counters it would change (Dungeon.gold, Statistics.goldCollected) are
-// therefore not updated by this build; the stub aborts instead of silently
-// pocketing half of the pickup.
+// isUpgradable()/isIdentified() answers, random(), which rolls the
+// depth-scaled quantity with the real Random.IntRange, and doPickUp(Hero, int)
+// (:60-77): the Catalog/Statistics bookkeeping, the Dungeon.gold and
+// Statistics.goldCollected counters, Badges.validateGoldCollected,
+// GameScene.pickUp, the hero sprite's gold status text, spendAndNext, the GOLD
+// sample (its pitch draw stays in RNG order) and updateQuickslot().
 //
 // ASSETS: `image = ItemSpriteSheet.GOLD` is an unported asset id; image_ keeps
 // its base default (the Dagger policy).
@@ -46,7 +42,7 @@ public:
 	// Java (:55-57): an empty list -- gold cannot be dropped or thrown.
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:60-77). LOUD STUB -- see the header note.
+	// Java (:60-77).
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
 
 	// Java (:80-82) / (:85-87).

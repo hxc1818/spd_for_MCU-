@@ -8,9 +8,13 @@
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Amulet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/SewerPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.h"
@@ -25,6 +29,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ToxicTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WornDartTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/SurfaceScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMessage.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -39,6 +47,35 @@ using spd::game::com::watabou::noosa::Music;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
+
+const char* const kAmuletName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Amulet";
+
+// Messages.get(hero, "leave"): Java's class chain Hero -> Char -> Object (the
+// port has no Hero::messageClass; Hero.cpp builds the same chain).
+const messages::MessageClass* heroMessageClass() {
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", nullptr};
+	static const messages::MessageClass kHeroClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero",
+		&kCharClass};
+	return &kHeroClass;
+}
+
+// Java's SceneChangeCallback in activateTransition (:158-171): once the
+// surface scene exists, validate the happy end, record the win and delete the
+// run.
+class SurfaceChangeCallback
+    : public watabou::noosa::Game::SceneChangeCallback {
+public:
+	void beforeCreate() override {}
+	void afterCreate() override {
+		Badges::validateHappyEnd();
+		Dungeon::win(spd::findClass(kAmuletName));
+		Dungeon::deleteGame(GamesInProgress::curSlot, true);
+		Badges::saveGlobal();
+	}
+};
 
 // Static-archive linkage anchors (Armor.cpp/Food.cpp kLink* pattern): the trap
 // classes are named by trapClasses() only as strings, so a static library would
@@ -243,14 +280,28 @@ bool SewerLevel::activateTransition(
 	spd::Ref<actors::hero::Hero> hero,
 	spd::Ref<features::LevelTransition> transition) {
 	if (transition->type == features::LevelTransition::Type::SURFACE) {
-		// unported: the SURFACE branch needs Hero.belongings/Amulet, the
-		// WndMessage UI, SurfaceScene, Badges, Statistics.ascended and
-		// Dungeon.win/deleteGame. It cannot be represented faithfully.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"SewerLevel::activateTransition(SURFACE) is not implemented yet: "
-			"it needs Hero belongings, Amulet, WndMessage, SurfaceScene and "
-			"Badges, which are not ported");
+		if (!hero) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"SewerLevel::activateTransition: hero is null (Java NPEs at "
+				"hero.belongings, SewerLevel.java:148)");
+		}
+		// Java: if (hero.belongings.getItem( Amulet.class ) == null) {
+		//           Game.runOnRenderThread(... WndMessage ...);
+		//           return false;
+		//       } else { Statistics.ascended = true; Game.switchScene(
+		//           SurfaceScene.class, callback); return true; } (:148-173)
+		if (hero->belongings.getItem(kAmuletName) == nullptr) {
+			// Game.runOnRenderThread runs inline in the single-threaded port.
+			scenes::GameScene::show(spd::makeRef<windows::WndMessage>(
+				messages::Messages::get(heroMessageClass(), "leave").str()));
+			return false;
+		}
+		Statistics::ascended = true;
+		static SurfaceChangeCallback callback;
+		watabou::noosa::Game::switchScene(scenes::SurfaceScene::createScene,
+		                                  &callback);
+		return true;
 	}
 	return Level::activateTransition(hero, transition);
 }

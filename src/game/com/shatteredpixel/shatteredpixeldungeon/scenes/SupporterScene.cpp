@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
@@ -74,12 +75,6 @@ spd::Ref<RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 	result->setPos(0, 0);
 	result->zoom(PixelScene::defaultZoom);
 	return result;
-}
-
-// SEAM: ui.ExitButton is not ported. A StyledButton in the same corner keeps
-// the same 20x20 footprint and the same switch-to-title role.
-spd::Ref<StyledButton> makeExitButton() {
-	return StyledButton::create(Chrome::Type::GREY_BUTTON_TR, "X", 8);
 }
 
 // windows::IconTitle (the real port of Java's title bar) is used below.
@@ -158,8 +153,11 @@ void SupporterScene::create() {
 	w = static_cast<int>(w - (insets.right + insets.left));
 	h = static_cast<int>(h - (insets.top + insets.bottom));
 
-	auto btnExit = makeExitButton();
-	btnExit->setRect(insets.left + w - 20.0f, insets.top, 20, 20);
+	// Java: ExitButton btnExit = new ExitButton();
+	//       btnExit.setPos(insets.left + w - btnExit.width(), insets.top);
+	auto btnExit = spd::makeRef<ui::ExitButton>();
+	btnExit->setPos(insets.left + static_cast<float>(w) - btnExit->width(),
+	                insets.top);
 	add(btnExit);
 
 	auto title = spd::makeRef<windows::IconTitle>(

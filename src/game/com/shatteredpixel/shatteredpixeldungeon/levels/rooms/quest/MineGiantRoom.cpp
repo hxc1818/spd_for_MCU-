@@ -9,6 +9,8 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGeomancer.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
@@ -43,14 +45,17 @@ const char* const kFungalCoreName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.FungalCore";
 const char* const kGnollGeomancerName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer";
+const char* const kRockArmorName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer$"
+	"RockArmor";
 
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+// Static-archive linkage: RockArmor is reached only through Buff::affect's
+// template and its dotted name, so an explicit thunk keeps its TU (and
+// SPD_REGISTER_CLASS initialiser) linked in.
+spd::Ref<actors::mobs::GnollGeomancer::RockArmor> (*volatile const
+	kLinkRockArmor)() = []() {
+	return spd::makeRef<actors::mobs::GnollGeomancer::RockArmor>();
+};
 
 // Java: `new CrystalSpire()` / `new FungalCore()` etc. The concrete mob class
 // may not be ported yet, so it is resolved through the runtime registry (the
@@ -168,8 +173,10 @@ void MineGiantRoom::paint(Level& level) {
 		const spd::Ref<actors::mobs::Mob> g =
 			newMobFromRegistry(kGnollGeomancerName, "MineGiantRoom::paint");
 		g->pos = level.pointToCell(roomCenter);
-		unportedMethod("MineGiantRoom::paint(RockArmor)",
-		               "GnollGeomancer::RockArmor");
+		(void)kLinkRockArmor;
+		actors::buffs::Buff::affect<actors::mobs::GnollGeomancer::RockArmor>(
+			g, kRockArmorName)->setShield(50);
+		level.mobs.add(g);
 	} else if (questType == MineQuest::Type::FUNGI) {
 		Painter::fillEllipse(level, *this, 2, Terrain::HIGH_GRASS);
 

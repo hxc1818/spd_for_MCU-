@@ -45,8 +45,7 @@ protected:
 	// Java: @Override public GameAction keyAction() (:51-54)
 	watabou::input::GameAction keyAction() override;
 
-	// Java: @Override protected String hoverText() (:56-59). Port-only
-	// declaration: Button has no hover hook yet.
+	// Java: @Override protected String hoverText() (:56-59).
 	std::string hoverText() override;
 };
 

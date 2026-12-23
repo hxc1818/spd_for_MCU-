@@ -11,12 +11,14 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -244,8 +246,12 @@ void Bomb::explode(int32_t cell) {
 		//           GLog.n(Messages.get(this, "ondeath"));
 		//           Dungeon.fail(this); }
 		if (isDungeonHero(*ch) && !ch->isAlive()) {
-			unportedMethod("Bomb::explode(hero death)",
-			               "Badges, GLog and Dungeon::fail");
+			if (isInstanceOf(kConjuredName)) {
+				Badges::validateDeathFromFriendlyMagic();
+			}
+			utils::GLog::n(
+				messages::Messages::get(messageClass(), "ondeath"));
+			Dungeon::fail(spd::findClass(javaClassName()));
 		}
 	}
 
@@ -493,8 +499,10 @@ bool Bomb::DoubleBomb::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	}
 	// Java: if (SPDSettings.language() == Languages.ENGLISH)
 	//           hero.sprite.showStatus(CharSprite.NEUTRAL, "1+1 free!");
+	// CharSprite is ported; SPDSettings has no language() and Languages is a
+	// stub that can only answer ENGLISH.
 	unportedMethod("Bomb$DoubleBomb::doPickUp",
-	               "SPDSettings, Languages and CharSprite");
+	               "SPDSettings::language and Languages");
 }
 
 const char* Bomb::DoubleBomb::javaClassName() const {

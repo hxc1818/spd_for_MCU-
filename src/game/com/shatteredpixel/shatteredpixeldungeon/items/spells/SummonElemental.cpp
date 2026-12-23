@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -134,12 +135,14 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 
 // Java (:211-216).
 void SummonElemental::InvisAlly::fx(bool on) {
-	// target.sprite.add/remove(CharSprite.State.HEARTS) -- the sprite layer.
-	// A headless char has no sprite; a real one refuses loudly.
+	// target.sprite.add/remove(CharSprite.State.HEARTS)
 	if (target != nullptr && target->sprite != nullptr) {
-		unportedMethod("SummonElemental::InvisAlly::fx", "CharSprite");
+		if (on) {
+			target->sprite->add(actors::sprites::CharSprite::State::HEARTS);
+		} else {
+			target->sprite->remove(actors::sprites::CharSprite::State::HEARTS);
+		}
 	}
-	(void)on;
 }
 
 const char* SummonElemental::InvisAlly::javaClassName() const {

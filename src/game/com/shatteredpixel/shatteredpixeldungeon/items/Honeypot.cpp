@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bee.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -97,15 +98,32 @@ spd::ArrayList<spd::String> Honeypot::actions(actors::hero::Hero* hero) {
 void Honeypot::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 	if (action.equals(AC_SHATTER)) {
-		// Java: hero.sprite.zap(hero.pos); detach(hero.belongings.backpack);
-		// Catalog.countUse(getClass());
-		// Item item = shatter(hero, hero.pos);
-		// if (!item.collect()){ Dungeon.level.drop(item, hero.pos);
-		//     if (item instanceof ShatteredPot) dropPot(hero, hero.pos); }
-		// hero.next();
-		unportedMethod("Honeypot::execute(SHATTER)",
-		               "HeroSprite::zap, Belongings::backpack, Catalog, "
-		               "Item::collect and Level::drop");
+		if (hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"Honeypot::execute(SHATTER): hero is null (Java NPE'd at "
+				"hero.sprite, Honeypot.java:69)");
+		}
+		// Java: hero.sprite.zap(hero.pos); -- the sprite is null only in the
+		// headless world.
+		if (hero->sprite != nullptr) {
+			hero->sprite->zap(hero->pos);
+		}
+
+		detach(&hero->belongings.backpack);
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
+
+		const spd::Ref<Item> item = shatter(hero, hero->pos);
+		if (!item->collect()) {
+			levels::Level& level = levelOrThrow("Honeypot::execute(SHATTER)");
+			level.drop(item, hero->pos);
+			if (item->isInstanceOf(kShatteredPotName)) {
+				static_cast<ShatteredPot*>(item.get())
+					->dropPot(hero, hero->pos);
+			}
+		}
+
+		hero->next();
 	}
 }
 
@@ -117,10 +135,8 @@ void Honeypot::onThrow(int32_t cell) {
 	} else {
 		// Java: Catalog.countUse(getClass());
 		//       Dungeon.level.drop(shatter(null, cell), cell);
-		// Catalog is unported journal state, and Level::drop is itself a
-		// loud stub: refuse before spawning the bee (the port's
-		// refuse-before-mutating rule).
-		unportedMethod("Honeypot::onThrow", "Catalog and Level::drop");
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
+		level.drop(shatter(nullptr, cell), cell);
 	}
 }
 

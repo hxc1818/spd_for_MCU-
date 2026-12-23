@@ -3,8 +3,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Kunai.h"
 
 #include <cstring>
+#include <memory>
 
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -20,14 +26,8 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.Kunai";
-const char* const kHeroName =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
-
-// Java: owner instanceof Hero. Hero has no subclasses in the Java tree, so
-// the exact-name compare is the same test (an instanceof stand-in).
-bool isHero(const actors::Char* ch) {
-	return ch != nullptr && std::strcmp(ch->javaClassName(), kHeroName) == 0;
-}
+const char* const kMomentumName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Momentum";
 
 }  // namespace
 
@@ -46,21 +46,35 @@ int Kunai::max(int32_t lvl) {
 
 // Java (:49-71).
 int Kunai::damageRoll(actors::Char* owner) {
-	if (isHero(owner)) {
-		// Java: enemy = hero.attackTarget();
-		// if (enemy instanceof Mob && ((Mob) enemy).surprisedBy(hero)) {
-		//   ... Hero.heroDamageIntRange, Momentum.freerunning and
-		//   Talent.PROJECTILE_MOMENTUM ...
-		// }
-		//
-		// Hero::attackTarget() and Mob::surprisedBy() are ported, but
-		// `instanceof Mob` cannot be decided (Char carries no isInstanceOf
-		// seam -- Talent.cpp documents the same gap), and the body also needs
-		// Hero::heroDamageIntRange and the unported Momentum buff.
-		unportedMethod("Kunai::damageRoll(surprise)",
-		               "Mob (the instanceof test has no RTTI seam on Char), "
-		               "Hero::heroDamageIntRange, Momentum and "
-		               "Talent::PROJECTILE_MOMENTUM");
+	actors::hero::Hero* const hero =
+		owner != nullptr ? owner->asHero() : nullptr;
+	if (hero != nullptr) {
+		actors::Char* const enemy = hero->attackTarget();
+		actors::mobs::Mob* const mob =
+			enemy != nullptr ? enemy->asMob() : nullptr;
+		if (mob != nullptr && mob->surprisedBy(hero)) {
+			// Deals 60% toward max to max on surprise, instead of min to max.
+			const int diff = max() - min();
+			int damage = augment.damageFactor(
+				actors::hero::Hero::heroDamageIntRange(
+					min() + spd::Math::round(static_cast<float>(diff) * 0.6f),
+					max()));
+			const int exStr = hero->STR() - STRReq();
+			if (exStr > 0) {
+				damage += actors::hero::Hero::heroDamageIntRange(0, exStr);
+			}
+			const spd::Ref<actors::buffs::Momentum> momentum =
+				std::static_pointer_cast<actors::buffs::Momentum>(
+					owner->buff(kMomentumName));
+			if (momentum != nullptr && momentum->freerunning()) {
+				damage = spd::Math::round(
+					static_cast<float>(damage) *
+					(1.0f + 0.15f *
+					         static_cast<float>(hero->pointsInTalent(
+					             actors::hero::Talent::PROJECTILE_MOMENTUM))));
+			}
+			return damage;
+		}
 	}
 	return MissileWeapon::damageRoll(owner);
 }

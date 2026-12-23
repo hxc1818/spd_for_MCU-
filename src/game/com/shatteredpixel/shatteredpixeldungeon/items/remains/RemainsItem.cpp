@@ -14,7 +14,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/remains/CloakScrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/remains/SealShard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/remains/TornPage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 namespace spd {
 namespace game {
@@ -56,16 +58,14 @@ void RemainsItem::execute(actors::hero::Hero* hero, const spd::String& action) {
 				"hero.sprite, RemainsItem.java:54)");
 		}
 
-		// Java: hero.sprite.operate(hero.pos); (:54) -- the sprite layer is
-		// unported. With the headless null sprite this is Java's own no-op
-		// state; a real sprite would be a loud refusal, never a silent skip.
+		// Java: hero.sprite.operate(hero.pos); (:54) -- the sprite is null only
+		// in the headless world.
 		if (hero->sprite != nullptr) {
-			unportedMethod("RemainsItem::execute(USE sprite)",
-			               "CharSprite");
+			hero->sprite->operate(hero->pos);
 		}
 
-		// Java: Catalog.countUse(getClass()); (:56) -- Catalog is unported;
-		// it only records journal usage, never simulation state.
+		// Java: Catalog.countUse(getClass()); (:56)
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
 
 		doEffect(hero);
 

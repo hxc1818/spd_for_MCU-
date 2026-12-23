@@ -14,17 +14,14 @@
 //   * the instance initializer (:39-41) only sets the icon.
 //
 // TEST SEAM: the pools come from Potion.getUnknown()/Scroll.getUnknown()/
-// Ring.getUnknown(), which are not ported (Ring.h documents that the
-// identification handler's query family is missing). setUnknownPoolsForTest()
-// installs the three sorted-by-class-name lists the loop consumes; with no
-// seam installed doRead() refuses loudly, exactly like the sibling
-// InventoryScroll selector. The lists must be sets of registered classes and
-// outlive the call.
+// Ring.getUnknown(), now ported. setUnknownPoolsForTest() can still install
+// three literal lists (they must be sets of registered classes and outlive the
+// call) to pin the draw loop; with no seam installed doRead() reads the real
+// registry sets.
 //
-// NOT PORTED (no headless state): detach(curUser.belongings.backpack) (no
-// Backpack Bag), Identification/Sample (VFX/audio), the GLog message, the
-// WndDivination window (it only displays the identified list), readAnimation()
-// (Scroll's loud stub, only with a real sprite).
+// NOT PORTED (no headless state): Identification/Sample (VFX/audio), the
+// WndDivination window (it only displays the identified list) and
+// readAnimation() (Scroll's loud stub, only with a real sprite).
 //
 // BUNDLE: ScrollOfDivination adds no save keys.
 #pragma once

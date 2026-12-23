@@ -9,11 +9,13 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -35,10 +37,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vertigo.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Pylon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesBossLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM300Sprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -46,6 +53,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -76,6 +85,9 @@ const char* const kPylon =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Pylon";
 const char* const kCavesBossLevel =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel";
+const char* const kPylonEnergy =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel$"
+	"PylonEnergy";
 const char* const kToxicGas =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.ToxicGas";
 const char* const kBarrier =
@@ -169,15 +181,6 @@ const bool kRegisteredRock = SPD_REGISTER_CLASS(
 	"FallingRockBuff",
 	DM300::FallingRockBuff);
 
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for direct dereferences. Java NPEs when it is null; the port
 // refuses loudly instead of touching a null Ref.
 levels::Level& levelOrThrow(const char* method) {
@@ -247,27 +250,44 @@ bool passableAt(const levels::Level& level, int32_t cell, const char* where) {
 	return flagAt(level.passable, cell, where);
 }
 
-// Java: CavesBossLevel.PylonEnergy.volumeAt(cell, PylonEnergy.class) -- the
-// class belongs to the unported CavesBossLevel. No other level can hold that
-// blob, so the volume is 0 off a CavesBossLevel; a level that claims to be one
-// refuses loudly at the missing class.
+// Java: sprite != null && (sprite.visible || enemy.sprite.visible). The
+// headless world has no sprites; Java would NPE, the port treats a null sprite
+// as not visible.
+bool spriteBranch(Char& self, const Char* enemy) {
+	if (self.sprite == nullptr) {
+		return false;
+	}
+	if (self.sprite->visible) {
+		return true;
+	}
+	return enemy != nullptr && enemy->sprite != nullptr &&
+	       enemy->sprite->visible;
+}
+
+// Java: CavesBossLevel.PylonEnergy.volumeAt(cell, PylonEnergy.class). Only a
+// CavesBossLevel can hold that blob, so the volume is 0 off one (a plain
+// Level has no PylonEnergy in its blob map).
 int32_t pylonEnergyVolumeAt(const levels::Level& level, int32_t cell,
                             const char* method) {
-	(void)cell;
 	if (std::strcmp(level.javaClassName(), kCavesBossLevel) == 0) {
-		unportedMethod(method,
-		               "levels.CavesBossLevel$PylonEnergy (DM300.java)");
+		static const spd::Class* const cls = spd::findClass(kPylonEnergy);
+		if (cls == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"%s: CavesBossLevel$PylonEnergy is not registered", method);
+		}
+		return blobs::Blob::volumeAt(cell, cls);
 	}
 	return 0;
 }
 
-// Java: ((CavesBossLevel)Dungeon.level).activatePylon(). The DM300-side state
-// (pylonsActivated, spend, chargeAnnounced) is updated by supercharge(); the
-// level-side pylon activation belongs to the unported CavesBossLevel and is
-// documented here instead of being silently invented.
-void activatePylonOnLevel(const levels::Level& level, const char* method) {
+// Java: ((CavesBossLevel)Dungeon.level).activatePylon(). The cast is checked
+// by dotted name (-fno-rtti); a plain Level (a test fixture) has no pylon
+// sockets, so it is a no-op there exactly as before -- in the game DM300 only
+// exists on a CavesBossLevel.
+void activatePylonOnLevel(levels::Level& level) {
 	if (std::strcmp(level.javaClassName(), kCavesBossLevel) == 0) {
-		unportedMethod(method, "levels.CavesBossLevel::activatePylon");
+		static_cast<levels::CavesBossLevel&>(level).activatePylon();
 	}
 }
 
@@ -309,6 +329,23 @@ const messages::MessageClass* dm300MessageClass() {
 	static const messages::MessageClass kDM300Class{kName, &kMobClass};
 	return &kDM300Class;
 }
+
+// Messages.get(GnollGeomancer.class, "rockfall_kill") chain
+// (DM300.java:701): Object -> Actor -> Char -> Mob -> GnollGeomancer.
+const messages::MessageClass kGnollMsgObjectClass{"java.lang.Object",
+                                                  nullptr};
+const messages::MessageClass kGnollMsgActorClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+	&kGnollMsgObjectClass};
+const messages::MessageClass kGnollMsgCharClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.Char",
+	&kGnollMsgActorClass};
+const messages::MessageClass kGnollMsgMobClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob",
+	&kGnollMsgCharClass};
+const messages::MessageClass kMsgGnollGeomancerClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGeomancer",
+	&kGnollMsgMobClass};
 
 // The registry entry for ToxicGas lives in ToxicGas.cpp together with its
 // SPD_REGISTER_CLASS. Blob::seed resolves the gas by NAME at runtime, a lookup
@@ -538,11 +575,19 @@ bool DM300::act() {
 						lastAbility = GAS;
 						turnsSinceLastAbility = 0;
 
-						if (static_cast<Char&>(*this).sprite != nullptr) {
-							unportedMethod("DM300::act()",
-							               "DM300Sprite::zap (DM300.java:214)");
+						// Java: if (sprite != null && (sprite.visible ||
+						//       enemy.sprite.visible)) { sprite.zap(enemy.pos);
+						//       return false; } else { ventGas(enemy);
+						//       Sample...GAS; return true; } (:213-220)
+						if (spriteBranch(*this, enemy)) {
+							static_cast<sprites::DM300Sprite*>(
+								static_cast<Char&>(*this).sprite)
+								->zap(enemy->pos);
+							return false;
 						}
 						ventGas(enemy);
+						watabou::noosa::Sample::instance().play(
+							Assets::Sounds::GAS);
 						return true;
 					} else if (enemy->paralysed <= 0) {
 						// if we can't gas, or if target is inorganic then
@@ -550,12 +595,16 @@ bool DM300::act() {
 						// don't want to stunlock them
 						lastAbility = ROCKS;
 						turnsSinceLastAbility = 0;
-						if (static_cast<Char&>(*this).sprite != nullptr) {
-							unportedMethod(
-								"DM300::act()",
-								"DM300Sprite::slam (DM300.java:227)");
+						// Java: (:226-233) -- same either/or as above.
+						if (spriteBranch(*this, enemy)) {
+							static_cast<sprites::DM300Sprite*>(
+								static_cast<Char&>(*this).sprite)
+								->slam(enemy->pos);
+							return false;
 						}
 						dropRocks(enemy);
+						watabou::noosa::Sample::instance().play(
+							Assets::Sounds::ROCKS);
 						return true;
 					}
 				}
@@ -590,18 +639,28 @@ bool DM300::act() {
 						Random::NormalIntRange(MIN_COOLDOWN, maxCooldown);
 
 					if (lastAbility == GAS) {
-						if (static_cast<Char&>(*this).sprite != nullptr) {
-							unportedMethod("DM300::act()",
-							               "DM300Sprite::zap (DM300.java:265)");
+						// Java: (:264-272) -- sprite branch first.
+						if (spriteBranch(*this, enemy)) {
+							static_cast<sprites::DM300Sprite*>(
+								static_cast<Char&>(*this).sprite)
+								->zap(enemy->pos);
+							return false;
 						}
 						ventGas(enemy);
+						watabou::noosa::Sample::instance().play(
+							Assets::Sounds::GAS);
 						return true;
 					}
-					if (static_cast<Char&>(*this).sprite != nullptr) {
-						unportedMethod("DM300::act()",
-						               "DM300Sprite::slam (DM300.java:275)");
+					// Java: (:273-281) -- same either/or for the rocks.
+					if (spriteBranch(*this, enemy)) {
+						static_cast<sprites::DM300Sprite*>(
+							static_cast<Char&>(*this).sprite)
+							->slam(enemy->pos);
+						return false;
 					}
 					dropRocks(enemy);
+					watabou::noosa::Sample::instance().play(
+						Assets::Sounds::ROCKS);
 					return true;
 				}
 			}
@@ -663,14 +722,27 @@ void DM300::move(int step, bool travelling) {
 
 		if (heroFovAt(level, pos, "DM300::move()")) {
 			if (this->buff(kBarrier) == nullptr) {
-				// Java: GLog.w(Messages.get(this, "shield")); -- unported UI.
+				// Java: GLog.w(Messages.get(this, "shield"));
+				utils::GLog::w(
+					messages::Messages::get(dm300MessageClass(), "shield"));
 			}
-			// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING); -- SFX.
+			// Java: Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+			watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
+			// Java: sprite.emitter().start(SparkParticle.STATIC, 0.05f, 20);
+			//       sprite.showStatusWithIcon(CharSprite.POSITIVE,
+			//           Integer.toString(30 + (HT - HP)/10),
+			//           FloatingText.SHIELDING);
 			if (static_cast<Char&>(*this).sprite != nullptr) {
-				unportedMethod(
-					"DM300::move()",
-					"DM300Sprite particles and showStatusWithIcon "
-					"(DM300.java:339-340)");
+				watabou::noosa::particles::Emitter* const emitter =
+					static_cast<Char&>(*this).sprite->emitter();
+				if (emitter != nullptr) {
+					emitter->start(
+						effects::particles::SparkParticle::STATIC, 0.05f, 20);
+				}
+				static_cast<Char&>(*this).sprite->showStatusWithIcon(
+					sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(30 + (HT - HP) / 10)),
+					effects::FloatingText::SHIELDING);
 			}
 		}
 
@@ -905,16 +977,24 @@ bool DM300::isInvulnerable(const char* effect) {
 // Java: public void supercharge() (:523-535)
 void DM300::supercharge() {
 	supercharged = true;
-	activatePylonOnLevel(levelOrThrow("DM300::supercharge()"),
-	                     "DM300::supercharge()");
+	activatePylonOnLevel(levelOrThrow("DM300::supercharge()"));
 	pylonsActivated++;
 
 	spend(Dungeon::isChallenged(Challenges::STRONGER_BOSSES) ? 2.0f : 3.0f);
-	// Java: yell(Messages.get(this, "charging")); -- GLog is unported UI.
+	// Java: yell(Messages.get(this, "charging"));
+	yell(messages::Messages::get(dm300MessageClass(), "charging"));
+	// Java: sprite.showStatus(CharSprite.POSITIVE,
+	//       Messages.get(this, "invulnerable"));
+	//       ((DM300Sprite)sprite).updateChargeState(true);
+	//       ((DM300Sprite)sprite).charge();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("DM300::supercharge()",
-		               "DM300Sprite::showStatus/updateChargeState/charge "
-		               "(DM300.java:530-532)");
+		static_cast<Char&>(*this).sprite->showStatus(
+			sprites::CharSprite::POSITIVE,
+			messages::Messages::get(dm300MessageClass(), "invulnerable"));
+		sprites::DM300Sprite* const dmSprite =
+			static_cast<sprites::DM300Sprite*>(static_cast<Char&>(*this).sprite);
+		dmSprite->updateChargeState(true);
+		dmSprite->charge();
 	}
 	chargeAnnounced = false;
 }
@@ -928,8 +1008,9 @@ bool DM300::isSupercharged() {
 void DM300::loseSupercharge() {
 	supercharged = false;
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("DM300::loseSupercharge()",
-		               "DM300Sprite::updateChargeState (DM300.java:543)");
+		// Java: ((DM300Sprite)sprite).updateChargeState(false);
+		static_cast<sprites::DM300Sprite*>(static_cast<Char&>(*this).sprite)
+			->updateChargeState(false);
 	}
 
 	// adjust turns since last ability to prevent DM immediately using an
@@ -938,9 +1019,11 @@ void DM300::loseSupercharge() {
 		std::min(turnsSinceLastAbility, MIN_COOLDOWN - 3);
 
 	if (pylonsActivated < totalPylonsToActivate()) {
-		// Java: yell(Messages.get(this, "charge_lost")); -- GLog.
+		// Java: yell(Messages.get(this, "charge_lost"));
+		yell(messages::Messages::get(dm300MessageClass(), "charge_lost"));
 	} else {
-		// Java: yell(Messages.get(this, "pylons_destroyed")); -- GLog.
+		// Java: yell(Messages.get(this, "pylons_destroyed"));
+		yell(messages::Messages::get(dm300MessageClass(), "pylons_destroyed"));
 		// Java: BossHealthBar.bleed(true); -- unported UI.
 		// Java: Music fade/CAVES_BOSS_FINALE -- unported audio.
 	}
@@ -1018,7 +1101,8 @@ bool DM300::getCloser(int target) {
 		}
 	}
 	if (bestpos != pos) {
-		// Java: Sample.INSTANCE.play(Assets.Sounds.ROCKS); -- SFX.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::ROCKS);
 
 		for (const int32_t offset : PathFinder::NEIGHBOURS9) {
 			const int32_t cell = pos + offset;
@@ -1031,12 +1115,18 @@ bool DM300::getCloser(int target) {
 				//       if (!CavesBossLevel.diggableArea.inside(p)) continue;
 				//       Level.set(pos+i, Terrain.EMPTY_DECO);
 				//       GameScene.updateMap(pos+i);
-				// CavesBossLevel.gate and diggableArea are unported, so
-				// whether this wall may be broken cannot be decided.
-				unportedMethod(
-					"DM300::getCloser()",
-					"levels.CavesBossLevel::gate/diggableArea and "
-					"GameScene::updateMap (DM300.java:624-636)");
+				const watabou::utils::Point p = level.cellToPoint(cell);
+				const watabou::utils::Rect& gate =
+					levels::CavesBossLevel::gate;
+				if (p.y < gate.bottom && p.x >= gate.left - 2 &&
+				    p.x < gate.right + 2) {
+					continue;  // don't break the gate or its walls
+				}
+				if (!levels::CavesBossLevel::diggableArea.inside(p)) {
+					continue;  // don't break walls out of the boss arena
+				}
+				levels::Level::set(cell, levels::Terrain::EMPTY_DECO);
+				scenes::GameScene::updateMap(cell);
 			}
 			// Java: if (Dungeon.level.blobs.get(WallOfLight.LightWall.class)
 			//           != null) ...clear(pos+i);
@@ -1189,8 +1279,15 @@ void DM300::FallingRockBuff::affectChar(Char* ch) {
 	} else if (ch == Dungeon::heroChar()) {
 		// Java: Dungeon.fail( target );
 		//       GLog.n( Messages.get( GnollGeomancer.class, "rockfall_kill" ) );
-		unportedMethod("DM300$FallingRockBuff::affectChar()",
-		               "Dungeon::fail and GLog (DM300.java:699-701)");
+		if (target == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"DM300$FallingRockBuff::affectChar(): target is null "
+				"(DM300.java:700 passes it to Dungeon.fail)");
+		}
+		Dungeon::fail(spd::findClass(target->javaClassName()));
+		utils::GLog::n(messages::Messages::get(&kMsgGnollGeomancerClass,
+		                                      "rockfall_kill"));
 	}
 }
 

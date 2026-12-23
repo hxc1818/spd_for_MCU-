@@ -11,6 +11,7 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.h"
@@ -20,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -152,8 +154,10 @@ void FlashBangBomb::explode(int32_t cell) {
 		//           GLog.n(Messages.get(this, "ondeath"));
 		//           Dungeon.fail(this); } (:82-86)
 		if (isDungeonHero(*ch) && !ch->isAlive()) {
-			unportedMethod("FlashBangBomb::explode(hero death)",
-			               "Badges, GLog and Dungeon::fail");
+			Badges::validateDeathFromFriendlyMagic();
+			utils::GLog::n(
+				messages::Messages::get(messageClass(), "ondeath"));
+			Dungeon::fail(spd::findClass(javaClassName()));
 		}
 	}
 

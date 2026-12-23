@@ -9,11 +9,14 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollSapper.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GnollRockfallTrap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -45,14 +48,6 @@ const char* const kGnollGuardName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard";
 const char* const kGnollSapperName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollSapper";
-
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Java indexes level.map[cell] unchecked.
 int32_t& mapAt(Level& level, int cell, const char* where) {
@@ -192,9 +187,8 @@ void MineLargeRoom::paint(Level& level) {
 		const spd::Ref<actors::mobs::Mob> s =
 			newMobFromRegistry(kGnollSapperName, "MineLargeRoom::paint");
 		s->pos = sapperPos;
-		// Java: s.spawnPos = s.pos; -- GnollSapper::spawnPos has no C++ port.
-		unportedMethod("MineLargeRoom::paint(spawnPos)",
-		               "GnollSapper::spawnPos");
+		// Java: s.spawnPos = s.pos; -- the registry entry is GnollSapper.
+		static_cast<actors::mobs::GnollSapper&>(*s).spawnPos = s->pos;
 		level.mobs.add(s);
 
 		int guardPos;
@@ -209,8 +203,7 @@ void MineLargeRoom::paint(Level& level) {
 		g->pos = guardPos;
 		level.mobs.add(g);
 		// Java: s.linkPartner(g);
-		unportedMethod("MineLargeRoom::paint(linkPartner)",
-		               "GnollSapper::linkPartner");
+		static_cast<actors::mobs::GnollSapper&>(*s).linkPartner(g.get());
 
 		const int barricades = Random::Int(2) == 0 ? 2 : 1;
 		for (int i = 0; i < barricades; i++) {
@@ -231,13 +224,28 @@ void MineLargeRoom::paint(Level& level) {
 		// the exclusive ones (Room.h's shadowing note), so compute it here.
 		const int area = width() * height();
 		const int traps = area > 150 ? 3 : 2;
-		if (traps > 0) {
-			// Java: do { r = random(2); } while (map != EMPTY || ...);
+		for (int i = 0; i < traps; i++) {
+			// Java: Point r;
+			//       do { r = random(2); } while (level.map[level.pointToCell(r)]
+			//               != Terrain.EMPTY
+			//               || level.pointToCell(r) == sapperPos
+			//               || level.pointToCell(r) == guardPos);
 			//       Painter.set(level, r, Terrain.TRAP);
 			//       level.setTrap(new GnollRockfallTrap().reveal(),
 			//                     level.pointToCell(r));
-			unportedMethod("MineLargeRoom::paint(traps)",
-			               "Level::setTrap");
+			Point r;
+			int cell;
+			do {
+				r = random(2);
+				cell = level.pointToCell(r);
+			} while (mapAt(level, cell, "MineLargeRoom::paint") !=
+				         Terrain::EMPTY ||
+			         cell == sapperPos || cell == guardPos);
+			Painter::set(level, r, Terrain::TRAP);
+			const spd::Ref<traps::Trap> trap =
+				spd::makeRef<traps::GnollRockfallTrap>();
+			trap->reveal();
+			level.setTrap(trap, cell);
 		}
 
 		for (const Point& p : getPoints()) {

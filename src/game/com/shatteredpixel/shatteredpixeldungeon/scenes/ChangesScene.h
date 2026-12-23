@@ -10,9 +10,8 @@
 // landscape screens a right pane shows the details of the selected entry.
 //
 // PORT NOTES / SEAMS
-//   * windows.IconTitle is the real port now; changeTitle_ is that type. The
-//     exit control is still a StyledButton with Java's position/role: the port's
-//     ui.ExitButton would quit from a menu scene (see JournalScene.h).
+//   * windows.IconTitle and ui.ExitButton are the real ports; changeTitle_ is
+//     that type and the exit control is Java's ExitButton at its position.
 //   * PixelScene::getCommonInsets() is not declared in the ported PixelScene.
 //     commonInsets() below returns an empty rect (the HAL has no system bars or
 //     cutouts), documented per scene.

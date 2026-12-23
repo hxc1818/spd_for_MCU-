@@ -120,10 +120,12 @@ public:
 	// C++ SHADOW: Level::rollForChampion is non-virtual.
 	void rollForChampion(spd::Ref<actors::mobs::Mob> m);
 
-	// --- loot API, declared for the treasure rooms; GUARDED bodies ----------
-	// Java: public Item createEquipment(int lootTier) (:381-426)
+	// --- loot API, declared for the treasure rooms ---------------------------
+	// Java: public Item createEquipment(int lootTier) (:381-426). GUARDED:
+	// setupEquipmentAtTier() is not ported.
 	spd::Ref<items::Item> createEquipment(int lootTier);
-	// Java: public Item createConsumabe(int tier) (:485-491)
+	// Java: public Item createConsumabe(int tier) (:485-491). GUARDED:
+	// setupConsumables() is not ported.
 	spd::Ref<items::Item> createConsumabe(int tier);
 	// Java: public Item findT2SolveItem() (:515-526)
 	spd::Ref<items::Item> findT2SolveItem();

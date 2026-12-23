@@ -10,20 +10,22 @@
 // III, ...) per message, plus the same full-screen close-on-click blocker as
 // WndChanges.
 //
-// PORT NOTE / SEAM: Java extends windows.WndTabbed, which is ported but not
-// adopted here yet. This class keeps the window contract -- blocker, title,
-// all message bodies -- on top of WndTitledMessage, joining the pages with a
-// blank line instead of tabs. When it adopts WndTabbed, the body becomes the
-// tab layout plus select(0); the public constructor does not change.
-// numToNumeral() is already ported below so the tab labels can be reused
-// verbatim.
+// PORT NOTES:
+//   * Java extends windows.WndTabbed; so does this, with the blocker, IconTitle,
+//     one RenderedTextBlock per message and a LabeledTab whose select() also
+//     toggles its text (a file-local subclass replaces Java's anonymous one).
+//   * The message text is a ui::RenderedTextBlock (Java's type) rather than the
+//     PixelScene BitmapText seam: maxWidth/height are exactly the Java API.
+//   * numToNumeral() is private in Java and public here because the tests pin
+//     the tab labels.
 #pragma once
 
 #include <string>
 #include <vector>
 
 #include "compat/compat.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTabbed.h"
 #include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
@@ -34,7 +36,7 @@ namespace shatteredpixeldungeon {
 namespace ui {
 namespace changelist {
 
-class WndChangesTabbed : public windows::WndTitledMessage {
+class WndChangesTabbed : public windows::WndTabbed {
 public:
 	// Java: public WndChangesTabbed( Image icon, String title,
 	//                               String... messages )
@@ -42,9 +44,19 @@ public:
 	                 const std::string& title,
 	                 const std::vector<std::string>& messages);
 
-	// Java: private String numToNumeral( int num ) -- ported even though the
-	// tab bar itself is deferred (see the header note).
+	// Java: private String numToNumeral( int num ) -- the tab labels.
 	static std::string numToNumeral(int num);
+
+	// Java: protected static final int WIDTH_MIN = 120; WIDTH_MAX = 220;
+	// GAP = 2; kept protected like Java.
+protected:
+	static constexpr int WIDTH_MIN = 120;
+	static constexpr int WIDTH_MAX = 220;
+	static constexpr int GAP = 2;
+
+private:
+	// Java: private ArrayList<RenderedTextBlock> texts = new ArrayList<>();
+	std::vector<spd::Ref<ui::RenderedTextBlock>> texts;
 };
 
 }  // namespace changelist

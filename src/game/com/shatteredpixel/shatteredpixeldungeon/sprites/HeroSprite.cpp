@@ -47,11 +47,9 @@ private:
 
 }  // namespace
 
-// Java: HeroClass.spritesheet() (HeroClass.java:296-311). HeroClass is lane
-// D's file and its spritesheet() is still a documented seam, so the exact Java
-// mapping is kept here.
-// TODO(Wave 39 lane A): move into HeroClass::spritesheet() (actors/hero/
-// HeroClass.cpp) once lane D ports it.
+// Java: HeroClass.spritesheet() (HeroClass.java:296-311). HeroClass does not
+// declare spritesheet() yet (it lives outside this lane), so the exact Java
+// mapping is kept here and shared by every sprite/scene that needs it.
 const char* HeroSprite::sheetFor(hero::HeroClass cls) {
 	switch (cls) {
 	case hero::HeroClass::MAGE:

@@ -15,8 +15,8 @@
 //     HeroClass::armorAbilities(), HeroIcon(ArmorAbility), WndInfoArmorAbility
 //     and KingsCrown::upgradeArmor() (whose ClassArmor tail refuses in the
 //     items layer -- see KingsCrown.h).
-//   * IconButton::hoverText() has no C++ counterpart in the ported Button, so
-//     that override is a documented omission.
+//   * IconButton::hoverText() feeds Button's Tooltip hook (Tooltip is
+//     ported).
 #pragma once
 
 #include "compat/compat.h"

@@ -207,10 +207,12 @@ bool PitfallTrap::DelayedPit::act() {
 					Dungeon::dropToChasm(item);
 				}
 				if (heap->sprite != nullptr) {
-					// ItemSprite and the scene are unported; refuse instead
-					// of faking the visual teardown.
+					// Java: heap.sprite.kill(); GameScene.discard(heap);
+					//       heap.sprite.drop(); (:125-127)
+					// ItemSprite::kill/drop are ported; GameScene::discard
+					// (which recycles a DiscardedItemSprite) is not.
 					unportedMethod("PitfallTrap$DelayedPit::act(heap)",
-					               "ItemSprite::kill/drop and GameScene::discard");
+					               "GameScene::discard (DiscardedItemSprite)");
 				}
 				// With no sprite, kill()/drop()/discard() are visual-only:
 				// documented no-ops. The heap removal is real state.

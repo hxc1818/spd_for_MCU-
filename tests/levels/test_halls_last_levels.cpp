@@ -25,11 +25,6 @@
 //   * tileName()/tileDesc(): HallsBossLevel and LastLevel use the HallsLevel
 //     message chain exactly like HallsLevel, DeadEndLevel keeps Level's.
 //
-// FATAL PATHS (documented, not run): HallsBossLevel::activateTransition() with
-// the Amulet refuses loudly (WndOptions/AscensionChallenge unported), and
-// LastLevel::createItems() is loud until Amulet resolves and Level::drop()
-// lands. Both abort the process.
-//
 // No gtest: plain checks and a nonzero exit.
 
 #include <cstdint>

@@ -97,8 +97,7 @@ protected:
 	// Java: @Override protected void onClick() (:146-152)
 	void onClick() override;
 
-	// Java: @Override protected String hoverText() (:154-162). Port-only
-	// declaration: Button has no hover hook in this build.
+	// Java: @Override protected String hoverText() (:154-162).
 	std::string hoverText() override;
 
 private:

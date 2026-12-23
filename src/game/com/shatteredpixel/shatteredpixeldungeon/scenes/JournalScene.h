@@ -13,15 +13,10 @@
 //   * WndJournal and its BadgesTab/CatalogTab/GuideTab/AlchemyTab are built in
 //     WndJournal.cpp; JournalScene.cpp constructs the selected one through
 //     WndJournal::createSceneTab.
-//   * ExitButton is not ported. ExitButton below is the local equivalent: an
-//     IconButton with the EXIT icon, Java's desktop size (20x20) and the BACK
-//     key action, switching no-fade to TitleScene.
+//   * ui::ExitButton is the real port and is used directly: from any live
+//     scene it switches no-fade to TitleScene (Java's non-TitleScene branch,
+//     which is JournalScene), and it sizes itself 20x20 on desktop.
 //   * windows.IconTitle is the real port now; the scene uses it directly.
-//   * ui.ExitButton is not swapped in: its port decides "quit vs return to
-//     title" from !PixelScene::inGameScene, which is false in every menu scene,
-//     so it would quit instead of returning to the title. The local EXIT
-//     control keeps Java's JournalScene behaviour until ExitButton carries a
-//     scene-kind check.
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene.
 //     commonInsets() returns an empty rect: the HAL has no system bars or
 //     cutouts. Same rectangle, same layout arithmetic.
@@ -33,8 +28,8 @@
 //   * Badges.loadGlobal()/saveGlobal() and Journal.loadGlobal() are wired
 //     through the ported FileUtils; a missing save file is an empty profile.
 //   * Music.playTracks(THEME_1, THEME_2) with the loop flag off matches Java.
-//   * StyledButton.hoverText() has no counterpart in the ported Button; the
-//     tooltips are therefore not shown.
+//   * StyledButton.hoverText() feeds Button's Tooltip hook (Tooltip is
+//     ported), so the tooltips are shown.
 #pragma once
 
 #include "compat/compat.h"

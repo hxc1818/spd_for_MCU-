@@ -3,10 +3,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/remains/TornPage.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -40,17 +45,17 @@ void TornPage::doEffect(actors::hero::Hero* hero) {
 	const int32_t toHeal = spd::Math::round(static_cast<float>(hero->HT) / 10.0f);
 	hero->HP = spd::Math::min(hero->HP + toHeal, hero->HT);
 
-	// Java: hero.sprite.showStatusWithIcon(CharSprite.POSITIVE,
-	//     Integer.toString(toHeal), FloatingText.HEALING); (:41)
-	// CharSprite and FloatingText are unported. A headless hero has no
-	// sprite, which is Java's own no-op state; a real sprite refuses.
+	// Java (:41): hero.sprite.showStatusWithIcon(CharSprite.POSITIVE,
+	//     Integer.toString(toHeal), FloatingText.HEALING).
 	if (hero->sprite != nullptr) {
-		unportedMethod("TornPage::doEffect(healing text)",
-		               "CharSprite and FloatingText");
+		hero->sprite->showStatusWithIcon(
+			actors::sprites::CharSprite::POSITIVE,
+			spd::String(std::to_string(toHeal).c_str()),
+			effects::FloatingText::HEALING);
 	}
 
-	// Java (:42): Sample.INSTANCE.play(Assets.Sounds.READ) -- audio only; the
-	// sound id is an unported Assets constant.
+	// Java (:42): Sample.INSTANCE.play(Assets.Sounds.READ).
+	watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
 }
 
 // ---------------------------------------------------------------------------

@@ -48,11 +48,11 @@
 //
 // SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
 // .cpp):
-//   * CharSprite / VaultBossElementalSprite / particles / CellEmitter -- the
-//     sprite package is unported. Every visual branch is skipped while the
-//     headless sprite is null (the only representable state) and refuses
-//     loudly if a sprite ever exists. Samples and GLog lines are audio/text
-//     only and are skipped with a comment.
+//   * The sprite layer is reached only when a scene attached a sprite:
+//     VaultBossElementalSprite, CharSprite, the particle factories,
+//     CellEmitter, Lightning and Sample are ported and called for real.
+//     Headless Char::sprite is null, so every visual branch is guarded (Java
+//     would NPE).
 //   * BossHealthBar / AttackIndicator -- unported UI. bossBarAssigned is the
 //     documented stand-in for assignBoss() (the DM300 convention); the
 //     AttackIndicator update is skipped.
@@ -60,11 +60,10 @@
 //     only be an exact class-name test under -fno-rtti: a CONCRETE wand's own
 //     class name does not match the Wand base name. Documented at the site.
 //   * Dungeon.hero.belongings.charge(0.2f) is unported -> loud refusal.
-//   * Badges/Dungeon.fail on the hero-killed tails -> loud refusal.
 //   * GameScene.checkedCell / bossSlain -- GameScene is ported without those;
 //     skipped headless and refused when a scene exists. targetedCell is
 //     wired (a no-op without a scene).
-//   * Dungeon.observe() -- a loud stub; only called when a hero exists.
+//   * Dungeon.observe() is ported; it is only called when a hero exists.
 //
 // C++ SHADOWS, NOT OVERRIDES (the frozen base declares them non-virtual):
 //   * aggro(Char*)  -- Mob.h:273.

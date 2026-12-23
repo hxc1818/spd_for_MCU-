@@ -36,13 +36,20 @@ const char* const kHalls =
 }  // namespace
 
 // Java (:29-37).
-spd::Ref<DocumentPage> RegionLorePage::pageForDoc(Document* doc) {
-	(void)doc;
-	// Java switches over SEWERS_GUARD/PRISON_WARDEN/CAVES_EXPLORER/
-	// CITY_WARLOCK/HALLS_KING (SEWERS_GUARD is also the default). The enum
-	// constants live in journal.Document, which is not ported, so no page can
-	// be selected honestly.
-	unportedMethod("RegionLorePage::pageForDoc", "journal.Document");
+spd::Ref<DocumentPage> RegionLorePage::pageForDoc(Document::Type doc) {
+	switch (doc) {
+		case Document::Type::PRISON_WARDEN:
+			return spd::makeRef<Prison>();
+		case Document::Type::CAVES_EXPLORER:
+			return spd::makeRef<Caves>();
+		case Document::Type::CITY_WARLOCK:
+			return spd::makeRef<City>();
+		case Document::Type::HALLS_KING:
+			return spd::makeRef<Halls>();
+		case Document::Type::SEWERS_GUARD:
+		default:
+			return spd::makeRef<Sewers>();
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -53,8 +60,8 @@ spd::Ref<DocumentPage> RegionLorePage::pageForDoc(Document* doc) {
 RegionLorePage::Sewers::Sewers() {}
 
 // Java (:44-47): return Document.SEWERS_GUARD;
-DocumentPage::Document* RegionLorePage::Sewers::document() const {
-	unportedMethod("RegionLorePage.Sewers::document", "journal.Document");
+DocumentPage::Document::Type RegionLorePage::Sewers::document() const {
+	return Document::SEWERS_GUARD;
 }
 
 const char* RegionLorePage::Sewers::javaClassName() const {
@@ -84,8 +91,8 @@ bool RegionLorePage::Sewers::isInstanceOf(const char* javaClassName) const {
 RegionLorePage::Prison::Prison() {}
 
 // Java (:55-58): return Document.PRISON_WARDEN;
-DocumentPage::Document* RegionLorePage::Prison::document() const {
-	unportedMethod("RegionLorePage.Prison::document", "journal.Document");
+DocumentPage::Document::Type RegionLorePage::Prison::document() const {
+	return Document::PRISON_WARDEN;
 }
 
 const char* RegionLorePage::Prison::javaClassName() const {
@@ -115,8 +122,8 @@ bool RegionLorePage::Prison::isInstanceOf(const char* javaClassName) const {
 RegionLorePage::Caves::Caves() {}
 
 // Java (:66-69): return Document.CAVES_EXPLORER;
-DocumentPage::Document* RegionLorePage::Caves::document() const {
-	unportedMethod("RegionLorePage.Caves::document", "journal.Document");
+DocumentPage::Document::Type RegionLorePage::Caves::document() const {
+	return Document::CAVES_EXPLORER;
 }
 
 const char* RegionLorePage::Caves::javaClassName() const {
@@ -146,8 +153,8 @@ bool RegionLorePage::Caves::isInstanceOf(const char* javaClassName) const {
 RegionLorePage::City::City() {}
 
 // Java (:77-80): return Document.CITY_WARLOCK;
-DocumentPage::Document* RegionLorePage::City::document() const {
-	unportedMethod("RegionLorePage.City::document", "journal.Document");
+DocumentPage::Document::Type RegionLorePage::City::document() const {
+	return Document::CITY_WARLOCK;
 }
 
 const char* RegionLorePage::City::javaClassName() const {
@@ -177,8 +184,8 @@ bool RegionLorePage::City::isInstanceOf(const char* javaClassName) const {
 RegionLorePage::Halls::Halls() {}
 
 // Java (:88-91): return Document.HALLS_KING;
-DocumentPage::Document* RegionLorePage::Halls::document() const {
-	unportedMethod("RegionLorePage.Halls::document", "journal.Document");
+DocumentPage::Document::Type RegionLorePage::Halls::document() const {
+	return Document::HALLS_KING;
 }
 
 const char* RegionLorePage::Halls::javaClassName() const {

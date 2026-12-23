@@ -5,12 +5,21 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/ArmorAbility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChooseAbility.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -23,6 +32,10 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.KingsCrown";
+// Java's `ability instanceof Ratmogrify`. Ratmogrify has no subclasses, so the
+// exact runtime name is the same test.
+const char* const kRatmogrifyName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.Ratmogrify";
 
 }  // namespace
 
@@ -53,11 +66,14 @@ void KingsCrown::execute(actors::hero::Hero* hero, const spd::String& action) {
 		}
 		if (hero->belongings.armor() != nullptr) {
 			// Java: GameScene.show(new WndChooseAbility(this,
-			// hero.belongings.armor(), hero)); -- the window drives
-			// upgradeArmor(); unported UI, refuses.
-			unportedMethod("KingsCrown::execute(WEAR)", "WndChooseAbility");
+			// hero.belongings.armor(), hero));
+			scenes::GameScene::show(spd::makeRef<windows::WndChooseAbility>(
+				this, hero->belongings.armor().get(), *hero));
+		} else {
+			// Java: GLog.w(Messages.get(this, "naked"));
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "naked"));
 		}
-		// Java: else GLog.w(Messages.get(this, "naked")); -- log only.
 	}
 }
 
@@ -83,26 +99,56 @@ void KingsCrown::upgradeArmor(
 	}
 
 	detach(&hero->belongings.backpack);
-	// Java: Catalog.countUse(getClass()); -- journal state, Catalog unported.
+	// Java: Catalog.countUse(getClass());
+	journal::Catalog::countUse(spd::findClass(javaClassName()));
 
 	// Java: hero.sprite.emitter().burst( Speck.factory( Speck.CROWN), 12 );
-	// Particle VFX only.
+	if (hero->sprite != nullptr) {
+		watabou::noosa::particles::Emitter* const emitter =
+			hero->sprite->emitter();
+		if (emitter != nullptr) {
+			emitter->burst(effects::Speck::factory(effects::Speck::CROWN), 12);
+		}
+	}
 
 	hero->spend(actors::Actor::TICK);
 	hero->busy();
 
 	if (armor != nullptr) {
 		// Java: GLog.p(Messages.get(this, ability instanceof Ratmogrify ?
-		// "ratgraded" : "upgraded")); -- log only.
+		//     "ratgraded" : "upgraded"));
+		utils::GLog::p(messages::Messages::get(
+			messageClass(),
+			ability != nullptr &&
+					std::strcmp(ability->javaClassName(),
+			                    kRatmogrifyName) == 0
+				? "ratgraded"
+				: "upgraded"));
+
 		// Java: ClassArmor classArmor = ClassArmor.upgrade(hero, armor);
-		unportedMethod("KingsCrown::upgradeArmor", "ClassArmor");
+		const spd::Ref<armor::ClassArmor> classArmor =
+			armor::ClassArmor::upgrade(*hero, *armor);
+		if (hero->belongings.armor().get() == armor) {
+			// Java: hero.belongings.armor = classArmor;
+			//       ((HeroSprite) hero.sprite).updateArmor();
+			//       classArmor.activate(hero);
+			// Belongings has no armor setter in the port.
+			unportedMethod("KingsCrown::upgradeArmor(equipped armor)",
+			               "a Belongings::armor setter");
+		} else {
+			armor->detach(&hero->belongings.backpack);
+			classArmor->collect(&hero->belongings.backpack);
+		}
 	}
 
 	hero->armorAbility = ability;
 	actors::hero::talent::initArmorTalents(*hero);
 
-	// Java: hero.sprite.operate(hero.pos); -- sprite.
-	//       Sample.INSTANCE.play(Assets.Sounds.MASTERY); -- audio.
+	// Java: hero.sprite.operate(hero.pos); Sample.INSTANCE.play(MASTERY);
+	if (hero->sprite != nullptr) {
+		hero->sprite->operate(hero->pos);
+	}
+	watabou::noosa::Sample::instance().play(Assets::Sounds::MASTERY);
 }
 
 // ---------------------------------------------------------------------------

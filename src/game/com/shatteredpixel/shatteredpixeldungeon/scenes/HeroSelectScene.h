@@ -12,9 +12,12 @@
 // options pane (custom seed, daily, challenges, randomised run).
 //
 // PORT NOTES / SEAMS
-//   * HeroClass.spritesheet()/splashArt() are not ported. The class interface
-//     icon (Icons::get) stands in for the button/hero art, and the splash
-//     background keeps its solid colour.
+//   * HeroClass.spritesheet()/splashArt() are not declared (HeroClass lives
+//     outside this lane). The class button slices the real hero sheet through
+//     HeroSprite::sheetFor() and the background loads the splash through the
+//     local heroSplashArt() mapping; both are the exact Java class -> asset
+//     tables. The staged splash files are PNG bytes under the .jpg names, so
+//     Texture::get decodes them; a missing asset keeps the solid fallback.
 //   * HeroClass.isUnlocked() is not ported; heroClassUnlocked() in the .cpp
 //     reproduces the Java body from Badges::isUnlocked and
 //     DeviceCompat::isDebug (WARRIOR always unlocked).
@@ -33,10 +36,11 @@
 //     through Dungeon::newGame() + GameScene.
 //   * GamesInProgress.checkAll() is real now: the daily duplicate check is
 //     ported.
-//   * TextureCache.createGradient()/createSolid() are not ported:
-//     gradientTexture() builds the same 1 x N ARGB stops directly and
-//     Texture::solid() backs the background colour.
-//   * SkinnedBlock is not ported; the portrait inset bar is a ColorBlock.
+//   * TextureCache is not a class in the port: gradientTexture() builds the
+//     same 1 x N ARGB stops directly and Texture::solid()/Texture::get() back
+//     the solid colours and asset textures (the software renderer's cache).
+//   * The portrait inset bar is a real SkinnedBlock over Texture::solid, like
+//     Java.
 //   * PixelScene.getCommonInsets() is not declared in the ported PixelScene;
 //     commonInsets() is an empty rect (the HAL has no system bars/cutouts).
 //   - Window.offset(Point) exists; the info windows are offset by a sixth of

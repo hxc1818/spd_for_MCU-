@@ -26,7 +26,8 @@
 //     boss.
 //   * ShatteredPixelDungeon.runOnRenderThread has no counterpart in the
 //     single-threaded port; the callbacks run inline (documented at the call).
-//   * The info button's hover text is the boss's Char::name() (virtual), which
+//   * The info button's hover text is the boss's name, resolved through
+//     Mob::messageClass() (Char::name() alone uses the base Char chain); it
 //     overrides Button's virtual hover hook.
 #pragma once
 

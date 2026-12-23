@@ -23,10 +23,13 @@
 //     FOV refresh, the Dungeon.findStep reachability probe, beckon, the
 //     unreachable-target ConeAOE gas/rock choice, the in-FOV ability choice
 //     with its weighted repetition rules, and the supercharged beckon branch;
+//     the sprite-visible ability branches defer to DM300Sprite's animation
+//     (returning false), the headless branch runs the ability immediately;
 //   * the four-argument attack shadow (:305-310);
 //   * chooseEnemy (:313-319), move (:322-346) including the INACTIVE_TRAP
-//     Barrier, speed (:349-351), getCloser's supercharged tunnelling
-//     (:605-663, level-owned parts guarded), description (:666-672);
+//     Barrier and its PylonEnergy check, speed (:349-351), getCloser's
+//     supercharged tunnelling (:605-663) including the gate/diggableArea wall
+//     carve, description (:666-672);
 //   * onZapComplete/ventGas (:368-402) including the delayed VFX-priority
 //     Actor that seeds ToxicGas just before the target acts;
 //   * onSlamComplete/dropRocks (:404-471): the two knockback cases through
@@ -39,21 +42,15 @@
 //     isAlive (:568-570);
 //   * the immunity/resistance initializer (:674-685);
 //   * FallingRockBuff (:687-706): the DM300/Pylon exclusion, the
-//     challenge-aware rock damage and Paralysis prolong.
+//     challenge-aware rock damage and Paralysis prolong, and the hero tail
+//     (Dungeon.fail + GLog).
 //
 // SEAMS / LIMITATIONS (unported dependencies, documented at each site in the
 // .cpp):
-//   * DM300Sprite/CharSprite -- the sprite package is unported. Every visual
-//     call is guarded by a null sprite (the only representable state) and a
-//     non-null sprite refuses loudly.
 //   * BossHealthBar -- unported UI. Its only gameplay effect is the
 //     "already assigned" gate around turnsSinceLastAbility = 0 in notice();
 //     the port models that with the bossBarAssigned field (a documented
 //     stand-in) and skips the bar itself.
-//   * CavesBossLevel -- unported. activatePylon(), PylonEnergy and the
-//     gate/diggableArea wall checks cannot exist in this build; each site
-//     documents what is skipped, and a level that actually claims to be
-//     CavesBossLevel refuses loudly at the missing member.
 //   * WallOfLight.LightWall, DriedRose.GhostHero -- unported; no instance can
 //     exist here, so their loops/clears have no subject.
 //   * MetalShard -- die() drops the 2-4 shards at the Java site (Level::drop,
@@ -62,9 +59,9 @@
 //     FlavourBuff directly and inlines the representable parts of
 //     DelayedRockFall (act, positions save/restore, affectChar/affectCell);
 //     the CellEmitter/EarthParticle visuals are skipped.
-//   * Badges, GLog, GameScene.bossSlain, Sample, Music and the sprite tails
-//     are unported UI/VFX/SFX; each is named where it would run.
-//     GameScene.targetedCell is wired (a no-op without a scene).
+//   * GameScene.bossSlain, Music and some sprite tails are unported UI/VFX;
+//     each is named where it would run. GameScene.targetedCell is wired (a
+//     no-op without a scene).
 //
 // NAME DEVIATIONS: none in the game logic. Java's private ability fields are
 // public here so the unit test can drive and observe them (the Goo

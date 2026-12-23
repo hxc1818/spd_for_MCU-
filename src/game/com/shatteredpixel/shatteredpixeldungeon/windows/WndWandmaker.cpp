@@ -212,16 +212,11 @@ void WndWandmaker::selectReward(spd::Ref<items::Item> reward) {
 
 	if (wandmaker) {
 		// Java: wandmaker.yell( Messages.get(this, "farewell",
-		//   Messages.titleCase(Dungeon.hero.name())) ); -- Mob::yell is
-		// GLog.newLine() + GLog.n( "%s: \"%s\" ", titleCase(name()), str ),
-		// inlined because yell() is not declared in the port.
-		utils::GLog::newLine();
-		utils::GLog::n(spd::String("%s: \"%s\" "),
-		               messages::Messages::titleCase(wandmaker->name()),
-		               messages::Messages::get(
-		                   &WND_WANDMAKER, "farewell",
-		                   messages::Messages::titleCase(hero ? hero->name()
-		                                                      : spd::String())));
+		//   Messages.titleCase(Dungeon.hero.name())) );
+		wandmaker->yell(messages::Messages::get(
+		    &WND_WANDMAKER, "farewell",
+		    messages::Messages::titleCase(
+		        hero ? hero->name() : spd::String())));
 		// Mob declares a sprite() method that hides Char's sprite field.
 		actors::sprites::CharSprite* sprite =
 		    static_cast<actors::Char*>(wandmaker)->sprite;

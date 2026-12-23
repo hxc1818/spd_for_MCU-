@@ -34,19 +34,15 @@
 //     exact JVM binary name.
 //
 // SEAMS / LIMITATIONS (each named at its site in the .cpp):
-//   * interact() (:192-266) needs Hero::belongings and the Pickaxe item, both
-//     unported; Char::interact (the non-hero branch) is unported too. It
-//     refuses loudly.
+//   * interact() (:192-266) needs the Pickaxe item (unported); the non-hero
+//     branch now calls Char::interact. The Pickaxe branch refuses loudly.
 //   * Blacksmith.Quest.beatBoss() in die() is an unported NPC (another
 //     Wave 32A worker owns actors/mobs/npcs): documented and skipped; the
 //     representable terrain-clearing loop after it is ported.
-//   * BossHealthBar (:290, :234, :404, :522), CellEmitter/Speck/Splash,
-//     Sample/Music/Game are unported VFX/SFX/UI: skipped where they have no
-//     game-state effect. Pushing is ported but visual-only, so its actor add
-//     is skipped too. The targeted-cell warnings are wired (no-ops without a
-//     scene).
-//   * Dungeon.level.drop (the DarkGold drop in carveRockAndDash) and
-//     Heap.sprite.drop are loud stubs; the drop site refuses.
+//   * BossHealthBar (:290, :234, :404, :522), Sample/Music/Game are unported
+//     VFX/SFX/UI: skipped where they have no game-state effect. Pushing is
+//     ported but visual-only, so its actor add is scheduled only with a
+//     sprite. The targeted-cell warnings are wired (no-ops without a scene).
 //   - heroShouldInteract()/getCloser()/getFurther()/beckon() are C++ SHADOWS:
 //     frozen Mob.h declares them non-virtual.
 //   * doRockThrowAttack's missile callback is asynchronous in Java; the port
@@ -236,12 +232,6 @@ public:
 
 	// Java: @Override public void restoreFromBundle(Bundle bundle) (:896-916)
 	void restoreFromBundle(spd::Bundle& bundle) override;
-
-protected:
-	// Java: Char.throwItems() (Char.java:211-226), called from Char::act()
-	// because this mob is IMMOVABLE. Reproduced for the representable state
-	// (no heap on the cell); a HEAP-typed heap refuses at the unported drop.
-	void throwItems() override;
 
 private:
 	// Java: private void carveRockAndDash() (:327-485)

@@ -21,14 +21,12 @@
 //     has no sample-loading entry point and Sample::play() takes a numeric id,
 //     so a placeholder id is played.
 //   * WndReforge applies Java's good-enchant/glyph upgrade, the Armor
-//     BrokenSeal drop and the badge validation; the MissileWeapon
-//     UpgradedSetTracker branch refuses loudly because its tracker is an
-//     unported stub in MissileWeapon.h.
+//     BrokenSeal drop, the badge validation and the MissileWeapon
+//     UpgradedSetTracker entry.
 //   * CharSprite/BlacksmithSprite ARE ported; the IconTitle icon uses
 //     Mob::newSprite() (the owning factory half of Java's troll.sprite()).
-//   * The troll's name comes through the Messages class chain built from
-//     troll.javaClassName(): Char::name() exists but walks the base
-//     Object->Actor->Char chain, which cannot resolve Blacksmith's name.
+//   * The troll's name resolves through Mob::messageClass(), which chains
+//     from the runtime class (Char::name() alone walks Object->Actor->Char).
 //   * Java's anonymous WndOptions bodies become the file-local
 //     LambdaOptions helper (a port-only convenience).
 #pragma once

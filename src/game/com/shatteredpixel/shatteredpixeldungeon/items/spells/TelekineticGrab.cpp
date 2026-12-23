@@ -14,6 +14,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -23,8 +26,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace spells {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -33,6 +34,12 @@ const char* const kPinCushion =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PinCushion";
 const char* const kDwarfKing =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DwarfKing";
+
+// Java: Messages.get(hero, ...) resolves against the Hero class. Hero declares
+// no messageClass() seam, so the descriptor is repeated here (the
+// WndWandmaker pattern); you_now_have lives under actors.hero.hero.
+const messages::MessageClass HERO_MESSAGES = {
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero", nullptr};
 
 bool solidAt(const levels::Level& level, int32_t pos, const char* where) {
 	if (pos < 0 || static_cast<size_t>(pos) >= level.solid.size()) {
@@ -103,12 +110,16 @@ void TelekineticGrab::affectTarget(mechanics::Ballistica& bolt,
 
 			if (item->doPickUp(&hero, ch->pos)) {
 				totalpickupTime += item->pickupDelay();
-				// GLog.i(...) -- the message log.
+				utils::GLog::i(messages::Messages::capitalize(
+					messages::Messages::get(&HERO_MESSAGES, "you_now_have",
+					                        item->name())));
 			} else {
-				// GLog.w(Messages.get(this, "cant_grab")) -- the message log.
+				utils::GLog::w(
+					messages::Messages::get(messageClass(), "cant_grab"));
 				level.drop(item, ch->pos);
 				if (level.heaps.find(ch->pos) != nullptr) {
-					// h.sprite.drop() -- the ItemSprite layer.
+					const spd::Ref<Heap> h = *level.heaps.find(ch->pos);
+					if (h->sprite != nullptr) h->sprite->drop();
 				}
 				break;
 			}
@@ -123,11 +134,11 @@ void TelekineticGrab::affectTarget(mechanics::Ballistica& bolt,
 		const spd::Ref<Heap>& h = *level.heaps.find(*bolt.collisionPos);
 
 		if (h->type != Heap::Type::HEAP) {
-			// GLog.w(Messages.get(this, "cant_grab")) -- the message log.
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "cant_grab"));
 			hero.spend(actors::Actor::TICK);
 			if (h->sprite != nullptr) {
-				unportedMethod("TelekineticGrab::affectTarget(h.sprite.drop)",
-				               "ItemSprite");
+				h->sprite->drop();
 			}
 		} else {
 			while (!h->isEmpty()) {
@@ -135,14 +146,15 @@ void TelekineticGrab::affectTarget(mechanics::Ballistica& bolt,
 				if (item->doPickUp(&hero, h->pos)) {
 					h->pickUp();
 					totalpickupTime += item->pickupDelay();
-					// GLog.i(...) -- the message log.
+					utils::GLog::i(messages::Messages::capitalize(
+						messages::Messages::get(&HERO_MESSAGES,
+						                        "you_now_have",
+						                        item->name())));
 				} else {
-					// GLog.w(Messages.get(this, "cant_grab")) -- the message
-					// log.
+					utils::GLog::w(messages::Messages::get(messageClass(),
+					                                      "cant_grab"));
 					if (h->sprite != nullptr) {
-						unportedMethod(
-							"TelekineticGrab::affectTarget(h.sprite.drop)",
-							"ItemSprite");
+						h->sprite->drop();
 					}
 					break;
 				}
@@ -155,7 +167,7 @@ void TelekineticGrab::affectTarget(mechanics::Ballistica& bolt,
 		}
 
 	} else {
-		// GLog.w(Messages.get(this, "no_target")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		hero.spend(actors::Actor::TICK);
 	}
 

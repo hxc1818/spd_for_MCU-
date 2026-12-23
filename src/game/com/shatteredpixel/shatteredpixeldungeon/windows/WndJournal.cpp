@@ -57,6 +57,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollingListPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndDocument.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournalItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndStory.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
@@ -131,33 +132,6 @@ spd::Ref<WndTabbed::Tab> lambdaTab(
 	return spd::makeRef<LambdaIconTab>(owner, std::move(icon),
 	                                  std::move(callback),
 	                                  std::move(hoverText));
-}
-
-// Java: Document.pageSprite(page) -- the UI asset id Document drops. The lore
-// documents use their region's page sprite; INTROS uses Icons.STAIRS.
-spd::Ref<watabou::noosa::Image> lorePageSprite(journal::Document::Type doc) {
-	switch (doc) {
-		case journal::Document::Type::INTROS:
-			return ui::get(ui::Icons::STAIRS);
-		case journal::Document::Type::SEWERS_GUARD:
-			return spd::makeRef<sprites::ItemSprite>(
-			    sprites::ItemSpriteSheet::SEWER_PAGE, nullptr);
-		case journal::Document::Type::PRISON_WARDEN:
-			return spd::makeRef<sprites::ItemSprite>(
-			    sprites::ItemSpriteSheet::PRISON_PAGE, nullptr);
-		case journal::Document::Type::CAVES_EXPLORER:
-			return spd::makeRef<sprites::ItemSprite>(
-			    sprites::ItemSpriteSheet::CAVES_PAGE, nullptr);
-		case journal::Document::Type::CITY_WARLOCK:
-			return spd::makeRef<sprites::ItemSprite>(
-			    sprites::ItemSpriteSheet::CITY_PAGE, nullptr);
-		case journal::Document::Type::HALLS_KING:
-			return spd::makeRef<sprites::ItemSprite>(
-			    sprites::ItemSpriteSheet::HALLS_PAGE, nullptr);
-		default:
-			return spd::makeRef<sprites::ItemSprite>(
-			    sprites::ItemSpriteSheet::TORN_PAGE, nullptr);
-	}
 }
 
 // Java's anonymous GridItem inside addGridDocuments(): opens the page (story
@@ -1241,13 +1215,12 @@ bool isMimic(const actors::Char& ch) {
 	       isClass(ch, kEbonyMimicName) || isClass(ch, kCrystalMimicName);
 }
 
-// Java: Messages.get(mob, key), which walks the runtime class chain. The port
-// has no per-mob MessageClass seam (Mob declares no messageClass()), so the
-// exact binary name is used with no superclass fallback -- the same
-// replacement WndInfoMob uses for a mob's name (WndInfoMob.cpp:51).
+// Java: Messages.get(mob, key), which walks the runtime class chain.
+// Mob::messageClass() is the port's no-RTTI seam for that chain (the exact
+// binary name chained to Mob's Java ancestors), so the superclass fallback
+// works exactly like Java's.
 spd::String mobText(const actors::mobs::Mob& mob, const char* key) {
-	const messages::MessageClass mobClass{mob.javaClassName(), nullptr};
-	return messages::Messages::get(&mobClass, key);
+	return messages::Messages::get(mob.messageClass(), key);
 }
 
 // Java: private static void addGridEntities( ScrollingGridPane grid,
@@ -1383,9 +1356,13 @@ void addGridEntities(const spd::Ref<ui::ScrollingGridPane>& grid,
 			if (seen) {
 				// Java: title = Messages.titleCase(mob.name());
 				//       desc = mob.description();
-				title =
-				    messages::Messages::titleCase(mobText(*mob, "name")).str();
-				desc = mobText(*mob, "desc").str();
+				// Mob does not override Char::name() (only the Mimic family
+				// does), so the Messages class chain is used for the name;
+				// description() itself resolves through messageClass().
+				title = messages::Messages::titleCase(
+				            messages::Messages::get(mob->messageClass(), "name"))
+				            .str();
+				desc = mob->description().str();
 				const int encounters =
 				    journal::Bestiary::encounterCount(cls);
 				if (encounters > 1) {
@@ -1625,8 +1602,9 @@ public:
 					const bool read =
 					    journal::Document::isPageRead(doc, page);
 
+					// Java: Image sprite = doc.pageSprite(page).
 					spd::Ref<watabou::noosa::Image> pageSprite =
-					    lorePageSprite(doc);
+					    WndDocument::pageSprite(doc, page);
 					if (!seen) pageSprite->lightness(0.0f);
 
 					spd::Ref<LoreGridItem> gridItem =

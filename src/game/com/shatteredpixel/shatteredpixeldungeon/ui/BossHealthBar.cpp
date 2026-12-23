@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/BloodParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
@@ -60,10 +61,14 @@ protected:
 
 	// Java: @Override protected String hoverText() (:110-116). Button's hover
 	// hook is virtual (Button.h).
-	std::string hoverText() {
+	std::string hoverText() override {
 		// Java: if (boss != null) return boss.name(); else super.hoverText().
 		if (BossHealthBar::boss != nullptr) {
-			return BossHealthBar::boss->name().str();
+			// Mob does not override Char::name(); the Messages class chain
+			// from the runtime class resolves the boss's name.
+			return messages::Messages::get(
+			           BossHealthBar::boss->messageClass(), "name")
+			    .str();
 		}
 		return std::string();
 	}

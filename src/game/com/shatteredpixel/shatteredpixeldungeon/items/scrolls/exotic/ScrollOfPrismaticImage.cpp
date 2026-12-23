@@ -4,13 +4,21 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPrismaticImage.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PrismaticGuard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -26,10 +34,11 @@ namespace {
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.scrolls.exotic."
 	"ScrollOfPrismaticImage";
-// Named only, never required: neither class is ported, so no header exists.
 const char* const kPrismaticImageMob =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs."
 	"PrismaticImage";
+const char* const kPrismaticGuardName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PrismaticGuard";
 
 }  // namespace
 
@@ -60,19 +69,21 @@ void ScrollOfPrismaticImage::doRead() {
 	const spd::ArrayList<spd::Ref<actors::mobs::Mob>> mobArray =
 		level.mobs.toArray();
 	for (const spd::Ref<actors::mobs::Mob>& mob : mobArray) {
-		// Java: m instanceof PrismaticImage. The port's class identity for a
-		// Char is javaClassName() (Char.h), an exact-name compare.
+		// Java: m instanceof PrismaticImage -- Char has no isInstanceOf seam;
+		// PrismaticImage has no subclasses, so the exact runtime name is the
+		// same test.
 		if (std::strcmp(mob->javaClassName(), kPrismaticImageMob) == 0) {
 			found = true;
 			mob->HP = mob->HT;
-			// mob.sprite.showStatusWithIcon(POSITIVE, HT, HEALING) -- VFX.
+			// Java: m.sprite.showStatusWithIcon(CharSprite.POSITIVE,
+			//     Integer.toString(m.HT), FloatingText.HEALING);
 			// Mob hides Char's sprite field with its sprite() factory, so the
 			// field read is base-qualified.
 			if (mob->Char::sprite != nullptr) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"ScrollOfPrismaticImage::doRead: CharSprite is not ported "
-					"(Java: showStatusWithIcon, ScrollOfPrismaticImage.java:50)");
+				mob->Char::sprite->showStatusWithIcon(
+					actors::sprites::CharSprite::POSITIVE,
+					spd::String(std::to_string(mob->HT).c_str()),
+					effects::FloatingText::HEALING);
 			}
 		}
 	}
@@ -82,19 +93,35 @@ void ScrollOfPrismaticImage::doRead() {
 		//           found = true;
 		//           Stasis.getStasisAlly().HP = Stasis.getStasisAlly().HT;
 		//       }
-		// Stasis and the PrismaticImage mob are unported, so the branch
-		// cannot be evaluated. The next Java statement creates a
-		// PrismaticGuard buff, also unported: refuse once, naming all three.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ScrollOfPrismaticImage::doRead() is not implemented yet: "
-			"Stasis::getStasisAlly, the PrismaticImage mob and "
-			"PrismaticGuard are unported (ScrollOfPrismaticImage.java:54-63)");
+		actors::Char* const stasisAlly = actors::hero::spells::Stasis::getStasisAlly();
+		if (stasisAlly != nullptr &&
+		    std::strcmp(stasisAlly->javaClassName(), kPrismaticImageMob) == 0) {
+			found = true;
+			stasisAlly->HP = stasisAlly->HT;
+		}
 	}
 
-	// Unreachable until the refusal above is removed, but kept so the rest of
-	// Java's body is visible: identify + readAnimation.
+	if (!found) {
+		// Java: Buff.affect(curUser, PrismaticGuard.class).set(
+		//           PrismaticGuard.maxHP(curUser));
+		const spd::Ref<actors::Char> heroRef =
+			curUser->weak_from_this().lock();
+		if (!heroRef) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"ScrollOfPrismaticImage::doRead: the hero has no shared "
+				"owner, so Buff::affect cannot take a Ref<Char>");
+		}
+		actors::buffs::Buff::affect<actors::buffs::PrismaticGuard>(
+			heroRef, kPrismaticGuardName)
+			->set(actors::buffs::PrismaticGuard::maxHP(*curUser));
+	}
+
+	// Java's identify() is Item's final no-arg form.
 	Item::identify();
+
+	// Java: Sample.INSTANCE.play(Assets.Sounds.READ); readAnimation();
+	watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
 	if (curUser->sprite != nullptr) {
 		readAnimation();
 	}

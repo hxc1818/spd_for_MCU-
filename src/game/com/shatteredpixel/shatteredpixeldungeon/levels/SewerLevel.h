@@ -33,12 +33,15 @@
 //     nullptr, the base class's safe value.
 //   * createMobs() (:139-143): Ghost.Quest.spawn() is not ported; the base
 //     pass (whose MobSpawner rotation and placement are now wired) runs.
-//   * activateTransition() (:145-177): the SURFACE branch needs Hero
-//     belongings/Amulet, UI and endgame state; the other types delegate to
-//     Level::activateTransition().
 //   * addVisuals()/Sink/WaterParticle (:179-216, :246-310): VFX are not
 //     ported, and Level has no visuals Group yet, so there is nothing to
 //     override here (see Level.h "visuals ... unported").
+//
+// PORTED: activateTransition() (:145-177) -- the SURFACE branch shows the
+// WndMessage when the hero has no Amulet, and otherwise sets
+// Statistics.ascended, switches to SurfaceScene with a callback that validates
+// the happy end, wins the game, deletes the run and saves badges. Other
+// transition types delegate to Level::activateTransition().
 #pragma once
 
 #include <array>

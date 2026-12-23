@@ -59,6 +59,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Sungrass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/generated_plants.generated.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -105,6 +106,8 @@ const char* const kRoots =
 const char* const kWildMagicTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.mage."
 	"WildMagic$WildMagicTracker";
+const char* const kSungrassHealth =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Sungrass$Health";
 
 // Linkage anchor: Generator's SEED table instantiates plant seeds by dotted
 // name, so the generated plants' SPD_REGISTER_CLASS initializers must survive
@@ -112,6 +115,11 @@ const char* const kWildMagicTracker =
 // WandOfRegrowth kLinkRoots convention); one TU holds every generated plant.
 spd::Ref<plants::Blindweed> (*volatile const kLinkGeneratedPlants)() = []() {
 	return spd::makeRef<plants::Blindweed>();
+};
+// Linker anchor for Sungrass::Health (named only through the registry in
+// WandOfRegrowth::onHit's Buff::affect).
+spd::Ref<plants::Sungrass> (*volatile const kLinkSungrass)() = []() {
+	return spd::makeRef<plants::Sungrass>();
 };
 
 int g_failures = 0;
@@ -770,6 +778,26 @@ void testOnHitOutsideGrass() {
 	      "no herbal healing outside grass (and none is ported)");
 }
 
+void testOnHitInGrass() {
+	resetWorld();
+	const spd::Ref<RegrowthTestLevel> level = makeOpenLevel(9, 9);
+	level->map[static_cast<size_t>(cell(2, 2))] = levels::Terrain::GRASS;
+
+	// Linker anchor: Sungrass::Health is named only through the registry in
+	// onHit's Buff::affect, so keep its TU in the link.
+	(void)kLinkSungrass;
+
+	const spd::Ref<TestChar> attacker = spd::makeRef<TestChar>();
+	const spd::Ref<TestChar> defender = spd::makeRef<TestChar>();
+	attacker->pos = cell(2, 2);
+	defender->pos = cell(3, 3);
+
+	RegrowthProbe w;
+	w.onHit(attacker.get(), defender.get(), 8);
+	check(attacker->buff(kSungrassHealth) != nullptr,
+	      "a grass hit boosts the attacker's Sungrass.Health");
+}
+
 }  // namespace
 
 int main() {
@@ -789,6 +817,7 @@ int main() {
 	testStatsText();
 	testTryToZap();
 	testOnHitOutsideGrass();
+	testOnHitInGrass();
 
 	resetWorld();
 

@@ -21,6 +21,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/generated_melee_weapons.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
@@ -86,6 +88,9 @@ const char* const kCombinedEnergyAbilityTracker =
 const char* const kCounterAbilityTacker =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
 	"CounterAbilityTacker";
+const char* const kSwiftEquipCooldown =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$"
+	"SwiftEquipCooldown";
 
 // Java passed `this` and the hero around freely; the port's Ref needs a
 // shared owner (Item.h, Talent.cpp's refOf). An unmanaged object is outside
@@ -282,18 +287,20 @@ void MeleeWeapon::activate(actors::Char* ch) {
 
 // Java (:76-83).
 spd::String MeleeWeapon::defaultAction() {
-	if (Dungeon::hero != nullptr) {
-		unportedMethod("MeleeWeapon::defaultAction", "HeroClass and Talent");
+	if (Dungeon::hero != nullptr &&
+	    (Dungeon::hero->heroClass == actors::hero::HeroClass::DUELIST ||
+	     Dungeon::hero->hasTalent(actors::hero::Talent::SWIFT_EQUIP))) {
+		return spd::String(AC_ABILITY);
 	}
 	return KindOfWeapon::defaultAction();
 }
 
-// Java (:86-92). Any real hero aborts: isEquipped() needs Belongings.
+// Java (:86-92).
 spd::ArrayList<spd::String> MeleeWeapon::actions(actors::hero::Hero* hero) {
 	spd::ArrayList<spd::String> actions = Weapon::actions(hero);
-	if (hero != nullptr && isEquipped(hero)) {
-		// Java then reads hero.heroClass; unreachable without Hero.
-		unportedMethod("MeleeWeapon::actions", "Hero and HeroClass");
+	if (hero != nullptr && isEquipped(hero) &&
+	    hero->heroClass == actors::hero::HeroClass::DUELIST) {
+		actions.add(spd::String(AC_ABILITY));
 	}
 	return actions;
 }
@@ -308,13 +315,83 @@ spd::String MeleeWeapon::actionName(const spd::String& action,
 	return Weapon::actionName(action, hero);
 }
 
+// Java's anonymous CellSelector.Listener in execute(AC_ABILITY) (:133-146).
+class MeleeWeapon::AbilitySelector : public scenes::CellSelector::Listener {
+public:
+	AbilitySelector(MeleeWeapon& weapon, actors::hero::Hero& hero)
+		: weapon_(&weapon), hero_(&hero) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		if (cell.has_value()) {
+			weapon_->duelistAbility(hero_, *cell);
+			weapon_->updateQuickslot();
+		}
+	}
+
+	std::string prompt() override {
+		return weapon_->targetingPrompt().str();
+	}
+
+private:
+	MeleeWeapon* weapon_;
+	actors::hero::Hero* hero_;
+};
+
 // Java (:104-150).
 void MeleeWeapon::execute(actors::hero::Hero* hero,
                           const spd::String& action) {
 	Weapon::execute(hero, action);
 	if (action.equals(AC_ABILITY)) {
-		unportedMethod("MeleeWeapon::execute(ABILITY)",
-		               "Hero, Talent, Buff, GLog, CellSelector and GameScene");
+		usesTargeting = false;
+		if (hero == nullptr) {
+			// Java NPEs at isEquipped(hero) -> hero.belongings.
+			spd::throwJavaException(
+				"NullPointerException",
+				"MeleeWeapon::execute(ABILITY): hero is null (Java NPE'd at "
+				"isEquipped, MeleeWeapon.java:109)");
+		}
+		if (!isEquipped(hero)) {
+			if (hero->hasTalent(actors::hero::Talent::SWIFT_EQUIP)) {
+				const spd::Ref<actors::hero::talent::SwiftEquipCooldown>
+					cooldown =
+						std::static_pointer_cast<
+							actors::hero::talent::SwiftEquipCooldown>(
+							hero->buff(kSwiftEquipCooldown));
+				if (cooldown == nullptr || cooldown->hasSecondUse()) {
+					execute(hero, spd::String(AC_EQUIP));
+				} else if (hero->heroClass ==
+				           actors::hero::HeroClass::DUELIST) {
+					utils::GLog::w(messages::Messages::get(
+						messageClass(), "ability_need_equip"));
+				}
+			} else if (hero->heroClass == actors::hero::HeroClass::DUELIST) {
+				utils::GLog::w(messages::Messages::get(
+					messageClass(), "ability_need_equip"));
+			}
+		} else if (hero->heroClass != actors::hero::HeroClass::DUELIST) {
+			// Do nothing.
+		} else if (STRReq() > hero->STR()) {
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "ability_low_str"));
+		} else if ((actors::buffs::Buff::affect<Charger>(refOf(*hero),
+		                                                kChargerName)
+			            ->charges +
+		            actors::buffs::Buff::affect<Charger>(refOf(*hero),
+		                                                kChargerName)
+		                ->partialCharge) <
+		           abilityChargeUse(hero, nullptr)) {
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "ability_no_charge"));
+		} else {
+			if (targetingPrompt().empty()) {
+				duelistAbility(hero, hero->pos);
+				updateQuickslot();
+			} else {
+				usesTargeting = useTargeting();
+				scenes::GameScene::selectCell(
+					spd::makeRef<AbilitySelector>(*this, *hero));
+			}
+		}
 	}
 }
 

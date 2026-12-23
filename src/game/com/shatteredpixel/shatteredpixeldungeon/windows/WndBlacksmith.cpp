@@ -109,13 +109,12 @@ private:
 	std::function<void(int)> onSelect_;
 };
 
-// Char::name() exists but walks the base Object->Actor->Char chain (no RTTI),
-// so it cannot resolve Blacksmith's name; the Messages class chain from the
-// exact class name is the no-RTTI replacement (the Mob family convention).
+// Java: Messages.titleCase( troll.name() ). Char::name() uses Char's own
+// Object->Actor->Char chain, but Mob::messageClass() chains from the runtime
+// class, so the mob's own name key resolves exactly like Java.
 std::string blacksmithName(actors::mobs::npcs::Blacksmith& troll) {
-	messages::MessageClass blacksmithClass{troll.javaClassName(), nullptr};
 	return messages::Messages::titleCase(
-	           messages::Messages::get(&blacksmithClass, "name"))
+	           messages::Messages::get(troll.messageClass(), "name"))
 	    .str();
 }
 

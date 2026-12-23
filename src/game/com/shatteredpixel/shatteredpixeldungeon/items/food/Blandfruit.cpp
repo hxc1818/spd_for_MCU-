@@ -6,7 +6,14 @@
 #include <cstring>
 
 #include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 
 namespace spd {
 namespace game {
@@ -15,8 +22,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace food {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -99,12 +104,14 @@ void Blandfruit::execute(actors::hero::Hero* hero,
                          const spd::String& action) {
 	if (action.equals(potions::Potion::AC_CHOOSE)) {
 		// Java (:99-104): GameScene.show(new WndUseItem(null, this)); return;
-		unportedMethod("Blandfruit::execute(CHOOSE)",
-		               "GameScene and WndUseItem");
+		scenes::GameScene::show(
+			spd::makeRef<windows::WndUseItem>(nullptr, selfRef()));
+		return;
 	}
 	if (action.equals(AC_EAT) && potionAttrib == nullptr) {
 		// Java (:106-111): GLog.w(Messages.get(this, "raw")); return;
-		unportedMethod("Blandfruit::execute(EAT raw)", "GLog");
+		utils::GLog::w(messages::Messages::get(messageClass(), "raw"));
+		return;
 	}
 	Food::execute(hero, action);
 	if (action.equals(AC_EAT) && potionAttrib != nullptr) {
@@ -195,16 +202,6 @@ Item& Blandfruit::imbuePotion(const spd::Ref<potions::Potion>& potion) {
 	return *this;
 }
 
-// Java (:191-210).
-void Blandfruit::onThrow(int32_t cell) {
-	(void)cell;
-	// Java: a well/pit calls super.onThrow(); a volatile cooked fruit counts
-	// a use, shatters and drops Chunks; anything else calls super.onThrow().
-	unportedMethod("Blandfruit::onThrow",
-	               "Dungeon.level map/pit, Catalog, Potion::shatter and the "
-	               "heap sprite");
-}
-
 // Java (:212-218).
 void Blandfruit::reset() {
 	Food::reset();
@@ -263,6 +260,43 @@ const messages::MessageClass* Blandfruit::Chunks::messageClass() const {
 bool Blandfruit::Chunks::isInstanceOf(const char* javaClassName) const {
 	return std::strcmp(javaClassName, kChunksName) == 0 ||
 	       Food::isInstanceOf(javaClassName);
+}
+
+// Java (:191-210). Defined here, after Chunks, so makeRef<Chunks> sees the
+// complete nested type.
+void Blandfruit::onThrow(int32_t cell) {
+	if (Dungeon::level == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"Blandfruit::onThrow: Dungeon.level is null (Java NPE'd at "
+			"Dungeon.level.map, Blandfruit.java:193)");
+	}
+	levels::Level& level = *Dungeon::level;
+	if (cell < 0 || static_cast<size_t>(cell) >= level.map.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException",
+			"Blandfruit::onThrow: cell %d outside the level (length %d)",
+			cell, static_cast<int>(level.map.size()));
+	}
+
+	if (level.map[static_cast<size_t>(cell)] == levels::Terrain::WELL ||
+	    level.pit[static_cast<size_t>(cell)] != 0) {
+		Food::onThrow(cell);
+	} else if (potionAttrib != nullptr &&
+	           (potionAttrib->isInstanceOf(kPotionOfLiquidFlame) ||
+	            potionAttrib->isInstanceOf(kPotionOfToxicGas) ||
+	            potionAttrib->isInstanceOf(kPotionOfParalyticGas) ||
+	            potionAttrib->isInstanceOf(kPotionOfFrost) ||
+	            potionAttrib->isInstanceOf(kPotionOfLevitation) ||
+	            potionAttrib->isInstanceOf(kPotionOfPurity))) {
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
+		potionAttrib->shatter(cell);
+		// Java: Dungeon.level.drop(new Chunks(), cell).sprite.drop();
+		// -- the heap is real, the sprite drop is visual.
+		level.drop(spd::makeRef<Chunks>(), cell);
+	} else {
+		Food::onThrow(cell);
+	}
 }
 
 // ---------------------------------------------------------------------------

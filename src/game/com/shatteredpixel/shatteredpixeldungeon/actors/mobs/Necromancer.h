@@ -22,16 +22,13 @@
 // initializer (:409-421).
 //
 // SEAMS / LIMITATIONS (each documented at its site in the .cpp):
-//   * NecromancerSprite/NecroSkeletonSprite/CharSprite and the Beam/Pushing/
-//     FloatingText/Sample effects are unported. Every visual site is skipped
-//     while the headless sprite is null and refuses loudly if a sprite exists.
+//   * The sprite layer is reached only when a scene attached a sprite:
+//     NecromancerSprite's cancelSummoning/finishSummoning/zap and the
+//     Beam/Pushing/FloatingText/Sample effects are ported and called for real
+//     when a sprite exists. Headless skips them (Java would NPE).
 //     onZapComplete is the one place where Java's `sprite == null` early
 //     return is turned into "keep the gameplay effect, skip the visuals", so
 //     the heal/Adrenaline logic stays reachable headlessly (documented there).
-//   * ScrollOfTeleportation is unported: re-summoning an existing skeleton
-//     refuses loudly.
-//   * Badges/Dungeon.fail/GLog: the hero-killed tail of the blocker branch
-//     refuses.
 //   * Adrenaline is referenced only as a dotted name by Buff::affect, so
 //     kLinkAdrenaline anchors its translation unit (the Buff static-archive
 //     rule).

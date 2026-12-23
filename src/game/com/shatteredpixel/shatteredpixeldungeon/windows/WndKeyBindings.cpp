@@ -382,10 +382,11 @@ private:
 			}
 		}
 
-		// TODO: Java ignores controller buttons when editing keyboard binds
-		// and vice-versa. ControllerHandler::isControllerKey() takes its own
-		// Key enum and KeyEvent::isKeyboardKey() is not ported, so the filter
-		// cannot be expressed yet.
+		// SEAM(controller): Java ignores controller buttons when editing
+		// keyboard binds and vice-versa. The HAL has no controller input, so
+		// every KeyEvent here is a keyboard action; ControllerHandler has the
+		// controller Key enum but KeyEvent carries no controller key, and
+		// KeyEvent::isKeyboardKey() is not declared.
 
 		if (event.pressed) {
 			changedKey->text(messages::Messages::get(

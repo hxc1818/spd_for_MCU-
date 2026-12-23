@@ -22,11 +22,11 @@
 // mine rooms in this wave derive from it. When CaveRoom lands, this helper
 // should be deleted and the rooms re-based on it; the behaviour is Java's.
 //
-// QUEST-TYPE SEAM: Blacksmith is not ported (Wave 32A), so
-// Blacksmith.Quest.Type() has no C++ source. MineQuest is the documented
-// function-pointer seam for exactly that static read (the port's established
-// pattern, Level.h's CharLargeCheck): the default refuses loudly, and a test
-// or a future Blacksmith port installs the real provider.
+// QUEST-TYPE SEAM: MineQuest wraps Blacksmith.Quest.Type(). Blacksmith is
+// ported now, so with no provider installed type() reads
+// Blacksmith::Quest::Type() directly; a test can still install a provider
+// (the port's established function-pointer seam pattern, Level.h's
+// CharLargeCheck).
 //
 // PORTED:
 //   * sizeCatProbs {1,0,0}, minWidth/minHeight max(super, 7), isEntrance();
@@ -39,7 +39,6 @@
 //     (nothing extra) -- driven by the MineQuest seam.
 //
 // GUARDED:
-//   * MineQuest::type() with no provider installed (Blacksmith unported).
 //   * The QuestExit visual's create()/image() need Assets and the noosa
 //     tilemap layer; the class itself (tile size 3x3, name/desc messages) is
 //     ported and registered, and the inherited create() refuses while texture
@@ -65,8 +64,8 @@ class Level;
 namespace rooms {
 namespace quest {
 
-// Java: Blacksmith.Quest.Type() (:103, :111). Blacksmith is unported, so the
-// value is provided through a seam; see the header note.
+// Java: Blacksmith.Quest.Type() (:103, :111). Reads Blacksmith directly when
+// no provider is installed; see the header note.
 class MineQuest {
 public:
 	// Java: Blacksmith.Quest's constants CRYSTAL, GNOLL, FUNGI.
@@ -79,12 +78,13 @@ public:
 
 	using TypeFn = Type (*)();
 
-	// Installs the provider; nullptr restores the refusing default.
+	// Installs a provider; nullptr restores the default, which reads
+	// Blacksmith::Quest::Type().
 	static void setTypeFn(TypeFn fn);
 	static TypeFn typeFn();
 
-	// Reads the quest type. Without a provider this refuses loudly, naming
-	// Blacksmith::Quest.
+	// Reads the quest type (the provider if installed, else
+	// Blacksmith::Quest::Type()).
 	static Type type();
 
 private:

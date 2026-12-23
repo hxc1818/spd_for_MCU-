@@ -4,8 +4,13 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -41,14 +46,36 @@ spd::String DocumentPage::page() const {
 
 // Java (:52-69).
 bool DocumentPage::doPickUp(actors::hero::Hero* hero, int32_t pos) {
-	(void)hero;
-	(void)pos;
-	// Java (:54): GameScene.pickUpJournal(this, pos) -- the first unported
-	// call. Everything after it needs more UI: flashForDocument, WndJournal's
-	// tab state, Document's page registry, Sample and hero.spendAndNext.
-	unportedMethod("DocumentPage::doPickUp",
-	               "GameScene.pickUpJournal/flashForDocument, WndJournal, "
-	               "journal.Document and Sample");
+	if (hero == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"DocumentPage::doPickUp: hero is null (Java NPE'd at "
+			"hero.spendAndNext, DocumentPage.java:67)");
+	}
+
+	const Document::Type doc = document();
+
+	if (doc == Document::ALCHEMY_GUIDE) {
+		// Java (:58-60): WndJournal.last_index = 2;
+		//   WndJournal.AlchemyTab.currentPageIdx = document().pageIdx(page());
+		// The tab's static currentPageIdx has no public accessor outside
+		// WndJournal.cpp, so the alchemy pickup cannot select its page.
+		unportedMethod("DocumentPage::doPickUp(ALCHEMY_GUIDE)",
+		               "WndJournal::AlchemyTab::currentPageIdx");
+	}
+
+	scenes::GameScene::pickUpJournal(selfRef(), pos);
+	scenes::GameScene::flashForDocument(doc, page().str());
+	if (doc == Document::ADVENTURERS_GUIDE) {
+		windows::WndJournal::last_index = 1;
+	} else if (Document::isLoreDoc(doc)) {
+		windows::WndJournal::last_index = 3;
+		windows::WndJournal::catalogItemIdx(3);
+	}
+	Document::findPage(doc, page());
+	watabou::noosa::Sample::instance().play(Assets::Sounds::ITEM);
+	hero->spendAndNext(pickupDelay());
+	return true;
 }
 
 // Java (:71-74).

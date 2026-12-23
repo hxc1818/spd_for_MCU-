@@ -20,7 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
@@ -62,25 +62,9 @@ const messages::MessageClass JOURNAL_SCENE = {
     "com.shatteredpixel.shatteredpixeldungeon.scenes.JournalScene", nullptr};
 
 // windows::IconTitle (the real port of Java's title bar) is used below.
-// Local stand-in for ui.ExitButton (not ported). Java's width is 40 on
-// landscape touch screens and 20 otherwise; every port target is desktop, so
-// the 20x20 branch is the only one.
-class ExitButton : public ui::IconButton {
-public:
-	ExitButton() : IconButton(ui::get(Icons::EXIT)) {
-		init();
-		setSize(20.0f, 20.0f);
-	}
-
-protected:
-	void onClick() override {
-		ShatteredPixelDungeon::switchNoFade(TitleScene::createScene);
-	}
-
-	watabou::input::GameAction keyAction() override {
-		return watabou::input::GameAction::back();
-	}
-};
+// ui::ExitButton is the real port: from any live scene it switches back to the
+// title scene, exactly Java's non-TitleScene branch (JournalScene is not the
+// title), and it sizes itself 20x20 on desktop.
 
 }  // namespace
 
@@ -212,7 +196,7 @@ void JournalScene::create() {
 
 	addToBack(bg);
 
-	auto btnExit = spd::makeRef<ExitButton>();
+	auto btnExit = spd::makeRef<ui::ExitButton>();
 	btnExit->setPos(insets.left + static_cast<float>(w) - btnExit->width(),
 	                insets.top);
 	add(btnExit);

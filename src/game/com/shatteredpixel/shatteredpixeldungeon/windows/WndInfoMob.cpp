@@ -47,12 +47,11 @@ public:
 		//           Messages.titleCase( mob.name() ), 9 );
 		//       name.hardlight( TITLE_COLOR );
 		//       add( name );
-		// Char::name() is not declared in the port; the Messages class chain
-		// built from the exact class name is the no-RTTI replacement.
-		messages::MessageClass mobClass{mob.javaClassName(), nullptr};
+		// Mob does not override Char::name() (only the Mimic family does),
+		// so the Messages class chain is the no-RTTI replacement.
 		name = spd::makeRef<ui::RenderedTextBlock>(
 		    messages::Messages::titleCase(
-		        messages::Messages::get(&mobClass, "name"))
+		        messages::Messages::get(mob.messageClass(), "name"))
 		        .str(),
 		    9);
 		name->hardlight(ui::Window::TITLE_COLOR);

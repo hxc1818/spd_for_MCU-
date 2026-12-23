@@ -13,15 +13,13 @@
 //     value() = 10 * quantity, fully portable (JVM binary name
 //     ...Pasty$FishLeftover).
 //
-// HOLIDAY LIMIT: Holiday is unported. Its only uses in Pasty are
+// HOLIDAYS: Holiday is ported (utils/Holiday.h). Its uses in Pasty are
 //   * reset() (:55-90) and eatSFX() (:92-101), which select sprite ids and
 //     sound assets -- not reproducible, so the port keeps Food's defaults
 //     (the Dagger policy);
-//   * name()/desc() (:174-224), whose NONE/default branch is Java's own
-//     `super.name()`/`super.desc()`; with no Holiday state the port is
-//     permanently in that branch and documents it;
-//   * satisfy() (:103-172), which has real gameplay effects per holiday. That
-//     method refuses loudly instead of guessing a branch (see the .cpp).
+//   * name()/desc() (:174-224) and satisfy() (:103-172), ported branch for
+//     branch. satisfy()'s WINTER_HOLIDAYS branch still refuses:
+//     Belongings::charge(float) is not in the ported Belongings.
 //
 // BUNDLE: Pasty adds no save keys (Item's format is the whole item). The
 // Holiday-based sprite/name are not saved state in Java either.
@@ -53,10 +51,10 @@ public:
 	// base behaviour.
 	void eatSFX() override;
 
-	// Java (:103-172). LOUD STUB at the Holiday branches.
+	// Java (:103-172). WINTER_HOLIDAYS refuses (Belongings::charge).
 	void satisfy(actors::hero::Hero* hero) override;
 
-	// Java (:174-224). Holiday is unported, so these are Java's NONE branch.
+	// Java (:174-224).
 	spd::String name() override;
 	spd::String desc() override;
 

@@ -23,9 +23,8 @@
 //     accessor functions here (C++ has no lazily-initialised static field
 //     syntax that keeps Java's shared identity without an init-order
 //     hazard). LootIndicator is the first consumer.
-//   * hoverText(): the port's Button has no hover hook yet (Tooltip is a
-//     separate component), so ItemSlot declares it as its own virtual with
-//     Java's body; nothing calls it in this wave.
+//   * hoverText(): Button declares the virtual hook, so ItemSlot overrides it
+//     with Java's body (the ported Tooltip reads it).
 #pragma once
 
 #include <cstdint>

@@ -8,7 +8,9 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -181,7 +183,8 @@ void WandOfBlastWave::onZap(const mechanics::Ballistica& bolt) {
 				ch->pos, ch->pos + i, mechanics::Ballistica::MAGIC_BOLT);
 			const int strength = Math::round(
 				1.5f + static_cast<float>(buffedLvl()) / 2.0f);
-			throwChar(*ch, trajectory, strength, false, true, this);
+			throwChar(*ch, trajectory, strength, false, true, this,
+			          spd::findClass(javaClassName()), true);
 		}
 	}
 
@@ -200,7 +203,8 @@ void WandOfBlastWave::onZap(const mechanics::Ballistica& bolt) {
 				ch->pos, bolt.path.get(bolt.dist + 1),
 				mechanics::Ballistica::MAGIC_BOLT);
 			const int strength = buffedLvl() + 3;
-			throwChar(*ch, trajectory, strength, false, true, this);
+			throwChar(*ch, trajectory, strength, false, true, this,
+			          spd::findClass(javaClassName()), true);
 		}
 	}
 }
@@ -209,7 +213,9 @@ void WandOfBlastWave::onZap(const mechanics::Ballistica& bolt) {
 void WandOfBlastWave::throwChar(actors::Char& ch,
                                 const mechanics::Ballistica& trajectory,
                                 int32_t power, bool closeDoors,
-                                bool collideDmg, const void* cause) {
+                                bool collideDmg, const void* cause,
+                                const spd::Class* causeClass,
+                                bool friendlyMagic) {
 	levels::Level& level = requireLevel("WandOfBlastWave::throwChar");
 	(void)cause;
 
@@ -290,8 +296,19 @@ void WandOfBlastWave::throwChar(actors::Char& ch,
 			//       GLog.n(Messages.get(WandOfBlastWave.class,
 			//                           "knockback_ondeath"));
 			//       Dungeon.fail(cause); (:173-179)
-			unportedMethod("WandOfBlastWave::throwChar",
-			               "Badges, GLog and Dungeon::fail");
+			if (causeClass == nullptr) {
+				// No RTTI on the const void* cause: a caller that cannot name
+				// its class keeps the refusal.
+				unportedMethod(
+					"WandOfBlastWave::throwChar",
+					"the cause's runtime class (the cause is a const void*)");
+			}
+			if (friendlyMagic) {
+				Badges::validateDeathFromFriendlyMagic();
+			}
+			utils::GLog::n(messages::Messages::get(
+				WandOfBlastWave::staticMessageClass(), "knockback_ondeath"));
+			Dungeon::fail(causeClass);
 		}
 	}
 	if (closeDoors &&

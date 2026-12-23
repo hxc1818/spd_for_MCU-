@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -238,7 +239,6 @@ ScrollOfSirensSong::Enthralled::Enthralled() {
 
 // Java (:132-137): target.sprite.add/remove(CharSprite.State.HEARTS).
 void ScrollOfSirensSong::Enthralled::fx(bool on) {
-	(void)on;
 	if (target == nullptr) {
 		spd::throwJavaException(
 			"NullPointerException",
@@ -246,8 +246,11 @@ void ScrollOfSirensSong::Enthralled::fx(bool on) {
 			"ScrollOfSirensSong.java:134)");
 	}
 	if (target->sprite != nullptr) {
-		unportedMethod("ScrollOfSirensSong::Enthralled::fx",
-		               "CharSprite and CharSprite.State::HEARTS");
+		if (on) {
+			target->sprite->add(actors::sprites::CharSprite::State::HEARTS);
+		} else {
+			target->sprite->remove(actors::sprites::CharSprite::State::HEARTS);
+		}
 	}
 }
 

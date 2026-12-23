@@ -12,8 +12,7 @@
 // row. Rows at or above Java's per-component thresholds are highlighted.
 //
 // PORT NOTES / SEAMS
-//   * IconTitle is not ported: WndTitledMessage's TextTitleBar renders the
-//     title text without the INFO icon.
+//   * IconTitle is the real port: the title bar carries the INFO icon.
 //   * RenderedTextBlock is replaced by BitmapText.
 //   * java.text.NumberFormat is not ported; integral values are grouped with
 //     the English ',' separator (a documented deviation -- other locales use

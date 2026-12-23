@@ -16,24 +16,18 @@
 //   * preferredBag (:82), usableOnItem() (:84-86), the abstract
 //     onItemSelected() (:88) and the anonymous selector's logic (:90-122).
 //
-// THE SELECTOR: Java's `WndBag.ItemSelector itemSelector` (:90-122) is an
-// anonymous inner class of a UI type that is not ported (WndBag belongs to the
-// window layer, like BrokenSeal's armorSelector). Its non-UI methods are kept
-// as plain methods here:
+// THE SELECTOR: Java's `WndBag.ItemSelector itemSelector` (:90-122) is the
+// nested Selector defined in the .cpp; it forwards to textPrompt(),
+// usableOnItem() and onSelect(), which keep Java's bodies as plain methods here:
 //   textPrompt()      -> inventoryTitle()
 //   itemSelectable(i) -> usableOnItem(i)
 //   onSelect(i)       -> the curItem instanceof InventoryStone guard plus
 //                        onItemSelected() dispatch
-// The interface's preferredBag() is NOT reintroduced as a method because the
-// class already has the field of that name (C++ cannot have both spellings);
-// the field is what a future selector reads.
+//   preferredBag()    -> the preferredBag field
 //
-// WHAT IS A LOUD STUB:
-//   * activate()/directActivate() -- GameScene.selectItem and WndBag are UI.
-//     execute(AC_USE) reaches activate(), so it aborts there too.
-//   * useAnimation() -- curUser.spend/busy are real, then
-//     curUser.sprite.operate() (HeroSprite) and Sample.INSTANCE.play(READ)
-//     are unported; Invisibility.dispel() follows them in Java.
+// WHAT IS A LOUD STUB: none. activate()/directActivate() open the selector
+// through GameScene::selectItem, and useAnimation() runs the hero bookkeeping,
+// the sprite operate, the READ sound and Invisibility.dispel().
 //
 // BUNDLE: InventoryStone adds no save keys (Item's format is the whole item).
 #pragma once
@@ -69,7 +63,7 @@ public:
 	// Java (:45-50).
 	spd::ArrayList<spd::String> actions(actors::hero::Hero* hero) override;
 
-	// Java (:52-58). LOUD STUB when AC_USE is reached: activate() aborts.
+	// Java (:52-58).
 	void execute(actors::hero::Hero* hero,
 	             const spd::String& action) override;
 	// C++ hides Item's one-argument execute() of the same name; Java keeps
@@ -106,7 +100,7 @@ protected:
 	// call it.
 	virtual bool usableOnItem(Item& item) const;
 
-	// Java (:69-76). LOUD STUB after the hero bookkeeping.
+	// Java (:69-76).
 	void useAnimation();
 
 	// Java (:82): protected Class<? extends Bag> preferredBag = null;
@@ -116,6 +110,10 @@ protected:
 private:
 	// Java (:78-80): private String inventoryTitle().
 	spd::String inventoryTitle();
+
+	// Java (:90-122): the anonymous WndBag.ItemSelector. Defined in the .cpp,
+	// where WndBag's interface is a complete type.
+	class Selector;
 };
 
 }  // namespace stones

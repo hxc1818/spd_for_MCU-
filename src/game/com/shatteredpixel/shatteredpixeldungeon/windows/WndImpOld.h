@@ -13,8 +13,8 @@
 // PORT NOTES / SEAMS
 //   * `tokens` is a Ref<Item> in the port (items are Ref-owned); Java passes
 //     the object reference.
-//   * SEAM: GLog is not ported, so the "you now have" line is a TODO; the
-//     pickup and the level drop are real calls.
+//   * GLog is ported: the "you now have" line, the pickup and the level drop
+//     are all real calls.
 #pragma once
 
 #include "compat/compat.h"

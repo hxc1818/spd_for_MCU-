@@ -5,10 +5,15 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Light.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -69,24 +74,33 @@ void Torch::execute(actors::hero::Hero* hero, const spd::String& action) {
 		hero->spend(TIME_TO_LIGHT);
 		hero->busy();
 
-		// Java: hero.sprite.operate(hero.pos); -- CharSprite is unported, and
-		// a headless hero has no sprite (Java's own no-op state).
+		// Java: hero.sprite.operate(hero.pos); -- the sprite is null only in
+		// the headless world.
 		if (hero->sprite != nullptr) {
-			unportedMethod("Torch::execute(LIGHT)", "CharSprite::operate");
+			hero->sprite->operate(hero->pos);
 		}
 
 		detach(&hero->belongings.backpack);
 
-		// Java: Catalog.countUse(getClass()); -- Catalog is unported (the
-		// journal bookkeeping skip used across the item family).
+		// Java: Catalog.countUse(getClass());
+		journal::Catalog::countUse(spd::findClass(javaClassName()));
 
 		actors::buffs::Buff::affect<actors::buffs::Light>(
 			refOf(*hero, "Torch::execute"), kLightName,
 			actors::buffs::Light::DURATION);
 
-		// Java: Sample.INSTANCE.play(Assets.Sounds.BURNING); -- audio only.
+		// Java: Sample.INSTANCE.play(Assets.Sounds.BURNING);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
 		// Java: Emitter emitter = hero.sprite.centerEmitter();
-		//       emitter.start(FlameParticle.FACTORY, 0.2f, 3); -- particles.
+		//       emitter.start(FlameParticle.FACTORY, 0.2f, 3);
+		if (hero->sprite != nullptr) {
+			watabou::noosa::particles::Emitter* const emitter =
+				hero->sprite->centerEmitter();
+			if (emitter != nullptr) {
+				emitter->start(effects::particles::FlameParticle::FACTORY, 0.2f,
+				               3);
+			}
+		}
 	}
 }
 

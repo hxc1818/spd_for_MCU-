@@ -26,17 +26,15 @@ const char* const kName =
 AlchemyPage::AlchemyPage() {}
 
 // Java (:34-37): return Document.ALCHEMY_GUIDE;
-DocumentPage::Document* AlchemyPage::document() const {
-	unportedMethod("AlchemyPage::document",
-	               "journal.Document (its enum constants and registry are not "
-	               "ported)");
+DocumentPage::Document::Type AlchemyPage::document() const {
+	return Document::ALCHEMY_GUIDE;
 }
 
 // Java (:39-42): Messages.get(this, "desc", document().pageTitle(page())).
 spd::String AlchemyPage::desc() {
-	unportedMethod("AlchemyPage::desc",
-	               "journal.Document::pageTitle (journal.Document is not "
-	               "ported)");
+	return messages::Messages::get(
+		messageClass(), "desc",
+		Document::pageTitle(document(), page()));
 }
 
 // ---------------------------------------------------------------------------

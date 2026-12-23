@@ -12,8 +12,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/TippedDart.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -22,8 +25,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace items {
 namespace spells {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -121,8 +122,8 @@ spd::Ref<Item> Recycle::transmute(Item& item) {
 		} else if (item.isInstanceOf(kRunestone)) {
 			result = Generator::randomUsingDefaults(Generator::Category::STONE);
 		} else {
-			// result = TippedDart.randomTipped(1) -- TippedDart is unported.
-			unportedMethod("Recycle::transmute", "TippedDart::randomTipped");
+			// Java (:83): result = TippedDart.randomTipped(1);
+			result = weapon::missiles::darts::TippedDart::randomTipped(1);
 		}
 		if (result == nullptr) {
 			// Generator's observer seam can return null in tests; Java would
@@ -148,9 +149,11 @@ void Recycle::onItemSelected(Item& item) {
 
 	const spd::Ref<Item> result = transmute(item);
 
-	// item.detach(curUser.belongings.backpack) -- Item::detach ends in the
-	// loud detachAll() stub at quantity 1, so the item is not consumed.
-	// GLog.p(Messages.get(this, "recycled", result.name())) -- the message log.
+	// Java (:87-88): item.detach(curUser.belongings.backpack);
+	//   GLog.p(Messages.get(this, "recycled", result.name()));
+	item.detach(&curUser->belongings.backpack);
+	utils::GLog::p(messages::Messages::get(messageClass(), "recycled",
+	                                     result->name()));
 
 	if (!result->collect()) {
 		if (Dungeon::level == nullptr) {

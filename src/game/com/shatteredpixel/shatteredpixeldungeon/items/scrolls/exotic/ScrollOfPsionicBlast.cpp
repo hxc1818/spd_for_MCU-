@@ -9,6 +9,7 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
@@ -144,14 +145,11 @@ void ScrollOfPsionicBlast::doRead() {
 			readAnimation();
 		}
 	} else {
-		// Java: Badges.validateDeathFromFriendlyMagic();
-		//       Dungeon.fail(this);
-		//       GLog.n(Messages.get(this, "ondeath"));
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ScrollOfPsionicBlast::doRead() is not implemented yet: "
-			"Badges::validateDeathFromFriendlyMagic, Dungeon::fail and GLog "
-			"are unported (ScrollOfPsionicBlast.java:79-83)");
+		// Java (:79-83).
+		Badges::validateDeathFromFriendlyMagic();
+		Dungeon::fail(spd::findClass(javaClassName()));
+		utils::GLog::n(
+			messages::Messages::get(messageClass(), "ondeath"));
 	}
 
 	// Java's identify() is Item's final no-arg form; Scroll only overrides

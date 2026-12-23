@@ -11,18 +11,14 @@
 //   * Bundlable (:81-93) with Java's exact key "page" and key order
 //     (Item's keys first, then page).
 //
-// LOUD STUB: doPickUp(Hero, int) (:52-69). Its very first call,
-// GameScene.pickUpJournal(this, pos), is unported; the rest needs
-// GameScene.flashForDocument, WndJournal's tab state, Document's page registry
-// and Sample. It aborts naming them.
+// LOUD STUB: doPickUp(Hero, int) (:52-69). GameScene.pickUpJournal/
+// flashForDocument, WndJournal's tab state, journal.Document and Sample are
+// ported except WndJournal.AlchemyTab.currentPageIdx, which has no public
+// accessor outside WndJournal.cpp; the alchemy-guide branch aborts naming it.
 //
-// journal.Document IS NOT PORTED in this tree (the journal package has no C++
-// port yet). Java's document() returns an enum constant; the port carries it
-// as a pointer to a forward-declared opaque type, aliased as Document inside
-// this class. Every consumer of it (document(), desc() in the subclasses,
-// doPickUp, RegionLorePage::pageForDoc) is a loud stub until Document lands --
-// there is no honest value to return without it, and returning null would
-// silently change the item's identity.
+// journal.Document IS PORTED (journal/Document.h): its enum becomes a scoped
+// enum Type with static functions, so document() returns Document::Type by
+// value exactly like Java's enum constant.
 //
 // ASSETS: image = ItemSpriteSheet.MASTERY is not reproducible; image_ keeps
 // Item's default 0 (the Dagger policy).
@@ -30,25 +26,19 @@
 
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 
 namespace spd {
 namespace game {
 namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
-
-// The real Java package: com.shatteredpixel.shatteredpixeldungeon.journal.
-// Forward-declared only; its owner will port the enum.
-namespace journal {
-class Document;
-}  // namespace journal
-
 namespace items {
 namespace journal {
 
 class DocumentPage : public Item {
 public:
-	// Java's enum reference, carried opaquely until journal.Document lands.
+	// Java's enum reference: Document::Type, the port of the enum.
 	using Document = ::spd::game::com::shatteredpixel::shatteredpixeldungeon::
 		journal::Document;
 
@@ -56,7 +46,7 @@ public:
 	DocumentPage();
 
 	// Java (:40): public abstract Document document();
-	virtual Document* document() const = 0;
+	virtual Document::Type document() const = 0;
 
 	// Java (:44-50). The field is page_ (Java field `page`, method `page()`);
 	// the parameter is pageValue so it does not shadow the method.

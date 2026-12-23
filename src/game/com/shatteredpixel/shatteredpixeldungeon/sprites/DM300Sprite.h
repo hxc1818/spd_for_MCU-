@@ -14,16 +14,14 @@
 // and the 25x22 frame size are exact and the UVs are the sheet's when it loads.
 //   * NAME DEVIATION: the `charge` and `slam` Animation fields are charge_ and
 //     slam_ (Java also has charge() and slam(int) methods).
-//   * MagicMissile, Speck, BlastParticle, SparkParticle and Sample are
-//     unported: the bolts, the supercharge sparks and the death blast are
-//     no-ops. The emitter is always null (no pool).
+//   * MagicMissile, Speck, BlastParticle, SparkParticle, Sample and Emitter are
+//     all ported: the zap bolt, the supercharge sparks and the death blast run
+//     through them (a missing emitter in a headless group is a null check).
 //   * The DM300 mob IS ported, so ((DM300)ch).onSlamComplete()/
 //     isSupercharged() are reached through a javaClassName check -- the
 //     port's -fno-rtti stand-in for Java's instanceof + cast.
 //   * link(Char)/zap(int)/place(int)/die() SHADOW CharSprite members
 //     (non-virtual here).
-// UNPORTED DEPENDENCIES: MagicMissile, Speck,
-// BlastParticle, SparkParticle, Sample.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

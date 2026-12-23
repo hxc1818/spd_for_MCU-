@@ -11,16 +11,12 @@
 //   * its candidate collection (:56-63): the eight NEIGHBOURS8 cells with no
 //     char and (passable || avoid);
 //   * the respawn-point draw (:65-72): Random.index + ArrayList.remove, which
-//     is exactly Java's "pick a random candidate until nMobs is spent".
-//
-// GUARDED (unported dependencies; the Java lines are named in the .cpp):
-//   * the spawn loop (:74-89): Level::createMob() is a loud stub (the mob
-//     rotation needs MobSpawner) and GameScene::add needs the scenes layer;
-//   * the post-spawn loop (:91-104): it re-triggers traps under the new mobs
-//     and calls ScrollOfTeleportation.appear + Dungeon.level.occupyCell.
-//     appear() and occupyCell() ARE ported now (and so are Trap's
-//     disarm/reveal/activate), but Bestiary is not, and the loop iterates
-//     the mobs the spawn loop could not create.
+//     is exactly Java's "pick a random candidate until nMobs is spent";
+//   * the spawn loop (:74-89): Level::createMob(), the LARGE/openSpace reroll,
+//     the WANDERING state and the GameScene::add(Mob, delay) body (the
+//     scheduler half of it; the sprite half is rendering-only);
+//   * the post-spawn loop (:91-104): trap disarm/reveal/Bestiary/activate,
+//     ScrollOfTeleportation::appear and Dungeon.level.occupyCell.
 //
 // A null Dungeon.level is Java's NPE at Dungeon.level.passable and is raised
 // as NullPointerException.

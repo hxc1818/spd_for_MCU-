@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -248,14 +249,12 @@ void WandOfLightning::fx(
 
 	actors::Char* const ch = actors::Actor::findChar(cell);
 	if (ch != nullptr) {
-		// Java (:182-184): if (ch instanceof DwarfKing) ...
-		// DwarfKing is not ported, so no instance can exist, and Statistics
-		// does not carry qualifiedForBossChallengeBadge. Keep the exact
-		// -fno-rtti identity check so the branch is right once they land.
+		// Java (:182-184): if (ch instanceof DwarfKing)
+		//   Statistics.qualifiedForBossChallengeBadge = false;
+		// Char has no isInstanceOf seam; DwarfKing's nested mobs extend other
+		// mobs, so the exact runtime name is Java's instanceof test.
 		if (std::strcmp(ch->javaClassName(), kDwarfKingName) == 0) {
-			unportedMethod("WandOfLightning::fx",
-			               "DwarfKing and "
-			               "Statistics.qualifiedForBossChallengeBadge");
+			Statistics::qualifiedForBossChallengeBadge = false;
 		}
 
 		affected.add(ch);

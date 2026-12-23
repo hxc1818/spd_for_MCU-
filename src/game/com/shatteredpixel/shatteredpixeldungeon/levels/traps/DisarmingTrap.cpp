@@ -8,15 +8,23 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -33,14 +41,8 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.DisarmingTrap";
 const char* const kStatue =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Statue";
-
-// Loud refusal for a dependency that has no port yet (Trap.cpp's policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
+const char* const kShatteredPot =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Honeypot$ShatteredPot";
 
 // Java dereferences Dungeon.level directly (heaps, passable): a null level is
 // its NullPointerException.
@@ -50,6 +52,18 @@ Level& requireLevel(const char* where) {
 		                        "%s: Dungeon.level is null", where);
 	}
 	return *Dungeon::level;
+}
+
+// Java indexes boolean[] unchecked; out of range is
+// ArrayIndexOutOfBoundsException, never undefined behaviour.
+void setFlagAt(spd::game::com::watabou::utils::BoolArray& flags, int cell,
+               const char* where) {
+	if (cell < 0 || static_cast<size_t>(cell) >= flags.size()) {
+		spd::throwJavaException(
+			"ArrayIndexOutOfBoundsException", "%s: cell %d, length %d", where,
+			cell, static_cast<int>(flags.size()));
+	}
+	flags[static_cast<size_t>(cell)] = 1;
 }
 
 }  // namespace
@@ -91,15 +105,32 @@ void DisarmingTrap::activate() {
 		//           GameScene.updateFog(); Sample...; CellEmitter...; }
 		// (:60-71)
 		if (cell != -1) {
-			// Heap::pickUp() and Honeypot.ShatteredPot are ported, but the
-			// result has nowhere to go: Level::drop is a loud stub, and
-			// GameScene.updateFog, Sample and CellEmitter are unported.
-			// Refuse BEFORE mutating the heap (TeleportationTrap convention).
-			unportedMethod(
-				"DisarmingTrap::activate(heap)",
-				"Level::drop, GameScene::updateFog, Sample and CellEmitter "
-				"(Heap::pickUp and Honeypot.ShatteredPot are ported but the "
-				"result has nowhere to go)");
+			// Java: Item item = heap.pickUp();
+			//       Heap dropped = Dungeon.level.drop( item, cell );
+			//       dropped.seen = true;
+			//       if (item instanceof Honeypot.ShatteredPot) ...
+			//       for (int i : PathFinder.NEIGHBOURS9)
+			//           Dungeon.level.visited[cell+i] = true;
+			//       GameScene.updateFog(); Sample...; CellEmitter...;
+			const spd::Ref<items::Item> item = heap->pickUp();
+			const spd::Ref<items::Heap> dropped = level.drop(item, cell);
+			dropped->seen = true;
+			if (item->isInstanceOf(kShatteredPot)) {
+				static_cast<items::Honeypot::ShatteredPot*>(item.get())
+					->movePot(pos, cell);
+			}
+			for (const int32_t offset :
+			     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+				setFlagAt(level.visited, cell + offset,
+				          "DisarmingTrap::activate");
+			}
+			scenes::GameScene::updateFog();
+			watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+			watabou::noosa::particles::Emitter* const emitter =
+				effects::CellEmitter::get(pos);
+			if (emitter != nullptr) {
+				emitter->burst(effects::Speck::factory(effects::Speck::LIGHT), 4);
+			}
 		}
 	}
 
@@ -164,14 +195,23 @@ void DisarmingTrap::activate() {
 			//       GameScene.updateFog(cell, 1);
 			//       GLog.w( Messages.get(this, "disarm") );
 			//       Sample...; CellEmitter...; (:99-112)
-			// The unequip/quickslot steps are ported, but the drop is a loud
-			// stub and the fog/log/audio tail is unported. Refuse BEFORE the
-			// unequip so the hero keeps the weapon.
-			unportedMethod(
-				"DisarmingTrap::activate(weapon)",
-				"Level::drop, GameScene::updateFog, GLog, Sample and "
-				"CellEmitter (the unequip and quickslot clear are ported but "
-				"deliberately not applied before the refusal)");
+			hero.belongings.weapon_ = nullptr;
+			Dungeon::quickslot.clearItem(weapon);
+			weapon->updateQuickslot();
+			level.drop(weapon, cell)->seen = true;
+			for (const int32_t offset :
+			     spd::game::com::watabou::utils::PathFinder::NEIGHBOURS9) {
+				setFlagAt(level.mapped, cell + offset,
+				          "DisarmingTrap::activate");
+			}
+			scenes::GameScene::updateFog(cell, 1);
+			utils::GLog::w(messages::Messages::get(messageClass(), "disarm"));
+			watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+			watabou::noosa::particles::Emitter* const emitter =
+				effects::CellEmitter::get(pos);
+			if (emitter != nullptr) {
+				emitter->burst(effects::Speck::factory(effects::Speck::LIGHT), 4);
+			}
 		}
 	}
 }
