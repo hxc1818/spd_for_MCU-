@@ -8,14 +8,9 @@
 //
 //   * proc() (:42-61): the level-scaled chance (a flat 1/4 *
 //     procChanceMultiplier) and the shield level formula
-//     round((5 + 2*level) * max(1, chance)) are computed exactly;
-//
-// GUARDED: Earthroot.Armor (the buff the proc applies) is not ported -- the
-// registry only holds an unportedClass() stub for
-// com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Armor -- so a
-// proc that fires refuses loudly at that Java call site, naming the class.
-// The CellEmitter particle burst and PixelScene.shake are visual-only and are
-// documented there too.
+//     round((5 + 2*level) * max(1, chance)) are computed exactly, then
+//     Earthroot.Armor is attached and the leaf burst runs (the emitter is
+//     null headless, so the burst is skipped there).
 //
 // NOT PORTED: the BROWN ItemSprite.Glowing (the C++ Glyph surface has no
 // glowing()).

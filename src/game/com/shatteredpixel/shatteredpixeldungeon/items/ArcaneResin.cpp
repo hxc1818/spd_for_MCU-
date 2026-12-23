@@ -4,13 +4,25 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/ArcaneResin.h"
 
 #include <cstring>
+#include <string>
 
+#include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -25,6 +37,8 @@ const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.ArcaneResin";
 const char* const kWandName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+const char* const kMagicalHolsterName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster";
 
 // Java's (Wand) cast: a ClassCastException in Java, a refusal here (a failed
 // static_cast would be undefined behaviour).
@@ -63,11 +77,111 @@ void ArcaneResin::execute(actors::hero::Hero* hero,
 
 	if (action.equals(AC_APPLY)) {
 		curUser = hero;
-		// Java: GameScene.selectItem(itemSelector); -- the WndBag selector
-		// (:93-148) and GameScene are unported.
-		unportedMethod("ArcaneResin::execute(APPLY)",
-		               "GameScene.selectItem and WndBag.ItemSelector");
+		// Java: GameScene.selectItem(itemSelector); (:73)
+		selectItem();
 	}
+}
+
+// Java's anonymous WndBag.ItemSelector (:93-148), kept as plain methods (the
+// InventoryScroll pattern).
+
+// Java (:95-98).
+spd::String ArcaneResin::textPrompt() {
+	return messages::Messages::get(messageClass(), "prompt");
+}
+
+// Java (:100-103): item instanceof Wand && item.isIdentified().
+bool ArcaneResin::itemSelectable(Item& item) {
+	return item.isInstanceOf(kWandName) && item.isIdentified();
+}
+
+// Java (:105-147).
+void ArcaneResin::onSelect(Item* item) {
+	if (item == nullptr || !item->isInstanceOf(kWandName)) {
+		return;
+	}
+	wands::Wand& w = static_cast<wands::Wand&>(*item);
+
+	if (w.level() >= 3) {
+		utils::GLog::w(messages::Messages::get(messageClass(), "level_too_high"));
+		return;
+	}
+
+	const int resinToUse = w.level() + 1;
+
+	if (quantity() < resinToUse) {
+		utils::GLog::w(messages::Messages::get(messageClass(), "not_enough"));
+		return;
+	}
+
+	journal::Catalog::countUses(spd::findClass(kName), resinToUse);
+	if (resinToUse < quantity()) {
+		quantity(quantity() - resinToUse);
+	} else {
+		if (Dungeon::hero == nullptr) {
+			spd::throwJavaException(
+				"NullPointerException",
+				"ArcaneResin::onSelect: Dungeon.hero is null (Java NPE'd at "
+				"Dungeon.hero.belongings, ArcaneResin.java:131)");
+		}
+		detachAll(&Dungeon::hero->belongings.backpack);
+	}
+
+	w.resinBonus++;
+	w.curCharges++;
+	w.updateLevel();
+	Item::updateQuickslot();
+
+	if (curUser == nullptr) {
+		spd::throwJavaException(
+			"NullPointerException",
+			"ArcaneResin::onSelect: curUser is null (Java NPE'd at "
+			"curUser.sprite, ArcaneResin.java:139)");
+	}
+	if (curUser->sprite != nullptr) {
+		curUser->sprite->operate(curUser->pos);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+		watabou::noosa::particles::Emitter* const emitter =
+			curUser->sprite->emitter();
+		if (emitter != nullptr) {
+			emitter->start(effects::Speck::factory(effects::Speck::UP), 0.2f, 3);
+		}
+	}
+	curUser->spendAndNext(actors::Actor::TICK);
+	utils::GLog::p(messages::Messages::get(messageClass(), "apply"));
+}
+
+// Java: GameScene.selectItem(itemSelector). The anonymous selector forwards
+// to the methods above; with no active scene the call opens nothing, exactly
+// like Java's guarded null scene.
+void ArcaneResin::selectItem() {
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		explicit Selector(ArcaneResin& resin) : resin_(resin) {}
+
+		std::string textPrompt() override { return resin_.textPrompt().str(); }
+
+		const spd::Class* preferredBag() override {
+			return spd::findClass(kMagicalHolsterName);
+		}
+
+		bool itemSelectable(spd::Ref<Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"ArcaneResin::Selector::itemSelectable: item is null "
+					"(Java NPE'd in itemSelectable)");
+			}
+			return resin_.itemSelectable(*item);
+		}
+
+		void onSelect(spd::Ref<Item> item) override { resin_.onSelect(item.get()); }
+
+	private:
+		ArcaneResin& resin_;
+	};
+
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
 // Java (:78-81).

@@ -42,12 +42,14 @@ void ExitButton::onClick() {
 	// Java: if (Game.scene() instanceof TitleScene) Game.instance.finish();
 	//       else ShatteredPixelDungeon.switchNoFade(TitleScene.class).
 	//
-	// Scene has no RTTI and no type tag, and PixelScene::inGameScene is false
-	// in every menu scene, not just TitleScene -- quitting on it would quit
-	// from About/Journal/Rankings/.... Until scenes/ gains a kind tag, return
-	// to the title from every live scene (the non-title branch) and only quit
-	// when there is no scene at all.
-	if (watabou::noosa::Game::scene() == nullptr) {
+	// -fno-rtti: Game::currentSceneFactory() is the scene-kind tag (the factory
+	// that created the live scene), so comparing it with TitleScene's entry
+	// point is exactly Java's instanceof. With no scene at all, quitting keeps
+	// the old no-scene behaviour.
+	const bool onTitleScene =
+	    watabou::noosa::Game::currentSceneFactory() ==
+	    &scenes::TitleScene::createScene;
+	if (watabou::noosa::Game::scene() == nullptr || onTitleScene) {
 		if (watabou::noosa::Game::instance != nullptr) {
 			watabou::noosa::Game::instance->finish();
 		}

@@ -32,7 +32,6 @@
 //
 // LOUD STUBS / SKIPPED:
 //   * ShadowSprite and every sprite/particle/audio call -- skipped.
-//   * canInteract() refuses: Char.canInteract is not ported at all.
 //   * useTargeting() is a SHADOW, not an override: ArmorAbility.h declares it
 //     non-virtual (frozen base).
 //   * Dungeon.observe() is a loud stub in this build; GameScene.updateFog()
@@ -89,8 +88,8 @@ public:
 	// Java (:259-271).
 	float speed() override;
 
-	// Java (:273-282). Char.canInteract is unported: the method refuses.
-	bool canInteract(Char* c);
+	// Java (:273-282).
+	bool canInteract(Char* c) override;
 
 	// Java (:284-312) and the private appear() (:314-328).
 	bool interact(Char* c) override;

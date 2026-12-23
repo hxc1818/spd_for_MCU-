@@ -1,10 +1,14 @@
 // SPD-MCU -- port of ...actors.mobs.Bat. See Bat.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bat.h"
 
+#include <string>
+
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -95,18 +99,14 @@ int32_t Bat::attackProc(Char* enemy, int32_t damage) {
 	const int32_t reg = spd::Math::min(damage - 4, HT - HP);
 	if (reg > 0) {
 		HP += reg;
-		// Java: sprite.showStatusWithIcon(...). The sprite package is
-		// unported: with the headless null sprite there is nothing to draw,
-		// and a real sprite would need CharSprite (which does not exist yet),
-		// so refuse loudly rather than drop the visual silently.
-		// Mob::sprite() (Java's method) hides Char's `sprite` field, so the
-		// field is read through a base-qualified cast, like Mob::spriteField.
+		// Java: sprite.showStatusWithIcon(CharSprite.POSITIVE,
+		//         Integer.toString(reg), FloatingText.HEALING);
+		// Mob::sprite() hides Char's `sprite` field, so the field is read
+		// through a base-qualified cast; a null sprite is a no-op headless.
 		if (static_cast<const Char&>(*this).sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Bat::attackProc() is not implemented yet: it needs "
-				"CharSprite::showStatusWithIcon and FloatingText.HEALING "
-				"(Bat.java:79), which are not ported");
+			static_cast<const Char&>(*this).sprite->showStatusWithIcon(
+				sprites::CharSprite::POSITIVE, std::to_string(reg),
+				effects::FloatingText::HEALING);
 		}
 	}
 

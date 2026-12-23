@@ -34,6 +34,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PrismaticGuard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
@@ -47,6 +48,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Feint.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/PrismaticImage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -149,6 +151,8 @@ const char* const kFlavourBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff";
 const char* const kBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff";
+const char* const kPrismaticGuardName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PrismaticGuard";
 
 // ---------------------------------------------------------------------------
 // NaturesPower + naturesPowerTracker
@@ -606,6 +610,24 @@ void testPowerOfMany() {
 	          "PowerOfMany is free for a LightAlly");
 	checkStr(ab->targetingPrompt(), "Direct your light ally",
 	         "PowerOfMany ally prompt");
+
+	// Move the PowerBuff off the ally onto an empowered PrismaticGuard: the
+	// prompt is null (the empty String) instead of the ally prompt.
+	buffs::Buff::detach(ally, pb->javaClassName());
+	check(cleric::PowerOfMany::getPoweredAlly() == nullptr,
+	      "no powered ally after the PowerBuff is detached");
+	const spd::Ref<buffs::PrismaticGuard> guard =
+		buffs::Buff::affect<buffs::PrismaticGuard>(h, kPrismaticGuardName);
+	const spd::Ref<mobs::npcs::PrismaticImage> image =
+		spd::makeRef<mobs::npcs::PrismaticImage>();
+	image->HP = 7;
+	buffs::Buff::affect<cleric::PowerBuff>(image, pb->javaClassName(),
+	                                      10.0f);
+	guard->set(*image);
+	check(guard->isEmpowered(),
+	      "PrismaticGuard::set(PrismaticImage) copies the PowerBuff turns");
+	check(ab->targetingPrompt().isEmpty(),
+	      "an empowered guardian needs no target prompt");
 }
 
 // ---------------------------------------------------------------------------

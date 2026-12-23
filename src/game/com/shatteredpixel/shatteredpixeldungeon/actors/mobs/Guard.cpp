@@ -14,6 +14,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -150,17 +152,12 @@ bool Guard::chain(int target) {
 	this->target = newPos;
 
 	// Java: if (sprite.visible || enemy.sprite.visible) { ... Chains/Pushing
-	// ... } else { pullEnemy(enemy, newPos); } (:97-116)
-	// Mob::sprite() (Java's method) hides Char's `sprite` field, so the field
-	// is read through a base-qualified cast; calling sprite() would refuse.
-	if (static_cast<Char&>(*this).sprite != nullptr ||
-	    enemy->sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Guard::chain(): the visible chain animation needs Chains, "
-			"Pushing, yell, Sample and CharSprite (Guard.java:97-114), which "
-			"the headless port does not have");
-	}
+	// animation with a Callback that pulls the enemy ... } else {
+	// pullEnemy(enemy, newPos); } (:97-116)
+	// The chain animation is visual only; its sole gameplay effect is the
+	// deferred pullEnemy. Without a live scene the callback would run inline,
+	// so it is called directly here (the ElementalBlast callback precedent);
+	// the Chains/Pushing/yell/Sample visuals are skipped.
 	pullEnemy(enemy, newPos);
 
 	chainsUsed = true;
@@ -168,9 +165,6 @@ bool Guard::chain(int target) {
 }
 
 // Java: private void pullEnemy(Char enemy, int pullPos) (:123-135)
-// Live from chain() now. The non-hero path is complete; the hero path is
-// guarded after interrupt() because Dungeon.observe()/GameScene.updateFog()
-// are unported.
 void Guard::pullEnemy(Char* enemy, int pullPos) {
 	if (enemy == nullptr) {
 		// Java NPEs at enemy.pos; refuse instead of dereferencing.
@@ -182,8 +176,10 @@ void Guard::pullEnemy(Char* enemy, int pullPos) {
 	// Java: enemy.pos = pullPos; (:124)
 	enemy->pos = pullPos;
 
-	// Java: enemy.sprite.place(pullPos); (:125) -- rendering only: the sprite
-	// package is unported and headless chars have no sprite, so it is skipped.
+	// Java: enemy.sprite.place(pullPos); (:125)
+	if (enemy->sprite != nullptr) {
+		enemy->sprite->place(pullPos);
+	}
 
 	// Java: Dungeon.level.occupyCell(enemy); (:126)
 	if (!Dungeon::level) {
@@ -220,16 +216,24 @@ void Guard::pullEnemy(Char* enemy, int pullPos) {
 	//       } (:133)
 	if (enemy == Dungeon::hero.get()) {
 		Dungeon::hero->interrupt();
-		// Dungeon.observe() and GameScene.updateFog() are unported: refuse
-		// rather than leave the hero's FOV half-updated.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Guard::pullEnemy() is not implemented yet: it needs "
-			"Dungeon.observe() and GameScene.updateFog() (Guard.java:130-131), "
-			"which are not ported");
+		Dungeon::observe();
+		scenes::GameScene::updateFog();
+	} else {
+		// Java: enemy.sprite.visible = Dungeon.level.heroFOV[pullPos]; (:133)
+		if (enemy->sprite != nullptr) {
+			if (pullPos < 0 ||
+			    static_cast<size_t>(pullPos) >=
+			        Dungeon::level->heroFOV.size()) {
+				spd::throwJavaException(
+					"ArrayIndexOutOfBoundsException",
+					"Guard::pullEnemy(): pullPos %d outside heroFOV "
+					"(Guard.java:133)",
+					pullPos);
+			}
+			enemy->sprite->visible =
+				Dungeon::level->heroFOV[static_cast<size_t>(pullPos)];
+		}
 	}
-	// Java: enemy.sprite.visible = Dungeon.level.heroFOV[pullPos]; (:133) --
-	// rendering only, skipped (the sprite package is unported).
 }
 
 // Java: @Override public int attackSkill(Char target) (:137-140)

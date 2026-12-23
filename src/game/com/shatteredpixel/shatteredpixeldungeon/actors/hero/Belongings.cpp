@@ -6,9 +6,12 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -31,6 +34,12 @@ constexpr const char* SECOND_WEP = "second_wep";
 // Java's `item instanceof Bag`.
 constexpr const char* BAG_NAME =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag";
+// Java: Wand.Charger.class (the buff charge() iterates).
+constexpr const char* WAND_CHARGER_NAME =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
+// Java: LostInventory.class (randomUnequipped() consults it).
+constexpr const char* LOST_INVENTORY_NAME =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.LostInventory";
 
 // Applies the quickslotpos hint Item::restoreFromBundle stashed while this
 // belongings was restoring: now that the bag graph owns a spd::Ref, Java's
@@ -82,6 +91,25 @@ void Belongings::lostInventory(bool val) {
 
 bool Belongings::lostInventory() const {
 	return lostInvent;
+}
+
+// Java: public int charge( float charge ) (:405-415)
+int Belongings::charge(float charge) {
+	int count = 0;
+	for (const spd::Ref<buffs::Buff>& b : owner_->buffs(WAND_CHARGER_NAME)) {
+		static_cast<items_ns::wands::Wand::Charger*>(b.get())
+			->gainCharge(charge);
+		count++;
+	}
+	return count;
+}
+
+// Java: public Item randomUnequipped() (:399-403)
+spd::Ref<items_ns::Item> Belongings::randomUnequipped() {
+	if (owner_->buff(LOST_INVENTORY_NAME) != nullptr) return nullptr;
+
+	return spd::game::com::watabou::utils::Random::element(
+		backpack.items.vec());
 }
 
 spd::Ref<items_ns::KindOfWeapon> Belongings::weapon() const {

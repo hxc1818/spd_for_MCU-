@@ -10,14 +10,11 @@
 // landscape on non-desktop builds.
 //
 // PORT NOTES
-//   * Java's `Game.scene() instanceof TitleScene` cannot be spelled directly:
-//     the port builds without RTTI and Scene carries no type tag. The port
-//     therefore never quits from a live scene -- it always switches back to
-//     TitleScene, which is exactly Java's branch for every non-title scene
-//     (About, Journal, Rankings, Start, ...). On TitleScene this re-creates
-//     the title instead of exiting; the quit branch needs the scene-kind tag
-//     that lives in scenes/PixelScene.h, which this ui/ batch does not own.
-//     Quitting is still done when no scene is active.
+//   * Java's `Game.scene() instanceof TitleScene` is resolved through the
+//     port's -fno-rtti scene-kind tag: Game::currentSceneFactory() compared
+//     with TitleScene::createScene. On the title screen the button quits
+//     (Game::finish); from every other live scene it switches back to the
+//     title, exactly like Java.
 //   * IconButton's constructor chain runs createChildren() in Java; here the
 //     ExitButton constructor calls init() once the object is fully built.
 #pragma once

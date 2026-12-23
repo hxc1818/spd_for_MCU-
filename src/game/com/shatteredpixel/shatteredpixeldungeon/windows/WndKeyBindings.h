@@ -18,8 +18,9 @@
 //   * GameAction::allActions() is not exposed, so the action list is derived
 //     from the default and current binding maps, unique-preserving order;
 //     actions with no binding are moved to the end exactly as Java does.
-//   * Controller bindings are not ported: WndKeyBindings(true) shows the same
-//     keyboard table with the controller-only entries unavailable (TODO).
+//   * Controller bindings are not ported: ControllerHandler IS ported, but
+//     hal.h produces no controller key events and KeyBindings keeps only the
+//     keyboard map, so WndKeyBindings(true) shows the keyboard table.
 //   * RenderedTextBlock is replaced by BitmapText, so setHightlighting(false)
 //     and CENTER_ALIGN have no direct equivalent (positions are computed
 //     instead).

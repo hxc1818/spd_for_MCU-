@@ -15,16 +15,12 @@
 // THEIF_MISC counter, attackProc()'s steal dispatch, and the Wandering/Fleeing
 // state overrides.
 //
-// GUARDED (unported dependencies; each site in Thief.cpp names its Java lines):
-//   * rollToDropLoot()'s stolen-item drop -- Level::drop is a loud stub and
-//     Honeypot.ShatteredPot is unported (:101-104).
-//   * steal() -- Belongings::randomUnequipped has no C++ port, and the
-//     quickslot/GLog/Honeypot tail needs more (:148-168).
-//   * defenseProc()'s Gold drop while fleeing -- Level::drop (:139-141).
-//   * description()'s "carries" tail -- Messages (:175-177).
-//   * Fleeing::escaped()'s respawn/teleport tail -- randomRespawnCell,
-//     sprite.place/visible, CellEmitter/Speck and GLog (:204-224); a null hero
-//     is Java's NPE and refuses as NullPointerException.
+// PORTED: the whole class. rollToDropLoot()'s stolen-item drop (Level::drop,
+// Heap sprite, Honeypot.ShatteredPot::dropPot), steal() (through
+// Belongings::randomUnequipped and the quickslot/GLog/Honeypot tail),
+// defenseProc()'s fleeing Gold drop, description()'s "carries" tail and
+// Fleeing::escaped()'s respawn/teleport tail (randomRespawnCell,
+// sprite.place/visible, CellEmitter/Speck, GLog).
 //
 // The class registers itself by hand in Thief.cpp, so the generated save
 // registry drops its stub.

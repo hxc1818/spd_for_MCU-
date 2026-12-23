@@ -52,10 +52,9 @@
 //     the two classes are only ever tested by exact dotted name here, which
 //     is the -fno-rtti form of Java's Class.isInstance query -- no unported
 //     member is read, so these checks are faithful.
-//   * DwarfKing.DKGhoul and VaultGhoul extend Ghoul in Java. Both are
-//     unported, so the exact-name checks that stand in for `instanceof Ghoul`
-//     refuse loudly when such a name is encountered instead of silently
-//     treating the mob as a plain Ghoul.
+//   * DwarfKing.DKGhoul and VaultGhoul extend Ghoul and are both ported; the
+//     exact-name checks that stand in for `instanceof Ghoul` accept all
+//     three names.
 //
 // OWNERSHIP: Ghoul is Ref-owned (Char's enable_shared_from_this).
 // GhoulLifeLink holds a Ref<Ghoul> to the downed Ghoul because Java's GC kept

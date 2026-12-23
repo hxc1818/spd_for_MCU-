@@ -4,6 +4,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 
@@ -60,39 +61,14 @@ float FungalCore::spawningWeight() {
 // Java: @Override public void die(Object cause) (:51-55)
 void FungalCore::die() {
 	Mob::die();
-	// SEAM: Java: Blacksmith.Quest.beatBoss(); (:54). Blacksmith lives in the
-	// unported NPC package (another Wave 32A worker owns actors/mobs/npcs).
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"FungalCore::die() is not implemented yet: it needs "
-		"Blacksmith.Quest.beatBoss (FungalCore.java:54), and Blacksmith is "
-		"not ported");
+	// Java: Blacksmith.Quest.beatBoss(); (:54)
+	npcs::Blacksmith::Quest::beatBoss();
 }
 
 // Java: Char.throwItems() (Char.java:211-226), called from Char::act()
-// because this mob is IMMOVABLE. The representable state is "no heap on the
-// cell" (Java does nothing) and it is passed through; a HEAP-typed heap
-// refuses at the unported drop. Same seam as RotHeart::throwItems().
+// because this mob is IMMOVABLE. Delegates to the fully ported Char version.
 void FungalCore::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"FungalCore::throwItems(): Dungeon.level is null (Java NPEs at "
-			"Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"FungalCore::throwItems() is not implemented yet: it needs "
-		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
-		"Tengu's BombItem/ShockerItem exclusions are unported too");
+	Char::throwItems();
 }
 
 }  // namespace mobs

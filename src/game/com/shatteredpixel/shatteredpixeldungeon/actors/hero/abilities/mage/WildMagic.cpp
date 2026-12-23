@@ -349,9 +349,10 @@ void WildMagic::afterZap(spd::Ref<items::wands::Wand> cur,
 		//     zapWand(wands, hero, ch == null ? target : ch.pos);
 		//     Actor.remove(this); return false; } });
 		// hero.next();
-		items::unportedMethod("WildMagic::afterZap",
-		                      "the wand VFX actor scheduling (Delayer and "
-		                      "MagicMissile)");
+		items::unportedMethod(
+			"WildMagic::afterZap",
+			"the wand VFX actor scheduling (Java's anonymous Actor "
+			"subclass that calls zapWand, WildMagic.java:231-244)");
 	} else {
 		if (hero.buff(kWildMagicTracker) != nullptr) {
 			hero.buff(kWildMagicTracker)->detach();

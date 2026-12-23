@@ -7,12 +7,16 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShaftParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -29,13 +33,6 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.TormentedSpirit";
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for a direct dereference: Java NPEs, the port refuses loudly.
 levels::Level& levelOrThrow(const char* where) {
@@ -130,17 +127,25 @@ void TormentedSpirit::cleanse() {
 			"(TormentedSpirit.java:76)");
 	}
 	if (heap->sprite != nullptr) {
-		unportedMethod("TormentedSpirit::cleanse()",
-		               "Heap.sprite.drop (TormentedSpirit.java:76)");
+		// Java: .sprite.drop()
+		heap->sprite->drop();
 	}
 
 	destroy();
 
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod(
-			"TormentedSpirit::cleanse()",
-			"CharSprite::die/tint/emitter with ShaftParticle and Speck "
-			"(TormentedSpirit.java:79-82)");
+		// Java: sprite.die(); sprite.tint(1,1,1,1);
+		//       sprite.emitter().start( ShaftParticle.FACTORY, 0.3f, 4 );
+		//       sprite.emitter().start( Speck.factory( Speck.LIGHT ),
+		//                               0.2f, 3 );
+		sprites::CharSprite* const selfSprite =
+			static_cast<Char&>(*this).sprite;
+		selfSprite->die();
+		selfSprite->tint(1, 1, 1, 1);
+		selfSprite->emitter()->start(
+			effects::particles::ShaftParticle::FACTORY, 0.3f, 4);
+		selfSprite->emitter()->start(
+			effects::Speck::factory(effects::Speck::LIGHT), 0.2f, 3);
 	}
 }
 

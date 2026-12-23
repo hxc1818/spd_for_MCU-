@@ -49,14 +49,6 @@ const char* const kEntranceBarrierName =
 const char* const kImpName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp";
 
-// Loud refusal for a dependency that has no port yet (the Trap.cpp policy).
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Registry-backed `new` (see MineGiantRoom.cpp).
 spd::Ref<actors::mobs::Mob> newMobFromRegistry(const char* javaName,
                                               const char* where) {

@@ -7,19 +7,28 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Haste.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -50,6 +59,10 @@ const char* const kRingName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring";
 const char* const kWandName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+const char* const kHoneypotName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Honeypot";
+const char* const kShatteredPotName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.Honeypot$ShatteredPot";
 
 // Haste is referenced only through its dotted name (Buff::affect resolves it
 // through the registry), so this never-invoked thunk keeps Haste.o in
@@ -58,12 +71,6 @@ spd::Ref<buffs::Haste> (*volatile const kLinkHaste)() = []() {
 	return spd::makeRef<buffs::Haste>();
 };
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 // Dungeon.level for a direct dereference: Java NPEs, the port refuses loudly.
 levels::Level& levelOrThrow(const char* where) {
@@ -120,17 +127,10 @@ spd::Ref<Char> selfCharRef(Char& ch) {
 	return ch.shared_from_this();
 }
 
-// Java: MimicTooth.stealthyMimics() (CrystalMimic.java:86). With no hero
-// there are no belongings, so trinketLevel(MimicTooth) is Java's -1 and the
-// answer is false; with a hero the trinket is unported, so refuse.
+// Java: MimicTooth.stealthyMimics() (CrystalMimic.java:86).
 bool stealthyMimics(const char* where) {
-	if (Dungeon::heroChar() != nullptr) {
-		unportedMethod(
-			where,
-			"MimicTooth::stealthyMimics() (the trinket reads the hero's "
-			"belongings, CrystalMimic.java:86)");
-	}
-	return false;
+	(void)where;
+	return items::trinkets::MimicTooth::stealthyMimics();
 }
 
 // Messages.get(this, ...) walks getClass()'s superclass chain. No RTTI:
@@ -265,8 +265,7 @@ void CrystalMimic::stopHiding() {
 	state = FLEEING;
 
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("CrystalMimic::stopHiding()",
-		               "CharSprite::idle (CrystalMimic.java:110)");
+		static_cast<Char&>(*this).sprite->idle();
 	}
 
 	// haste for 2 turns if attacking
@@ -291,9 +290,18 @@ void CrystalMimic::stopHiding() {
 					"(CrystalMimic.java:119)");
 			}
 			target = hero->pos;
-			unportedMethod(
-				"CrystalMimic::stopHiding()",
-				"GLog, CellEmitter/Speck and Sample (CrystalMimic.java:120-122)");
+			// Java: GLog.w(Messages.get(this, "reveal"));
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "reveal"));
+			// Java: CellEmitter.get(pos).burst(Speck.factory(Speck.STAR), 10);
+			if (watabou::noosa::particles::Emitter* const emitter =
+				    effects::CellEmitter::get(pos)) {
+				emitter->burst(
+					effects::Speck::factory(effects::Speck::STAR), 10);
+			}
+			// Java: Sample.INSTANCE.play(Assets.Sounds.MIMIC, 1, 1.25f);
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::MIMIC, 1.0f, 1.25f);
 		}
 	}
 }
@@ -317,9 +325,8 @@ int32_t CrystalMimic::attackProc(Char* enemy, int32_t damage) {
 		if (!candidates.empty()) {
 			// Java: ScrollOfTeleportation.appear(enemy,
 			//         Random.element(candidates)); (:140)
-			unportedMethod(
-				"CrystalMimic::attackProc()",
-				"ScrollOfTeleportation::appear (CrystalMimic.java:140)");
+			items::scrolls::ScrollOfTeleportation::appear(
+				*enemy, *Random::element(candidates));
 		}
 
 		if (alignment == Alignment::ENEMY) state = FLEEING;
@@ -334,12 +341,40 @@ void CrystalMimic::steal(hero::Hero* hero) {
 			"NullPointerException",
 			"CrystalMimic::steal(): hero is null (CrystalMimic.java:153)");
 	}
-	// Java: hero.belongings.randomUnequipped() has no C++ port, and the tail
-	// needs Dungeon.quickslot, GLog, Honeypot and Honeypot.ShatteredPot.
-	unportedMethod(
-		"CrystalMimic::steal()",
-		"Belongings::randomUnequipped and the quickslot/GLog/Honeypot tail "
-		"(CrystalMimic.java:153-171)");
+	int tries = 10;
+	spd::Ref<items::Item> stolen;
+	do {
+		stolen = hero->belongings.randomUnequipped();
+	} while (tries-- > 0 &&
+	         (stolen == nullptr || stolen->unique || stolen->level() > 0));
+
+	if (stolen != nullptr && !stolen->unique && stolen->level() < 1) {
+		utils::GLog::w(messages::Messages::get(messageClass(), "ate",
+		                                     stolen->name()));
+		if (!stolen->stackable) {
+			Dungeon::quickslot.convertToPlaceholder(stolen);
+		}
+		items::Item::updateQuickslot();
+
+		if (items_ == nullptr) {
+			// Java's items list is never null in the constructor, but a
+			// restored/constructed edge could leave the optional empty.
+			spd::throwJavaException(
+				"NullPointerException",
+				"CrystalMimic::steal(): items is null (CrystalMimic.java:165)");
+		}
+		if (stolen->isInstanceOf(kHoneypotName)) {
+			items_->add(static_cast<items::Honeypot*>(stolen.get())
+			                ->shatter(this, pos));
+			stolen->detach(&hero->belongings.backpack);
+		} else {
+			items_->add(stolen->detach(&hero->belongings.backpack));
+			if (stolen->isInstanceOf(kShatteredPotName)) {
+				static_cast<items::Honeypot::ShatteredPot*>(stolen.get())
+					->pickupPot(this);
+			}
+		}
+	}
 }
 
 // Java: the Fleeing inner class spends through the outer instance (:201).
@@ -388,10 +423,12 @@ void CrystalMimic::Fleeing::escaped() {
 		}
 		if (mapLevel.distance(hero->pos, mob_.pos) >= 6) {
 			// Java: GLog.n(...); destroy(); sprite.killAndErase();
-			unportedMethod(
-				"CrystalMimic::Fleeing::escaped()",
-				"GLog, Messages and CharSprite::killAndErase "
-				"(CrystalMimic.java:189-191)");
+			utils::GLog::n(messages::Messages::get(mob_.messageClass(),
+			                                      "escaped"));
+			mob_.destroy();
+			if (mob_.sprite != nullptr) {
+				mob_.sprite->killAndErase();
+			}
 		}
 	}
 	mob_.state = mob_.WANDERING;

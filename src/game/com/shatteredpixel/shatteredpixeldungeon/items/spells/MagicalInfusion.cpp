@@ -6,6 +6,8 @@
 #include <cstring>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.h"
@@ -16,6 +18,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUpgrade.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -26,7 +35,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace spells {
 
-using items::unportedMethod;
 using spd::game::com::watabou::utils::Random;
 
 namespace {
@@ -41,6 +49,8 @@ const char* const kArmor =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor";
 const char* const kWand =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
+const char* const kSpellName =
+	"com.shatteredpixel.shatteredpixeldungeon.items.spells.Spell";
 
 // Linker anchor: upgradeItem() names Degrade through the dotted string only,
 // so a static archive could drop Degrade.cpp and its registration. The
@@ -77,11 +87,11 @@ bool MagicalInfusion::usableOnItem(Item& item) {
 	return item.isUpgradable();
 }
 
-// Java (:51-55). LOUD REFUSAL: GameScene.show and WndUpgrade are UI.
+// Java (:51-55).
 void MagicalInfusion::onItemSelected(Item& item) {
-	(void)item;
-	unportedMethod("MagicalInfusion::onItemSelected",
-	               "GameScene::show and WndUpgrade");
+	// Java: GameScene.show(new WndUpgrade(this, item, false));
+	scenes::GameScene::show(spd::makeRef<windows::WndUpgrade>(
+		selfRef(), item.selfRef(), false));
 }
 
 // Java (:57-60).
@@ -106,21 +116,39 @@ void MagicalInfusion::useAnimation() {
 	}
 	curUser->spend(1.0f);
 	curUser->busy();
-	// curUser.sprite.operate(curUser.pos) -- the sprite layer refuses for a
-	// real sprite.
+	// Java: (curUser.sprite).operate(curUser.pos);
 	if (curUser->sprite != nullptr) {
-		unportedMethod("MagicalInfusion::useAnimation(sprite.operate)",
-		               "HeroSprite");
+		curUser->sprite->operate(curUser->pos);
 	}
-	// Sample READ -- audio.
+	// Java: Sample.INSTANCE.play(Assets.Sounds.READ);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
 	actors::buffs::Invisibility::dispel();
 
-	// Catalog.countUse(curItem.getClass()) -- Catalog is unported.
-	if (curItem != nullptr && Random::Float() < talentChance) {
-		const spd::Class* const cls = spd::findClass(javaClassName());
-		if (cls != nullptr) {
+	// Java: Catalog.countUse(curItem.getClass());
+	if (curItem != nullptr) {
+		const spd::Class* const itemClass =
+			spd::findClass(curItem->javaClassName());
+		if (itemClass != nullptr) {
+			journal::Catalog::countUse(itemClass);
+		}
+		// Java: if (Random.Float() < ((Spell)curItem).talentChance)
+		//           Talent.onScrollUsed(curUser, curUser.pos,
+		//               ((Spell)curItem).talentFactor, getClass());
+		// The draw always happens (Java always draws); the talent call needs
+		// the registry entry, which a -fno-rtti miss leaves null.
+		if (!curItem->isInstanceOf(kSpellName)) {
+			spd::throwJavaException(
+				"ClassCastException",
+				"MagicalInfusion::useAnimation: %s is not a Spell",
+				curItem->javaClassName());
+		}
+		Spell& curSpell = static_cast<Spell&>(*curItem);
+		const float talentRoll = Random::Float();
+		const spd::Class* const selfClass = spd::findClass(kName);
+		if (talentRoll < curSpell.talentChance && selfClass != nullptr) {
 			actors::hero::talent::onScrollUsed(*curUser, curUser->pos,
-			                                   talentFactor, cls);
+			                                   curSpell.talentFactor,
+			                                   selfClass);
 		}
 	}
 }
@@ -160,9 +188,16 @@ Item& MagicalInfusion::upgradeItem(Item& item) {
 		}
 	}
 
-	// GLog.p(Messages.get(this, "infuse")) -- the message log.
-	// Badges.validateItemLevelAquired(item) -- Badges is unported.
-	// Catalog.countUse(item.getClass()) -- Catalog is unported.
+	// Java: GLog.p(Messages.get(this, "infuse"));
+	utils::GLog::p(messages::Messages::get(messageClass(), "infuse"));
+	// Java: Badges.validateItemLevelAquired(item);
+	Badges::validateItemLevelAquired(*result);
+	// Java: Catalog.countUse(item.getClass());
+	if (const spd::Class* const itemClass =
+	        spd::findClass(result->javaClassName())) {
+		journal::Catalog::countUse(itemClass);
+	}
+
 	Statistics::upgradesUsed++;
 
 	return *result;

@@ -7,9 +7,12 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -36,6 +39,14 @@ const char* const kWarriorFoodImmunity =
 
 // Java: private static final String DAMAGE = "damage"; (:114)
 const char* const DAMAGE = "damage";
+
+// The enclosing Viscosity.class message chain, for the tracker's showStatus
+// text (Java: Messages.get(Viscosity.class, ...)).
+const messages::MessageClass* viscosityMessageClass() {
+	static const messages::MessageClass kChain{
+		kName, Armor::Glyph::staticMessageClass()};
+	return &kChain;
+}
 
 spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 	spd::Ref<actors::Char> ref = ch.weak_from_this().lock();
@@ -123,8 +134,10 @@ int Viscosity::ViscosityTracker::deferDamage(int dmg) {
 		// Java: target.sprite.showStatus(CharSprite.WARNING,
 		//     Messages.get(Viscosity.class, "deferred", amount));
 		if (target->sprite != nullptr) {
-			unportedMethod("Viscosity$ViscosityTracker::deferDamage",
-			               "CharSprite::showStatus");
+			target->sprite->showStatus(
+				actors::sprites::CharSprite::WARNING,
+				messages::Messages::get(viscosityMessageClass(), "deferred",
+				                        amount));
 		}
 	}
 
@@ -214,8 +227,10 @@ bool Viscosity::DeferedDamage::act() {
 			1, spd::Math::toInt(static_cast<float>(damage) * 0.1f));
 		target->damage(damageThisTick, *this);
 		if (Dungeon::heroChar() == target && !target->isAlive()) {
-			unportedMethod("Viscosity$DeferedDamage::act",
-			               "Badges, Dungeon::fail and GLog");
+			// Java (:154-160).
+			Badges::validateDeathFromFriendlyMagic();
+			Dungeon::fail(spd::findClass(kDeferedDamage));
+			utils::GLog::n(messages::Messages::get(messageClass(), "ondeath"));
 		}
 		spend(TICK);
 

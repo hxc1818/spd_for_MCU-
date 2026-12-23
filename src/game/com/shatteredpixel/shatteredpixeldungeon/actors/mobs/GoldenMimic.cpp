@@ -7,18 +7,25 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -49,13 +56,6 @@ const char* const kArmorName =
 const char* const kArtifactName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact";
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 // Dungeon.level for a direct dereference: Java NPEs, the port refuses loudly.
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
@@ -85,17 +85,10 @@ bool charsContainChar(Char* ch) {
 	return false;
 }
 
-// Java: MimicTooth.stealthyMimics() (GoldenMimic.java:62). With no hero there
-// are no belongings, so trinketLevel(MimicTooth) is Java's -1 and the answer
-// is false; with a hero the trinket is unported, so refuse rather than guess.
+// Java: MimicTooth.stealthyMimics() (GoldenMimic.java:62).
 bool stealthyMimics(const char* where) {
-	if (Dungeon::heroChar() != nullptr) {
-		unportedMethod(
-			where,
-			"MimicTooth::stealthyMimics() (the trinket reads the hero's "
-			"belongings, GoldenMimic.java:62)");
-	}
-	return false;
+	(void)where;
+	return items::trinkets::MimicTooth::stealthyMimics();
 }
 
 // Messages.get(this, ...) walks getClass()'s superclass chain. No RTTI:
@@ -179,8 +172,7 @@ void GoldenMimic::stopHiding() {
 	state = HUNTING;
 
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("GoldenMimic::stopHiding()",
-		               "CharSprite::idle (GoldenMimic.java:74)");
+		static_cast<Char&>(*this).sprite->idle();
 	}
 
 	if (charsContainChar(this)) {
@@ -196,9 +188,18 @@ void GoldenMimic::stopHiding() {
 					"(GoldenMimic.java:77)");
 			}
 			target = hero->pos;
-			unportedMethod(
-				"GoldenMimic::stopHiding()",
-				"GLog, CellEmitter/Speck and Sample (GoldenMimic.java:78-80)");
+			// Java: GLog.w(Messages.get(this, "reveal"));
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "reveal"));
+			// Java: CellEmitter.get(pos).burst(Speck.factory(Speck.STAR), 10);
+			if (watabou::noosa::particles::Emitter* const emitter =
+				    effects::CellEmitter::get(pos)) {
+				emitter->burst(
+					effects::Speck::factory(effects::Speck::STAR), 10);
+			}
+			// Java: Sample.INSTANCE.play(Assets.Sounds.MIMIC, 1, 0.85f);
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::MIMIC, 1.0f, 0.85f);
 		}
 	}
 }

@@ -25,13 +25,13 @@
 //     is parameterless in the port (Mob.h documents the same drop), so the
 //     cause cannot be inspected. The port runs the non-Chasm branch (the
 //     common case) and documents the Chasm difference here and in the .cpp.
-//   * the sprite calls (alpha/add/remove/resetColor/die/updateArmor) and the
-//     CellEmitter bursts: CharSprite and effects are unported; a null sprite
-//     is the headless state, a real one refuses.
-//   * Wandering (:245-261): the PrismaticGuard buff re-summon is real state
-//     and refuses (the buff is unported).
-//   * duplicate() (:144-149): HT = PrismaticGuard.maxHP(hero) refuses after
-//     the hero id and HP are assigned.
+//   * the sprite calls (alpha/add/remove/resetColor/die/updateArmor) run only
+//     with a real sprite; a null sprite is the headless state (Java would
+//     NPE).
+//   * Wandering (:245-261): fully ported -- the PrismaticGuard buff
+//     re-summon (set(PrismaticImage)), destroy, CellEmitter burst, sprite
+//     die and TELEPORT sample.
+//   * duplicate() (:144-149): HT = PrismaticGuard.maxHP(hero).
 //   * the armTier update is a documented VFX-only skip (the sprite push is
 //     not wired).
 #pragma once

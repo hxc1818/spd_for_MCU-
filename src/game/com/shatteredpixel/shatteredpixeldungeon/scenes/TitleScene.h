@@ -22,12 +22,15 @@
 //     Java's sin() pulse. The two Fireball torches flank it; they are created
 //     only when their effects/fireball-tall.png / -short.png textures resolve
 //     (Fireball takes them through setTextures()).
-//   * Badges, music, news/update services and the settings/exit buttons stay
-//     unported; the BitmapText title/subtitle below the banner and the lower
-//     navigation row (StartScene, HeroSelectScene, ChangesScene, JournalScene,
-//     RankingsScene, NewsScene, SupporterScene via switchNoFade) keep the
-//     shell navigable. PLAY keeps its pinned playSceneFactory seam and ABOUT
-//     keeps its modal window.
+//   * The settings entry opens the ported WndSettings on top of the scene, and
+//     the desktop exit button is Java's ExitButton; its TitleScene branch is
+//     resolved through Game::currentSceneFactory() (the -fno-rtti kind tag).
+//   * Badges, music and news/update services: Badges and music are ported and
+//     initialised here; the news/update services stay unported. The BitmapText
+//     title/subtitle below the banner and the lower navigation row (StartScene,
+//     HeroSelectScene, ChangesScene, JournalScene, RankingsScene, NewsScene,
+//     SupporterScene via switchNoFade) keep the shell navigable. PLAY keeps its
+//     pinned playSceneFactory seam and ABOUT keeps its modal window.
 //   * Widgets are laid out in PixelScene::uiCamera coordinates and carry that
 //     camera explicitly, so Button's PointerArea hit-testing resolves to the
 //     same camera the widgets are drawn with (Scene::camera() returns
@@ -64,6 +67,7 @@ class Fireball;
 }  // namespace effects
 
 namespace ui {
+class ExitButton;
 class TitleBackground;
 }  // namespace ui
 
@@ -97,6 +101,8 @@ public:
 	spd::Ref<watabou::noosa::Image> titleGlow() const;
 	spd::Ref<effects::Fireball> leftTorch() const;
 	spd::Ref<effects::Fireball> rightTorch() const;
+	// Java: private ExitButton btnExit (:82), added on desktop (:292-296).
+	spd::Ref<ui::ExitButton> exitButton() const;
 
 private:
 	void onPlay();
@@ -120,6 +126,7 @@ private:
 	spd::Ref<watabou::noosa::BitmapText> versionText_;
 	spd::Ref<ui::RedButton> playButton_;
 	spd::Ref<ui::StyledButton> aboutButton_;
+	spd::Ref<ui::ExitButton> exitButton_;
 
 	inline static watabou::noosa::Game::SceneFactory playSceneFactory_ =
 	    nullptr;

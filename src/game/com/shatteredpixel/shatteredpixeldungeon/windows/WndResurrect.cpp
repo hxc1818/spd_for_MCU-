@@ -75,11 +75,11 @@ private:
 
 }  // namespace
 
-// Java's anonymous ItemButton for the weapon/armor slots.
-class WndResurrect::ResurrectItemButton : public ui::InventorySlot {
+// Java's anonymous ItemButton for the weapon/armor slots (:76-96).
+class WndResurrect::ResurrectItemButton : public ui::ItemButton {
 public:
 	ResurrectItemButton(WndResurrect* owner, bool first)
-	    : InventorySlot(nullptr), owner_(owner), first_(first) {}
+	    : owner_(owner), first_(first) {}
 
 protected:
 	void onClick() override {
@@ -219,8 +219,8 @@ WndResurrect::WndResurrect(spd::Ref<items::Ankh> ankh) : Window() {
 
 void WndResurrect::resurrect(spd::Ref<items::Ankh> ankh) {
 	spd::Ref<actors::hero::Hero> hero = Dungeon::hero;
-	spd::Ref<ui::InventorySlot> item1 = btnItem1;
-	spd::Ref<ui::InventorySlot> item2 = btnItem2;
+	spd::Ref<ui::ItemButton> item1 = btnItem1;
+	spd::Ref<ui::ItemButton> item2 = btnItem2;
 
 	hide();
 

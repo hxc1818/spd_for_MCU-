@@ -31,9 +31,6 @@
 // 14. clear()/fullyClear() through the Blob base.
 //
 // FATAL PATHS (documented, never run in-process -- throwJavaException aborts):
-//   * Hunting/Fleeing sprite.zap with a non-null sprite (the sprite package is
-//     unported; the null-sprite branch is the tested one).
-//   * attackProc with an AscensionChallenge-carrying hero.
 //   * Web::use(): BlobEmitter/WebParticle are unported.
 //   * createLoot(): MysteryMeat is unported, so the registry refuses.
 //

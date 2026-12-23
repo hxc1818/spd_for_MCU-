@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
@@ -28,8 +29,6 @@ namespace shatteredpixeldungeon {
 namespace items {
 namespace food {
 
-using items::unportedMethod;
-
 namespace {
 
 const char* const kName =
@@ -42,6 +41,8 @@ const char* const kBarrierName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
 const char* const kPotionOfExperience =
 	"com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience";
+const char* const kWandCharger =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
 
 }  // namespace
 
@@ -170,8 +171,14 @@ void Pasty::satisfy(actors::hero::Hero* hero) {
 			break;
 		}
 		case utils::Holiday::Type::WINTER_HOLIDAYS:
-			unportedMethod("Pasty::satisfy(WINTER_HOLIDAYS)",
-			               "Belongings::charge");
+			// Java (:161-164): hero.belongings.charge(0.5f) -- 2 turns worth --
+			// then ScrollOfRecharging.charge(hero). Belongings' Java body only
+			// calls gainCharge() on every attached Wand.Charger.
+			for (const spd::Ref<actors::buffs::Buff>& buff :
+			     hero->buffs(kWandCharger)) {
+				static_cast<wands::Wand::Charger&>(*buff).gainCharge(0.5f);
+			}
+			scrolls::ScrollOfRecharging::charge(*hero);
 			break;
 		case utils::Holiday::Type::NEW_YEARS: {
 			// Shields for 10% of max hp, min of 5.

@@ -3,12 +3,18 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/spells/Alchemize.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -53,8 +59,35 @@ void Alchemize::selectItem() {
 		selectItemHook(*this);
 		return;
 	}
-	unportedMethod("Alchemize::selectItem",
-	               "GameScene::selectItem and WndBag::ItemSelector");
+
+	// Java's anonymous WndBag.ItemSelector (:117-138).
+	class Selector : public windows::WndBag::ItemSelector {
+	public:
+		explicit Selector(Alchemize& spell) : spell_(spell) {}
+
+		std::string textPrompt() override { return spell_.textPrompt().str(); }
+
+		bool itemSelectable(spd::Ref<Item> item) override {
+			if (item == nullptr) {
+				spd::throwJavaException(
+					"NullPointerException",
+					"Alchemize::Selector::itemSelectable: item is null "
+					"(Java NPE'd in itemSelectable)");
+			}
+			return spell_.itemSelectable(*item);
+		}
+
+		void onSelect(spd::Ref<Item> item) override {
+			spell_.onSelect(item.get());
+		}
+
+	private:
+		Alchemize& spell_;
+	};
+
+	// Java keeps the returned WndBag as parentWnd; the port's onSelect() still
+	// refuses at WndAlchemizeItem, so the window is not stored.
+	scenes::GameScene::selectItem(spd::makeRef<Selector>(*this));
 }
 
 // Java (:61-64).
@@ -79,12 +112,7 @@ bool Alchemize::itemSelectable(Item& item) {
 	if (item.isInstanceOf(kName)) {
 		return false;
 	}
-	if (item.energyVal() > 0) {
-		return true;
-	}
-	// Shopkeeper.canSell(item) is unported. An item with no energy value might
-	// still be sellable, so refuse instead of guessing "false".
-	unportedMethod("Alchemize::itemSelectable", "Shopkeeper::canSell");
+	return actors::mobs::npcs::Shopkeeper::canSell(item) || item.energyVal() > 0;
 }
 
 // Java (:118-127). The window is unported; its logic lives in
@@ -120,9 +148,10 @@ void Alchemize::consumeAlchemize() {
 		curItem->detach(&Dungeon::hero->belongings.backpack);
 		selectItem();
 	}
-	// Sample.INSTANCE.play(Assets.Sounds.TELEPORT) -- audio.
-	// TODO: Catalog.countUse(getClass()) is not wired here yet (Catalog is
-	// ported).
+	// Java: Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
+	watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
+	// Java: Catalog.countUse(getClass()) -- getClass() is WndAlchemizeItem
+	// (the window), which is unported; Catalog has no window category.
 	if (curItem->isInstanceOf(kName) &&
 	    Random::Float() < static_cast<Alchemize*>(curItem.get())->talentChance) {
 		const spd::Class* const cls = spd::findClass(kName);

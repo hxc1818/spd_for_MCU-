@@ -560,8 +560,9 @@ bool WndKeyBindings::BindingItem::onClick(float px, float py) {
 WndKeyBindings::WndKeyBindings(bool controller) : Window() {
 	controller_ = controller;
 
-	// TODO: controller bindings are not ported (KeyBindings has only the
-	// keyboard map).
+	// Controller bindings are not ported: ControllerHandler exists, but hal.h
+	// has no controller input and KeyBindings has only the keyboard map, so
+	// both modes edit that map (the exact seam in WndKeyBindings.h).
 	changedBindings = spd::LinkedHashMap<int, watabou::input::GameAction>(
 	    watabou::input::KeyBindings::getAllBindings());
 
@@ -726,7 +727,8 @@ WndKeyBindings::WndKeyBindings(bool controller) : Window() {
 	spd::Ref<ui::RedButton> btnDefaults = ui::RedButton::create(
 	    messages::Messages::get(&WND_KEY_BINDINGS, "default").str(), 9);
 	btnDefaults->setOnClick([this]() {
-		// TODO: controller defaults are not ported.
+		// Controller defaults are not ported (no controller bindings): the
+		// keyboard defaults are SPDAction::getDefaults() either way.
 		changedBindings = spd::LinkedHashMap<int, watabou::input::GameAction>(
 		    SPDAction::getDefaults());
 		for (const spd::Ref<BindingItem>& i : listItems) {
@@ -760,7 +762,8 @@ WndKeyBindings::WndKeyBindings(bool controller) : Window() {
 		for (const auto& entry : changedBindings) {
 			watabou::input::KeyBindings::bind(entry.key, entry.value);
 		}
-		// TODO: SPDAction::saveBindings() is not ported (no keybinds.dat).
+		// SPDAction::saveBindings() is not ported (no keybinds.dat): the
+		// in-memory KeyBindings map is updated, the file is not.
 		hide();
 	});
 	btnConfirm->setRect(0.0f, static_cast<float>(height_ - BTN_HEIGHT),

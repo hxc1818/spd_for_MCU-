@@ -26,7 +26,6 @@
 // LOUD STUBS (abort naming the missing dependency, never a silent no-op):
 //   * fx()'s Lightning arcs and the hero sprite -- the affected chain, the
 //     LIGHTNING sound and the callback are real.
-//   * the curUser death tail in onZap -- Badges, Dungeon.fail and GLog.
 //
 // DIVERGENCES (documented, structural only):
 //   * arcs (the Lightning.Arc list) is omitted: the Lightning effect class is

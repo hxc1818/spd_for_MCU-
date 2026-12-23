@@ -22,11 +22,13 @@
 //     configured, keeping the save-warning flow dormant like a clean temp dir.
 //   * ControllerHandler is ported; controllerConnected() forwards
 //     isControllerConnected() (false on PC until a backend marks it active).
-//   * Music (THEME_1/THEME_2) and the glow-sign blend stay seams; the two
-//     Fireball torches are real (placeTorch constructs a Fireball, whose
-//     constructor resolves the tall/short sheets through Texture::get). The
-//     banner and glow images are real Images over a placeholder banners
-//     texture with the Java frame extents.
+//   * The glow-sign blend stays a seam (the software renderer has no light
+//     blend mode). Music (THEME_1/THEME_2) is real through
+//     Music::playTracks, and the two Fireball torches are real (placeTorch
+//     constructs a Fireball, whose constructor resolves the tall/short sheets
+//     through Texture::get). The banner and glow images are real Images over
+//     the banners atlas (Texture::get; a same-size neutral stand-in only while
+//     no asset loader is installed).
 //   * The ENTER path asks heroSelectSceneFactory() (the host can install
 //     HeroSelectScene::createScene) and falls back to TitleScene.
 //   * WndSettings.WndArabicWarn is ported (nested body in WndSettings.cpp,

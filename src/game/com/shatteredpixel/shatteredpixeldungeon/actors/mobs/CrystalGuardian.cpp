@@ -91,13 +91,6 @@ spd::Ref<buffs::Cripple> (*volatile const kLinkCripple)() = []() {
 	return spd::makeRef<buffs::Cripple>();
 };
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
 		spd::throwJavaException("NullPointerException",
@@ -497,28 +490,9 @@ void CrystalGuardian::restoreFromBundle(spd::Bundle& bundle) {
 }
 
 // Java: Char.throwItems() (Char.java:211-226), called directly from act()'s
-// recovering branch. The representable state is "no heap on the cell" (Java
-// does nothing) and it is passed through; a HEAP-typed heap refuses at the
-// unported drop. Same seam as RotHeart::throwItems().
+// recovering branch. Delegates to the fully ported Char implementation.
 void CrystalGuardian::throwItems() {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"CrystalGuardian::throwItems(): Dungeon.level is null (Java "
-			"NPEs at Dungeon.level.heaps, Char.java:212)");
-	}
-	const spd::Ref<items::Heap>* const found =
-		Dungeon::level->heaps.find(pos);
-	if (found == nullptr || *found == nullptr) {
-		return;  // Java: heap == null
-	}
-	if ((*found)->type != items::Heap::Type::HEAP) {
-		return;  // Java: heap.type == Heap.Type.HEAP is false
-	}
-	unportedMethod(
-		"CrystalGuardian::throwItems()",
-		"Dungeon.level.drop and Heap.sprite.drop (Char.java:219-224); "
-		"Tengu's BombItem/ShockerItem exclusions are unported too");
+	Char::throwItems();
 }
 
 }  // namespace mobs

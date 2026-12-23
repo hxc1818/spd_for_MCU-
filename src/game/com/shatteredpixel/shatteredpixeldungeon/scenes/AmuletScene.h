@@ -11,10 +11,10 @@
 // amulet.
 //
 // PORT NOTES / SEAMS
-//   * ASSET SEAM: Assets.Sprites.AMULET and Assets.Effects.SPECKS are path
-//     constants; the PNG decoder is ported, but this scene still builds
-//     placeholder textures (32x32 amulet, 128x128 speck sheet) with the
-//     geometry the layout needs.
+//   * ASSET SEAM (closed in Wave 76): Assets.Sprites.AMULET resolves through
+//     Texture::get (real 32x32 icon) and Assets.Effects.SPECKS through
+//     ui::uiAtlas (real 128x8 sheet). Neutral same-size stand-ins cover
+//     headless runs; a failed lookup is retried.
 //   * onExitClick() runs Java's Dungeon.win( Amulet.class ) through the ported
 //     Dungeon::win()/Rankings::submit() and then Java's deleteGame +
 //     Badges::saveGlobal. Both Delayers switch to the ported RankingsScene.

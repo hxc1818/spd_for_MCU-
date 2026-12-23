@@ -7,7 +7,13 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/EnergyParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -25,6 +31,20 @@ using Random = spd::game::com::watabou::utils::Random;
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Potential";
+const char* const kWandCharger =
+	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand$Charger";
+
+// Java's ((Hero)defender).belongings.charge(powerMulti): Belongings is not a
+// source file of its own here, but its Java body only calls gainCharge() on
+// every attached Wand.Charger, all of which are ported.
+int chargeBelongings(actors::hero::Hero& hero, float charge) {
+	int count = 0;
+	for (const spd::Ref<actors::buffs::Buff>& buff : hero.buffs(kWandCharger)) {
+		static_cast<wands::Wand::Charger&>(*buff).gainCharge(charge);
+		count++;
+	}
+	return count;
+}
 
 }  // namespace
 
@@ -40,13 +60,17 @@ int Potential::proc(Armor& armor, actors::Char& attacker,
 		procChanceMultiplier(defender);
 	if (Random::Float() < procChance && defender.asHero() != nullptr) {
 		const float powerMulti = spd::Math::max(1.0f, procChance);
-		(void)powerMulti;
 		// Java: int wands = ((Hero)defender).belongings.charge(powerMulti);
-		//       if (wands > 0) defender.sprite.centerEmitter().burst(...);
-		// Belongings::charge is not ported, and the particle burst is
-		// visual-only. Refuse instead of pretending no wand was charged.
-		unportedMethod("Potential::proc",
-		               "Hero::belongings.charge and EnergyParticle");
+		//       if (wands > 0) defender.sprite.centerEmitter().burst(
+		//           EnergyParticle.FACTORY, 10);
+		const int wands = chargeBelongings(*defender.asHero(), powerMulti);
+		if (wands > 0 && defender.sprite != nullptr) {
+			watabou::noosa::particles::Emitter* const emitter =
+				defender.sprite->centerEmitter();
+			if (emitter != nullptr) {
+				emitter->burst(effects::particles::EnergyParticle::FACTORY, 10);
+			}
+		}
 	}
 
 	return damage;

@@ -7,8 +7,8 @@
 //
 //   * the instance initializer (:37-44): unique and talentFactor = 2;
 //   * usableOnItem() (:47-49): only upgradable items;
-//   * onItemSelected() (:51-55): opens WndUpgrade -- the window is unported,
-//     so it refuses loudly; the window's non-UI logic is reShowSelector(),
+//   * onItemSelected() (:51-55): opens the real WndUpgrade window through
+//     GameScene.show; the window's non-UI logic is reShowSelector(),
 //     getSelector(), useAnimation() and upgradeItem() below;
 //   * reShowSelector()/getSelector() (:57-66), useAnimation() (:68-78) and
 //     upgradeItem() (:80-102);
@@ -18,8 +18,8 @@
 // port returns the spell itself: textPrompt()/itemSelectable()/onSelect() are
 // the selector's logic (InventorySpell).
 //
-// NOT PORTED: GameScene.show(WndUpgrade), Sample audio, HeroSprite operate,
-// Catalog, Badges, GLog, and the nested Recipe (Recipe is unported).
+// NOT PORTED: the nested Recipe (Recipe is unported). GameScene.show,
+// WndUpgrade, Sample, the sprite operate, Catalog, Badges and GLog are real.
 //
 // BUNDLE: MagicalInfusion adds no save keys (Item's format is the whole item).
 #pragma once
@@ -43,7 +43,7 @@ public:
 	// Java (:47-49). protected in Java; public here.
 	bool usableOnItem(Item& item) override;
 
-	// Java (:51-55). LOUD REFUSAL at the WndUpgrade window.
+	// Java (:51-55).
 	void onItemSelected(Item& item) override;
 
 	// Java (:57-60).

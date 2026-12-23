@@ -96,27 +96,39 @@ RectF commonInsets() {
 	return RectF(0, 0, 0, 0);
 }
 
-// ASSET SEAM: Assets.Interfaces.SURFACE is a path constant; the PNG decoder is
-// not ported. A 256x256 placeholder holds every frame rectangle the scene
-// slices (frame 88x125, clouds at x 88..138, grass at x 88..136, grave 16x22).
+// Java: TextureCache.get( Assets.Interfaces.SURFACE ). The staged asset is
+// PNG bytes (tools/stage_assets.py) and the PNG decoder is ported, so the real
+// 256x128 sheet resolves through the HAL asset loader. A failed lookup is
+// never cached (the UiAtlas rule); the neutral stand-in keeps the real sheet
+// size while there is no loader (headless).
 const spd::Ref<Texture>& surfaceTexture() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(256, 256, 0xFF405060u));
+	static spd::Ref<Texture> resolved;
+	static spd::Ref<Texture> fallback;
+	if (resolved == nullptr) {
+		resolved = Texture::get(Assets::Interfaces::SURFACE);
 	}
-	return tx;
+	if (resolved != nullptr) return resolved;
+	if (fallback == nullptr) {
+		fallback = spd::makeRef<Texture>(
+		    spd::makeRef<Bitmap>(256, 128, 0xFF405060u));
+	}
+	return fallback;
 }
 
-// ASSET SEAM: Assets.Sprites.AVATARS. Six 24x32 hero-class avatars, Java's
-// Avatar.WIDTH/HEIGHT grid.
+// Java: TextureCache.get( Assets.Sprites.AVATARS ). 256x32: six 24x32 hero
+// avatars plus the spare cells; the same retrying rule as surfaceTexture().
 const spd::Ref<Texture>& avatarsTexture() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(6 * 24, 32, 0xFF806040u));
+	static spd::Ref<Texture> resolved;
+	static spd::Ref<Texture> fallback;
+	if (resolved == nullptr) {
+		resolved = Texture::get(Assets::Sprites::AVATARS);
 	}
-	return tx;
+	if (resolved != nullptr) return resolved;
+	if (fallback == nullptr) {
+		fallback = spd::makeRef<Texture>(
+		    spd::makeRef<Bitmap>(256, 32, 0xFF806040u));
+	}
+	return fallback;
 }
 
 // Java's GL gradient (Sky, and TextureCache in general) interpolates its

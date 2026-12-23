@@ -19,6 +19,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -272,23 +274,32 @@ void TransmogRat::rollToDropLoot() {
 	original->rollToDropLoot();
 }
 
-// Java (:298-308). The journal updates are unported.
+// Java (:298-308).
 void TransmogRat::destroy() {
 	mobs::Mob::destroy();
 	if (alignment == Char::Alignment::ENEMY && original != nullptr) {
-		items::unportedMethod("TransmogRat::destroy",
-		                      "Bestiary::setSeen and Bestiary::countEncounter");
+		const spd::Class* const originalClass =
+			spd::findClass(original->javaClassName());
+		journal::Bestiary::setSeen(originalClass);
+		journal::Bestiary::countEncounter(originalClass);
 	}
 	if (original != nullptr && hasJavaClass(*original, kStatue)) {
-		// Java: Notes.remove(original.landmark());
-		items::unportedMethod("TransmogRat::destroy", "Notes::remove");
+		// Java: Notes.remove(original.landmark()); -- a null landmark never
+		// matches a record, so skipping it is Java's no-op.
+		const char* const landmark = original->landmark();
+		if (landmark != nullptr) {
+			journal::Notes::remove(journal::Notes::landmarkValueOf(landmark));
+		}
 	}
 }
 
-// Java (:311-313): Messages.get(this, "name", original.name()). Char::name()
-// is not ported, so the format argument cannot be produced.
+// Java (:311-313): Messages.get(this, "name", original.name()).
 spd::String TransmogRat::name() {
-	items::unportedMethod("TransmogRat::name", "Char::name");
+	if (original == nullptr) {
+		spd::throwJavaException("NullPointerException",
+		                        "TransmogRat::name: original is null");
+	}
+	return messages::Messages::get(messageClass(), "name", original->name());
 }
 
 const messages::MessageClass* TransmogRat::messageClass() const {

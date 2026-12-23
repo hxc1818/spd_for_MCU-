@@ -14,13 +14,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PrismaticGuard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -48,7 +51,7 @@ const char* const kLightAllyName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric."
 	"PowerOfMany$LightAlly";
 
-// Unported classes the ported bodies name (dotted Java names).
+// Java class names the ported bodies query by name (dotted).
 const char* const kBarrierName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
 const char* const kPrismaticGuard =
@@ -126,9 +129,7 @@ float PowerOfMany::chargeUse(Hero& hero) {
 	return ArmorAbility::chargeUse(hero);
 }
 
-// Java (:72-99). PrismaticGuard, RockArmor and Stasis are unported; with none
-// of them present allyExists is exactly `ally != null`, and an attached
-// test double refuses where isEmpowered()/getStasisAlly() would be needed.
+// Java (:72-99).
 spd::String PowerOfMany::targetingPrompt() {
 	Char* const ally = getPoweredAlly();
 	bool allyExists = ally != nullptr;
@@ -140,16 +141,18 @@ spd::String PowerOfMany::targetingPrompt() {
 			"at Dungeon.hero.buff, PowerOfMany.java:78)");
 	}
 	Hero& dungeonHero = *Dungeon::hero;
-	if (dungeonHero.buff(kPrismaticGuard) != nullptr) {
-		items::unportedMethod(
-			"PowerOfMany::targetingPrompt",
-			"PrismaticGuard::isEmpowered (PowerOfMany.java:78-81)");
+	// buff(name) matches the exact class, so the downcast is Java's checked
+	// cast after buff(PrismaticGuard.class).
+	if (spd::Ref<buffs::Buff> pg = dungeonHero.buff(kPrismaticGuard)) {
+		if (static_cast<buffs::PrismaticGuard*>(pg.get())->isEmpowered()) {
+			allyExists = true;
+		}
 	}
-	if (dungeonHero.buff(kRockArmor) != nullptr) {
-		items::unportedMethod(
-			"PowerOfMany::targetingPrompt",
-			"WandOfLivingEarth$RockArmor::isEmpowered "
-			"(PowerOfMany.java:83-86)");
+	if (spd::Ref<buffs::Buff> ra = dungeonHero.buff(kRockArmor)) {
+		if (static_cast<items::wands::WandOfLivingEarth::RockArmor*>(ra.get())
+		        ->isEmpowered()) {
+			allyExists = true;
+		}
 	}
 	// Java: if (Stasis.getStasisAlly() != null) allyExists = true;
 	if (spells::Stasis::getStasisAlly() != nullptr) {
@@ -173,23 +176,22 @@ bool PowerOfMany::useTargeting() {
 	return false;
 }
 
-// Java (:105-180). The ally logic is real; the GLog messages are skipped;
-// the armor lines refuse at the end.
+// Java (:105-180). The GLog messages are skipped; the armor lines are real.
 void PowerOfMany::activate(items::armor::ClassArmor& armor, Hero& hero,
                            int32_t target) {
 	Char* const ally = getPoweredAlly();
 	bool allyExists = ally != nullptr;
 
-	if (hero.buff(kPrismaticGuard) != nullptr) {
-		items::unportedMethod(
-			"PowerOfMany::activate",
-			"PrismaticGuard::isEmpowered (PowerOfMany.java:112-115)");
+	if (spd::Ref<buffs::Buff> pg = hero.buff(kPrismaticGuard)) {
+		if (static_cast<buffs::PrismaticGuard*>(pg.get())->isEmpowered()) {
+			allyExists = true;
+		}
 	}
-	if (hero.buff(kRockArmor) != nullptr) {
-		items::unportedMethod(
-			"PowerOfMany::activate",
-			"WandOfLivingEarth$RockArmor::isEmpowered "
-			"(PowerOfMany.java:117-120)");
+	if (spd::Ref<buffs::Buff> ra = hero.buff(kRockArmor)) {
+		if (static_cast<items::wands::WandOfLivingEarth::RockArmor*>(ra.get())
+		        ->isEmpowered()) {
+			allyExists = true;
+		}
 	}
 	// Java: if (Stasis.getStasisAlly() != null) allyExists = true;
 	if (spells::Stasis::getStasisAlly() != nullptr) {
@@ -313,11 +315,9 @@ PowerBuff::PowerBuff() {
 	announced = true;
 }
 
-// Java (:210-213): BuffIndicator.MANY_POWER. The constant has no ported value
-// in ui/BuffIndicator.h, which is outside this batch's owned files.
+// Java (:210-213): BuffIndicator.MANY_POWER.
 int32_t PowerBuff::icon() {
-	items::unportedMethod("PowerBuff::icon",
-	                      "BuffIndicator.MANY_POWER (PowerOfMany.java:212)");
+	return ui::BuffIndicator::MANY_POWER;
 }
 
 // Java (:215-218), float arithmetic end to end.

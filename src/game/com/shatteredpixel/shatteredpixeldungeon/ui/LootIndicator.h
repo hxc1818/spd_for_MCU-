@@ -16,10 +16,10 @@
 //   * ItemSlot's static "virtual item" constants (CHEST, LOCKED_CHEST, TOMB,
 //     SKELETON, REMAINS, ...) are ported, so update() switches on the heap type
 //     exactly like Java.
-//   * Hero.handle(int) is ported (Hero.h), but the slot's click does not call
-//     it yet; the TODO in the .cpp names it.
-//   * Button declares secondaryTooltipAction() virtual; the LootSlot override
-//     is not wired yet.
+//   * Hero.handle(int) is ported (Hero.h) and the slot's click calls it, then
+//     advances the hero exactly like Java (:61-67).
+//   * Button declares secondaryTooltipAction() virtual and the LootSlot
+//     override (SPDAction::WAIT_OR_PICKUP) is wired through the Tooltip layer.
 //
 // NAME NOTE: Java has the field `slot` and no method of that name, so every
 // field keeps its Java spelling.

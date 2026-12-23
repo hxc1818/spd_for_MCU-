@@ -9,11 +9,8 @@
 //   * proc() (:42-57): the level-scaled chance (level+1)/(level+6) *
 //     procChanceMultiplier(defender), the Random.Float() draw and the
 //     `defender instanceof Hero` gate are Java's. powerMulti =
-//     max(1, chance).
-//
-// GUARDED: Hero.belongings.charge(powerMulti) is not ported
-// (Belongings.h has no charge()), so a proc that fires on a Hero refuses
-// loudly at that call site; the EnergyParticle burst is visual-only.
+//     max(1, chance), then every Wand.Charger on the hero gains charge and
+//     the EnergyParticle burst runs when the hero has a sprite.
 //
 // NOT PORTED: the WHITE ItemSprite.Glowing (the C++ Glyph surface has no
 // glowing()).

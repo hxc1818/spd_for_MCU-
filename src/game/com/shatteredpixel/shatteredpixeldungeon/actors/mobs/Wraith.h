@@ -16,9 +16,6 @@
 // (:112-173).
 //
 // SEAMS / LIMITATIONS (documented at each site in the .cpp):
-//   * spawnAt's no-class branch needs RatSkull.exoticChanceMultiplier() and
-//     TormentedSpirit (both unported): it refuses loudly, before the RNG draw
-//     Java makes after the multiplier (the multiplier is evaluated first).
 //   * Reflection.newInstance(wraithClass) is the registry in the port; only
 //     Wraith itself is ported, so any other Wraith subclass refuses loudly.
 //   * GameScene.add(Mob, float) is not in the M1 GameScene port: the level

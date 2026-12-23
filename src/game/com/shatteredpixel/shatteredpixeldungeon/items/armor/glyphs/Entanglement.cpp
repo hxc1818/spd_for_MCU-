@@ -7,7 +7,11 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -25,6 +29,16 @@ using Random = spd::game::com::watabou::utils::Random;
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.Entanglement";
+const char* const kArmorBuffName =
+	"com.shatteredpixel.shatteredpixeldungeon.plants.Earthroot$Armor";
+
+// Static-archive linkage: Earthroot.Armor is attached through
+// Buff::affect<T> with its dotted name, which never references its TU; this
+// never-called thunk keeps Earthroot.cpp (and its SPD_REGISTER_CLASS) linked.
+// The volatile read in proc() keeps the thunk.
+spd::Ref<plants::Earthroot::Armor> (*volatile const kLinkArmor)() = []() {
+	return spd::makeRef<plants::Earthroot::Armor>();
+};
 
 }  // namespace
 
@@ -40,16 +54,26 @@ int Entanglement::proc(Armor& armor, actors::Char& attacker,
 
 		// Java: Buff.affect(defender, Earthroot.Armor.class).level(
 		//     Math.round((5 + 2*level)*powerMulti));
-		// Earthroot$Armor is not ported: the registry holds an
-		// unportedClass() stub for it, so constructing it would abort with
-		// its Java name anyway. Refuse here, at the Java call site.
-		const int shieldLevel = spd::Math::round(
-			static_cast<float>(5 + 2 * level) * powerMulti);
-		(void)shieldLevel;
-		unportedMethod(
-			"Entanglement::proc",
-			"Earthroot$Armor (unported); CellEmitter and PixelScene are "
-			"visual-only");
+		const spd::Ref<actors::Char> defenderRef =
+			defender.weak_from_this().lock();
+		if (!defenderRef) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Entanglement::proc: unmanaged Char (%s); Buff::affect needs "
+				"the shared reference Java's GC always had",
+				defender.javaClassName());
+		}
+		(void)kLinkArmor;
+		actors::buffs::Buff::affect<plants::Earthroot::Armor>(
+			defenderRef, kArmorBuffName)
+			->level(spd::Math::round(
+				static_cast<float>(5 + 2 * level) * powerMulti));
+
+		// Java: CellEmitter.get(defender.pos).burst(LeafParticle.GENERAL, 6);
+		if (watabou::noosa::particles::Emitter* const emitter =
+		        effects::CellEmitter::get(defender.pos)) {
+			emitter->burst(effects::particles::LeafParticle::GENERAL, 6);
+		}
 	}
 
 	return damage;

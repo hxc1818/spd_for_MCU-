@@ -16,6 +16,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChooseAbility.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -128,13 +130,16 @@ void KingsCrown::upgradeArmor(
 		// Java: ClassArmor classArmor = ClassArmor.upgrade(hero, armor);
 		const spd::Ref<armor::ClassArmor> classArmor =
 			armor::ClassArmor::upgrade(*hero, *armor);
-		if (hero->belongings.armor().get() == armor) {
+		if (hero->belongings.armor_.get() == armor) {
 			// Java: hero.belongings.armor = classArmor;
 			//       ((HeroSprite) hero.sprite).updateArmor();
 			//       classArmor.activate(hero);
-			// Belongings has no armor setter in the port.
-			unportedMethod("KingsCrown::upgradeArmor(equipped armor)",
-			               "a Belongings::armor setter");
+			hero->belongings.armor_ = classArmor;
+			if (hero->sprite != nullptr) {
+				static_cast<actors::sprites::HeroSprite*>(hero->sprite)
+					->updateArmor();
+			}
+			classArmor->activate(hero);
 		} else {
 			armor->detach(&hero->belongings.backpack);
 			classArmor->collect(&hero->belongings.backpack);

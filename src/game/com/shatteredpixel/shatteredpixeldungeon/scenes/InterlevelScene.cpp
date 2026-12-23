@@ -139,17 +139,28 @@ bool transitionFailed() {
 	return !Dungeon::saveLoadError.empty();
 }
 
-// ASSET SEAM: TextureCache and the JPG decoder are not ported. The splash is a
-// flat dark placeholder; only the pixels are missing, the layout code runs on
-// its real size.
+// Java: TextureCache.get( loadingAsset ). The staged splash files are PNG
+// bytes under the Java .jpg names (tools/stage_assets.py) and the PNG decoder
+// is ported, so Texture::get resolves the real 800x450 splash through the HAL
+// asset loader. A failed lookup is never cached (the UiAtlas rule); the
+// neutral stand-in keeps the real splash size while there is no loader
+// (headless), so the layout maths runs on Java's dimensions either way.
 const spd::Ref<Texture>& splashTexture(const std::string& asset) {
-	static std::map<std::string, spd::Ref<Texture>> cache;
-	auto it = cache.find(asset);
-	if (it == cache.end()) {
-		auto bmp = spd::makeRef<Bitmap>(480, 320, 0xFF202830u);
-		it = cache.emplace(asset, spd::makeRef<Texture>(bmp)).first;
+	static std::map<std::string, spd::Ref<Texture>> resolved;
+	static std::map<std::string, spd::Ref<Texture>> standIns;
+
+	spd::Ref<Texture>& slot = resolved[asset];
+	if (slot == nullptr) {
+		slot = Texture::get(asset);
 	}
-	return it->second;
+	if (slot != nullptr) return slot;
+
+	spd::Ref<Texture>& standIn = standIns[asset];
+	if (standIn == nullptr) {
+		standIn = spd::makeRef<Texture>(
+		    spd::makeRef<Bitmap>(800, 450, 0xFF202830u));
+	}
+	return standIn;
 }
 
 // Java: TextureCache.createGradient( colors... ). The port has no GL gradient

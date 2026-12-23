@@ -1121,6 +1121,7 @@ set(SPD_CORE_SOURCES
     "src/game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonWallsTilemap.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/tiles/FogOfWar.cpp"
+    "src/game/com/shatteredpixel/shatteredpixeldungeon/tiles/GridTileMap.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/tiles/RaisedTerrainTilemap.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/tiles/TerrainFeaturesTilemap.cpp"
     "src/game/com/shatteredpixel/shatteredpixeldungeon/tiles/WallBlockingTilemap.cpp"

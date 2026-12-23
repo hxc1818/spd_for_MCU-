@@ -3,10 +3,14 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 
 #include <cstring>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/QuickSlot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -14,7 +18,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -86,18 +93,98 @@ void applySwiftEquip(actors::hero::Hero& hero, bool& isSwiftEquipping,
 
 bool KindOfWeapon::isSwiftEquipping = false;
 
-// Java (:49-92). Only the Champion's target-selection window is unported;
-// the guard keeps Java's exact condition so every other hero falls through
-// to EquipableItem::execute() like Java.
+// Java (:49-92). The Champion's primary/secondary selection window is the
+// ported WndOptions; every other hero falls through to
+// EquipableItem::execute() like Java.
 void KindOfWeapon::execute(actors::hero::Hero* hero,
                            const spd::String& action) {
 	if (hero != nullptr &&
 	    hero->subClass == actors::hero::HeroSubClass::CHAMPION &&
 	    action.equals(AC_EQUIP)) {
-		unportedMethod("KindOfWeapon::execute(champion equip)",
-		               "the WndOptions primary/secondary selection window");
+		usesTargeting = false;
+
+		const spd::String emptyMsg = messages::Messages::get(
+			staticMessageClass(), "empty");
+		spd::String primaryName = messages::Messages::titleCase(
+			hero->belongings.weapon() != nullptr
+				? hero->belongings.weapon()->trueName()
+				: emptyMsg);
+		spd::String secondaryName = messages::Messages::titleCase(
+			hero->belongings.secondWep() != nullptr
+				? hero->belongings.secondWep()->trueName()
+				: emptyMsg);
+		if (primaryName.length() > 18) {
+			primaryName = primaryName.substring(0, 15) + spd::String("...");
+		}
+		if (secondaryName.length() > 18) {
+			secondaryName =
+				secondaryName.substring(0, 15) + spd::String("...");
+		}
+
+		const spd::Ref<KindOfWeapon> weapon =
+			std::static_pointer_cast<KindOfWeapon>(selfRef());
+
+		// Java's anonymous WndOptions (:57-88).
+		class ChampionEquipOptions : public windows::WndOptions {
+		public:
+			ChampionEquipOptions(spd::Ref<KindOfWeapon> weapon,
+			                     actors::hero::Hero* hero,
+			                     const std::string& title,
+			                     const std::string& message,
+			                     const std::vector<std::string>& options)
+			    : WndOptions(spd::makeRef<sprites::ItemSprite>(weapon.get()),
+			                 title, message, options),
+			      weapon_(std::move(weapon)),
+			      hero_(hero) {}
+
+		protected:
+			void onSelect(int index) override {
+				windows::WndOptions::onSelect(index);
+				if (index == 0 || index == 1) {
+					// In addition to equipping itself, the item reassigns
+					// itself to the quickslot: it leaves the inventory but
+					// stays with the hero.
+					const int slot = Dungeon::quickslot.getSlot(weapon_);
+					EquipableItem::slotOfUnequipped = -1;
+					if (index == 0) {
+						weapon_->doEquip(hero_);
+					} else {
+						weapon_->equipSecondary(hero_);
+					}
+					if (slot != -1) {
+						Dungeon::quickslot.setSlot(slot, weapon_);
+						Item::updateQuickslot();
+					} else if (EquipableItem::slotOfUnequipped != -1 &&
+					           !weapon_->defaultAction().empty()) {
+						// If this item was not quickslotted, but the item it
+						// replaces as equipped was, occupy that slot.
+						Dungeon::quickslot.setSlot(
+							EquipableItem::slotOfUnequipped, weapon_);
+						Item::updateQuickslot();
+					}
+				}
+			}
+
+		private:
+			spd::Ref<KindOfWeapon> weapon_;
+			actors::hero::Hero* hero_;
+		};
+
+		scenes::GameScene::show(spd::makeRef<ChampionEquipOptions>(
+			weapon, hero, messages::Messages::titleCase(name()).str(),
+			messages::Messages::get(staticMessageClass(), "which_equip_msg")
+				.str(),
+			std::vector<std::string>{
+				messages::Messages::get(staticMessageClass(),
+				                        "which_equip_primary", primaryName)
+					.str(),
+				messages::Messages::get(staticMessageClass(),
+				                        "which_equip_secondary",
+				                        secondaryName)
+					.str()}));
+	} else {
+		EquipableItem::execute(hero, action);
 	}
-	EquipableItem::execute(hero, action);
 }
 
 // Java (:94-97).

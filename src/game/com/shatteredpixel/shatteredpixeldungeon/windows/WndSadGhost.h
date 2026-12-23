@@ -13,7 +13,8 @@
 // PORT NOTES / SEAMS
 //   * windows.IconTitle is the real widget; the boss sprite icon is a
 //     CharSprite (an Image), so the title bar is Java's IconTitle.
-//   * ui.ItemButton is not ported; InventorySlot is the local seam.
+//   * ui.ItemButton is ported (Wave 76), so the two reward slots are Java's
+//     anonymous ItemButton subclasses, not the old InventorySlot stand-ins.
 //   * RewardWindow is Java's WndInfoItem subclass (WndInfoItem is ported).
 //   * GLog and Mob::yell() are ported: the farewell line goes through
 //     ghost.yell() exactly like Java.

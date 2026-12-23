@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -44,15 +45,6 @@ const char* const kPoison =
 // recognises registrations by their string literal.
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm", Swarm);
-
-// Loud refusal for a dependency that has no port yet. Same policy as the
-// registry's unportedClass(): a silent skip would drop gameplay state.
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 }  // namespace
 
@@ -212,8 +204,8 @@ spd::Ref<Swarm> Swarm::split() {
 	// Java: if (buff(Burning.class) != null)
 	//           Buff.affect(clone, Burning.class).reignite(clone); (:131-133)
 	if (buff(kBurning) != nullptr) {
-		unportedMethod("Swarm::split()",
-		               "Burning::reignite (Swarm.java:131-133)");
+		buffs::Buff::affect<buffs::Burning>(clone, kBurning)
+			->reignite(*clone);
 	}
 
 	// Java: if (buff(Poison.class) != null)

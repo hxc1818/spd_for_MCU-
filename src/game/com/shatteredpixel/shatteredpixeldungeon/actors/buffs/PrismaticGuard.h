@@ -18,11 +18,6 @@
 //     iconFadePercent/iconTextDisplay/desc and the "hp"/"power_turns" save pair.
 //
 // SEAMS / REFUSALS (documented at each site in the .cpp):
-//   * the actual guardian spawn (PrismaticImage, PowerOfMany.PowerBuff,
-//     GameScene.add, ScrollOfTeleportation.appear) is unported: reaching the
-//     spawn branch refuses loudly after computing the spawn cell exactly like
-//     Java.
-//   * the set(PrismaticImage) overload cannot be declared without the class.
 //   * BuffIndicator.refreshHero() is UI only.
 #pragma once
 
@@ -36,6 +31,13 @@ namespace com {
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
+
+namespace mobs {
+namespace npcs {
+class PrismaticImage;
+}  // namespace npcs
+}  // namespace mobs
+
 namespace buffs {
 
 class PrismaticGuard : public Buff {
@@ -49,6 +51,9 @@ public:
 	// Java: public void set(int HP) (:108-111). The parameter is renamed hp:
 	// C++ cannot carry Java's parameter/field shadowing.
 	void set(int32_t hp);
+
+	// Java: public void set( PrismaticImage img) (:114-121).
+	void set(mobs::npcs::PrismaticImage& img);
 
 	// Java: public int maxHP() (:125-127) / public static int maxHP(Hero)
 	// (:129-131).

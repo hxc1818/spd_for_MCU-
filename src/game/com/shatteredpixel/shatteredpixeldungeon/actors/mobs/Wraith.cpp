@@ -11,6 +11,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/TormentedSpirit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -232,12 +234,15 @@ spd::Ref<Wraith> Wraith::spawnAt(int pos, const char* wraithClass,
 		// Java (:144-150): float altChance =
 		//     1/100f * RatSkull.exoticChanceMultiplier();
 		//     if (Random.Float() < altChance) w = new TormentedSpirit();
-		// The multiplier is evaluated before the draw, and neither RatSkull
-		// nor TormentedSpirit is ported: refuse without consuming RNG.
-		unportedMethod(
-			"Wraith::spawnAt()",
-			"RatSkull::exoticChanceMultiplier and TormentedSpirit "
-			"(Wraith.java:144-150)");
+		// The multiplier is evaluated before the draw, exactly like Java.
+		const float altChance =
+			1 / 100.0f *
+			items::trinkets::RatSkull::exoticChanceMultiplier();
+		if (Random::Float() < altChance) {
+			w = spd::makeRef<TormentedSpirit>();
+		} else {
+			w = spd::makeRef<Wraith>();
+		}
 	} else {
 		if (std::strcmp(wraithClass, kName) != 0) {
 			// Java: w = Reflection.newInstance(wraithClass); (:151-152).

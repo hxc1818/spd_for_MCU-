@@ -35,8 +35,8 @@
 //
 // SEAL: `seal` is a Ref<BrokenSeal> (BrokenSeal is ported; see
 // items/BrokenSeal.h). affixSeal/detachSeal/checkSeal and the seal branches of
-// upgrade/inscribe/info/store/restore/activate are Java's; the branches that
-// need the WarriorShield HUD or the hero's sprite/Bag refuse loudly.
+// upgrade/inscribe/info/store/restore/activate/execute(DETACH) are Java's; the
+// WarriorShield buff is attached through the target's shared owner.
 //
 // AUGMENT REPRESENTATION: see Weapon.h -- static instances of a small struct,
 // because a C++ scoped enum cannot carry Java's per-constant float fields.

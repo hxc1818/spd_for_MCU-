@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGuardSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -45,13 +46,6 @@ const char* const kGnollSapper =
 const bool kRegistered = SPD_REGISTER_CLASS(
 	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GnollGuard",
 	GnollGuard);
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
 
 levels::Level& levelOrThrow(const char* where) {
 	if (!Dungeon::level) {
@@ -109,8 +103,9 @@ void GnollGuard::linkSapper(GnollSapper* sapper) {
 	}
 	sapperID = sapper->id();
 	if (static_cast<Char&>(*this).sprite != nullptr) {
-		unportedMethod("GnollGuard::linkSapper()",
-		               "GnollGuardSprite::setupArmor (GnollGuard.java:57)");
+		static_cast<sprites::GnollGuardSprite*>(
+			static_cast<Char&>(*this).sprite)
+			->setupArmor();
 	}
 }
 
@@ -132,8 +127,9 @@ void GnollGuard::loseSapper() {
 	if (sapperID != -1) {
 		sapperID = -1;
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			unportedMethod("GnollGuard::loseSapper()",
-			               "GnollGuardSprite::loseArmor (GnollGuard.java:71)");
+			static_cast<sprites::GnollGuardSprite*>(
+				static_cast<Char&>(*this).sprite)
+				->loseArmor();
 		}
 	}
 }

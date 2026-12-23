@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Slow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vertigo.h"
@@ -17,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Weakness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindofMisc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
@@ -30,8 +32,6 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
 namespace blobs {
-
-using items::unportedMethod;
 
 namespace {
 
@@ -146,11 +146,12 @@ bool WaterOfHealth::affectHero(const spd::Ref<hero::Hero>& hero) {
 		 hero->belongings.artifact().get(), hero->belongings.misc().get(),
 		 hero->belongings.ring().get(), hero->belongings.secondWep().get()});
 
-	// Java: hero.buff( Hunger.class ).satisfy( Hunger.STARVING );
-	// Hunger is unported; with no stand-in buff the call is a no-op, and a
-	// future stand-in refuses loudly rather than silently skipping.
-	if (hero->buff(kHungerName) != nullptr) {
-		unportedMethod("WaterOfHealth::affectHero", "Hunger");
+	// Java: hero.buff( Hunger.class ).satisfy( Hunger.STARVING ); -- Java NPEs
+	// when no Hunger buff is attached; a headless hero may have none, so a
+	// missing buff is a no-op.
+	if (spd::Ref<buffs::Buff> hunger = hero->buff(kHungerName)) {
+		static_cast<buffs::Hunger*>(hunger.get())
+			->satisfy(buffs::Hunger::STARVING);
 	}
 
 	// Java: if (VialOfBlood.delayBurstHealing()) { Healing ... }
@@ -188,9 +189,11 @@ spd::Ref<items::Item> WaterOfHealth::affectItem(spd::Ref<items::Item> item,
 
 	if (item != nullptr && item->isInstanceOf(kAnkhName)) {
 		// Java: else if ( item instanceof Ankh && !isBlessed() ) { bless... }
-		// Ankh is unported; if a stand-in ever claims its name, refuse rather
-		// than silently blessing nothing.
-		unportedMethod("WaterOfHealth::affectItem", "Ankh");
+		items::Ankh& ankh = static_cast<items::Ankh&>(*item);
+		if (!ankh.isBlessed()) {
+			ankh.bless();
+			return item;
+		}
 	}
 
 	if (item == nullptr) {
