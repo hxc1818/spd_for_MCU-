@@ -84,23 +84,23 @@ void MysteryMeat::effect(actors::hero::Hero* hero) {
 	const spd::Ref<actors::Char> target = hero->shared_from_this();
 	switch (com::watabou::utils::Random::Int(5)) {
 	case 0:
-		utils::GLog::w(messages::Messages::get(messageClass(), "hot"));
+		utils::GLog::w(messages::Messages::get(staticMessageClass(), "hot"));
 		actors::buffs::Buff::affect<actors::buffs::Burning>(target, kBurningName)
 			->reignite(*hero);
 		break;
 	case 1:
-		utils::GLog::w(messages::Messages::get(messageClass(), "legs"));
+		utils::GLog::w(messages::Messages::get(staticMessageClass(), "legs"));
 		actors::buffs::Buff::prolong<actors::buffs::Roots>(
 			target, kRootsName, actors::buffs::Roots::DURATION * 2.0f);
 		break;
 	case 2:
-		utils::GLog::w(messages::Messages::get(messageClass(), "not_well"));
+		utils::GLog::w(messages::Messages::get(staticMessageClass(), "not_well"));
 		// harms the hero for ~40% of their max HP in poison
 		actors::buffs::Buff::affect<actors::buffs::Poison>(target, kPoisonName)
 			->set(static_cast<float>(4 + hero->lvl / 2));
 		break;
 	case 3:
-		utils::GLog::w(messages::Messages::get(messageClass(), "stuffed"));
+		utils::GLog::w(messages::Messages::get(staticMessageClass(), "stuffed"));
 		actors::buffs::Buff::prolong<actors::buffs::Slow>(
 			target, kSlowName, actors::buffs::Slow::DURATION);
 		break;

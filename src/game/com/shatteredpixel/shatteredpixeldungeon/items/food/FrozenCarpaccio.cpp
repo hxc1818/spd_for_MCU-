@@ -61,7 +61,7 @@ void FrozenCarpaccio::effect(actors::hero::Hero* hero) {
 	}
 	switch (com::watabou::utils::Random::Int(5)) {
 	case 0:
-		utils::GLog::i(messages::Messages::get(messageClass(), "invis"));
+		utils::GLog::i(messages::Messages::get(staticMessageClass(), "invis"));
 		if (hero->weak_from_this().expired()) {
 			spd::throwJavaException(
 				"IllegalStateException",
@@ -76,20 +76,20 @@ void FrozenCarpaccio::effect(actors::hero::Hero* hero) {
 			actors::buffs::Invisibility::DURATION);
 		break;
 	case 1:
-		utils::GLog::i(messages::Messages::get(messageClass(), "hard"));
+		utils::GLog::i(messages::Messages::get(staticMessageClass(), "hard"));
 		actors::buffs::Barkskin::conditionallyAppend(*hero, hero->HT / 4, 1);
 		break;
 	case 2:
 		utils::GLog::i(
-			messages::Messages::get(messageClass(), "refresh"));
+			messages::Messages::get(staticMessageClass(), "refresh"));
 		potions::PotionOfHealing::cure(*hero);
 		break;
 	case 3:
-		utils::GLog::i(messages::Messages::get(messageClass(), "better"));
+		utils::GLog::i(messages::Messages::get(staticMessageClass(), "better"));
 		hero->HP = Math::min(hero->HP + hero->HT / 4, hero->HT);
 		if (hero->sprite != nullptr) {
 			hero->sprite->showStatusWithIcon(
-				sprites::CharSprite::POSITIVE,
+				actors::sprites::CharSprite::POSITIVE,
 				spd::String(std::to_string(hero->HT / 4)),
 				effects::FloatingText::HEALING);
 		}
