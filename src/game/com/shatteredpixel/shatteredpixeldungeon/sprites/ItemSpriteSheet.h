@@ -657,6 +657,15 @@ public:
 		// it appears late or changes identity. Returns null while headless.
 		static const watabou::noosa::TextureFilm* ensureFilm();
 
+		// Port-only bridge for Java's per-item `icon` assignments: each item
+		// class sets `icon = ItemSpriteSheet.Icons.<NAME>` in its instance
+		// initializer (PotionOfHealing, every ring, every scroll...). The item
+		// classes still document those ids as unported asset fields, so the
+		// exact Java id is resolved from the JVM class name here instead.
+		// Returns -1 when Java assigns no icon. ItemSlot prefers a real
+		// Item::icon once an item class carries its own assignment.
+		static int iconFor(const char* javaClassName);
+
 	private:
 		// Java (:824): private static final int WIDTH = 16;
 		static constexpr int WIDTH = 16;

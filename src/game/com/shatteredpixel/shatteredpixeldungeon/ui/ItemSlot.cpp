@@ -299,7 +299,17 @@ void ItemSlot::updateText() {
 	auto* armor = as<items::armor::Armor>(item_, kArmor);
 	auto* wand = as<items::wands::Wand>(item_, kWand);
 
-	if (item_->icon != -1 &&
+	// Java: item.icon, assigned by each item class's instance initializer
+	// (PotionOfHealing: icon = ItemSpriteSheet.Icons.POTION_HEALING). Those
+	// assignments are still documented as unported asset fields in the item
+	// classes, so an unset field resolves the same Java id from the JVM class
+	// name; a real assignment always wins.
+	const int iconId =
+	    item_->icon != -1
+	        ? item_->icon
+	        : sprites::ItemSpriteSheet::Icons::iconFor(item_->javaClassName());
+
+	if (iconId != -1 &&
 	    (item_->isIdentified() || (ring != nullptr && ring->isKnown()))) {
 		extra->text("");
 
@@ -309,7 +319,7 @@ void ItemSlot::updateText() {
 		const watabou::noosa::TextureFilm* const iconFilm =
 		    sprites::ItemSpriteSheet::Icons::ensureFilm();
 		const watabou::utils::RectF* const iconFrame =
-		    iconFilm != nullptr ? iconFilm->get(item_->icon) : nullptr;
+		    iconFilm != nullptr ? iconFilm->get(iconId) : nullptr;
 		if (iconFrame != nullptr) {
 			itemIcon = spd::makeRef<Image>(itemIconsAtlas());
 			itemIcon->frame(*iconFrame);

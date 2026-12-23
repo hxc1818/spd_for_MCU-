@@ -13,7 +13,9 @@
 // The buffs.png / large_buffs.png atlases resolve through UiAtlas (Texture::get
 // with a retry); when the HAL asset loader is absent (headless) a grey
 // placeholder with the REAL dimensions (128x64 and 256x128) keeps every
-// TextureFilm frame rectangle Java-exact.
+// TextureFilm frame rectangle Java-exact. refresh() re-samples the atlas, so a
+// BuffIcon built before a late asset install adopts the real sheet instead of
+// keeping the stand-in forever.
 #pragma once
 
 #include "compat/compat.h"
