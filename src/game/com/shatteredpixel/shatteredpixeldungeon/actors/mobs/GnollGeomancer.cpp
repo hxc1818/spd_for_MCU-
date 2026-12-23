@@ -11,6 +11,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
