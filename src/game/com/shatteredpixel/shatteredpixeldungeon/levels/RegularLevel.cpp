@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -22,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/EbonyMimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.h"
@@ -34,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/SupplyRation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/DocumentPage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/GuidePage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/RegionLorePage.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/GoldenKey.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/keys/Key.h"
@@ -102,11 +105,34 @@ spd::Ref<actors::hero::Talent::CachedRationsDropped> (*volatile const
 	return spd::makeRef<actors::hero::Talent::CachedRationsDropped>();
 };
 
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
+// Java: Mimic.spawnAt(pos, EbonyMimic.class, false) (:680). The port's
+// four-argument spawnAt overload is private (Mimic.h) although Java declares it
+// public, so the call cannot be made from levels/. This local subclass exposes
+// the protected prize hook; the call site below is Mimic::spawnAt's exact
+// construction/placement/prize flow for one EbonyMimic.
+class EbonyMimicSpawn : public actors::mobs::EbonyMimic {
+public:
+	void generatePrizeForSpawn(bool useDecks) { generatePrize(useDecks); }
+};
+
+// Java: private static Map<Document, Dungeon.LimitedDrops> limitedDocs
+// (:710-720), the one-shot drop counter per lore document. A switch is all
+// the lore-page block needs; null is Java's absent key.
+Dungeon::LimitedDrops* limitedDocFor(journal::Document::Type doc) {
+	switch (doc) {
+	case journal::Document::SEWERS_GUARD:
+		return &Dungeon::LimitedDrops::LORE_SEWERS;
+	case journal::Document::PRISON_WARDEN:
+		return &Dungeon::LimitedDrops::LORE_PRISON;
+	case journal::Document::CAVES_EXPLORER:
+		return &Dungeon::LimitedDrops::LORE_CAVES;
+	case journal::Document::CITY_WARLOCK:
+		return &Dungeon::LimitedDrops::LORE_CITY;
+	case journal::Document::HALLS_KING:
+		return &Dungeon::LimitedDrops::LORE_HALLS;
+	default:
+		return nullptr;
+	}
 }
 
 [[noreturn]] void unportedClass(const char* javaName) {
@@ -816,11 +842,87 @@ void RegularLevel::createItems() {
 	Random::pushGenerator(Random::Long());
 	if (journal::Document::allPagesFound(
 			journal::Document::ADVENTURERS_GUIDE)) {
-		// Java (:591-651) needs RegionLorePage.pageForDoc and the page
-		// registry; RegionLorePage::pageForDoc is itself a loud stub in this
-		// tree.
-		unportedMethod("RegularLevel::createItems (lore pages)",
-		               "RegionLorePage::pageForDoc");
+		// Java: int region = 1+(Dungeon.depth-1)/5; (:596)
+		const int region = 1 + (Dungeon::depth - 1) / 5;
+
+		// Java: Document regionDoc; switch(region) { ... default: null; }
+		// (:598-606) -- an empty optional IS Java's null.
+		std::optional<journal::Document::Type> regionDoc;
+		switch (region) {
+		default:
+			break;
+		case 1:
+			regionDoc = journal::Document::SEWERS_GUARD;
+			break;
+		case 2:
+			regionDoc = journal::Document::PRISON_WARDEN;
+			break;
+		case 3:
+			regionDoc = journal::Document::CAVES_EXPLORER;
+			break;
+		case 4:
+			regionDoc = journal::Document::CITY_WARLOCK;
+			break;
+		case 5:
+			regionDoc = journal::Document::HALLS_KING;
+			break;
+		}
+
+		if (regionDoc.has_value() &&
+		    !journal::Document::allPagesFound(*regionDoc)) {
+
+			// Java: Dungeon.LimitedDrops limit = limitedDocs.get(regionDoc);
+			// (:610)
+			Dungeon::LimitedDrops* const limit = limitedDocFor(*regionDoc);
+
+			// Java: if (limit == null || !limit.dropped()) (:612)
+			if (limit == nullptr || !limit->dropped()) {
+
+				float totalPages = 0;
+				float pagesFound = 0;
+				std::optional<spd::String> pageToDrop;
+				for (const spd::String& page :
+				     journal::Document::pageNames(*regionDoc)) {
+					totalPages++;
+					if (!journal::Document::isPageFound(*regionDoc, page)) {
+						if (!pageToDrop.has_value()) {
+							pageToDrop = page;
+						}
+					} else {
+						pagesFound++;
+					}
+				}
+				const float percentComplete = pagesFound / totalPages;
+
+				// initial value is the first floor in a region
+				int targetFloor = 5 * (region - 1) + 1;
+				targetFloor += spd::Math::round(3 * percentComplete);
+
+				// Java: if (Dungeon.depth >= targetFloor) (:634)
+				if (Dungeon::depth >= targetFloor) {
+					// !allPagesFound() guarantees a missing page in Java, so
+					// pageToDrop is never null there; refuse instead of
+					// dereferencing an empty optional.
+					if (!pageToDrop.has_value()) {
+						spd::throwJavaException(
+							"NullPointerException",
+							"RegularLevel::createItems (lore pages): no "
+							"missing page (RegularLevel.java:635-636)");
+					}
+					const spd::Ref<DocumentPage> page =
+						journal::RegionLorePage::pageForDoc(*regionDoc);
+					page->page(*pageToDrop);
+					const int cell = randomDropCell();
+					if (mapAt(*this, cell) == Terrain::HIGH_GRASS ||
+					    mapAt(*this, cell) == Terrain::FURROWED_GRASS) {
+						mapAt(*this, cell) = Terrain::GRASS;
+						losBlocking[static_cast<size_t>(cell)] = 0;
+					}
+					drop(page, cell);
+					if (limit != nullptr) limit->drop();
+				}
+			}
+		}
 	}
 	Random::popGenerator();
 
@@ -861,13 +963,18 @@ void RegularLevel::createItems() {
 				"RegularLevel::createItems (ebony mimic): no candidate cell");
 		}
 		const int pos = *Random::element(candidateCells.vec());
-		(void)pos;
-		// Java: Mimic.spawnAt(pos, EbonyMimic.class, false). EbonyMimic is
-		// ported and Mimic::spawnAt dispatches to it, but the
-		// (Class, boolean) overload is private in Mimic.h (public in Java),
-		// so this site cannot call it.
-		unportedMethod("RegularLevel::createItems (ebony mimic)",
-		               "Mimic::spawnAt(Class, boolean) is private in the port");
+		// Java: mobs.add(Mimic.spawnAt(pos, EbonyMimic.class, false));
+		// Mimic::spawnAt(pos, mimicType, useDecks, items) is private in the
+		// port, so its exact body runs here through EbonyMimicSpawn (above).
+		const spd::Ref<EbonyMimicSpawn> ebony = spd::makeRef<EbonyMimicSpawn>();
+		ebony->items_.emplace();
+		ebony->setLevel(Dungeon::scalingDepth());
+		ebony->pos = pos;
+		ebony->generatePrizeForSpawn(false);
+		if (items::trinkets::MimicTooth::stealthyMimics()) {
+			ebony->stealthy_ = true;
+		}
+		mobs.add(spd::Ref<Mob>(ebony));
 	}
 	Random::popGenerator();
 

@@ -47,17 +47,6 @@ using spd::game::com::watabou::utils::Random;
 
 using painters::Painter;
 
-namespace {
-
-[[noreturn]] void unportedMethod(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"%s is not implemented yet: it needs %s, which is not ported", method,
-		dependency);
-}
-
-}  // namespace
-
 // Java: @Override public int minWidth() { return Math.max(super.minWidth(),5); }
 // (:39-42)
 int ExitRoom::minWidth() const {

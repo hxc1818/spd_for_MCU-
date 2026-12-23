@@ -66,9 +66,10 @@
 //     RNG draws Java makes before that point. The MossyClump/TrapMechanism
 //     branch draws both Random.Float() values first and then aborts, because
 //     Java pre-generates them. See Level.cpp.
-//   * RegularLevel::createItems() is ported except for the branches named by
-//     its own seams (Torch, dried-rose petals, cached rations, lore pages,
-//     ebony mimics). Each refusal sits behind Java's exact guard.
+//   * RegularLevel::createItems() is ported end to end (Torch, dried-rose
+//     petals, cached rations, lore pages and ebony mimics included). The
+//     remaining loud guards are Java's own exceptions (an empty mimic
+//     candidate list is an AIOOBE there).
 //   * visuals (Group visuals/wallVisuals, addVisuals/addWallVisuals
 //     :690-717) -- effects are unported and return no game state.
 //   * setTrap() (:1100-1109), uproot()/disarmTrap()/discover() ARE ported (the
