@@ -364,7 +364,7 @@ spd::Ref<DriedRose::GhostHero> DriedRose::findGhost() {
 					"DriedRose::findGhost: the stasis ally has no shared owner");
 			}
 			ghost_ = std::static_pointer_cast<GhostHero>(ally);
-			ghostID = ghost_->id();
+			ghostID = ghost_.lock()->id();
 		} else {
 			ghostID = 0;
 		}
@@ -517,8 +517,8 @@ void DriedRose::charge(actors::hero::Hero* target, float amount) {
 		const int32_t heal =
 			spd::Math::round((1 + level() / 3.0f) * amount);
 		ghost->HP = spd::Math::min(ghost->HT, ghost->HP + heal);
-		if (static_cast<Char&>(*ghost).sprite != nullptr) {
-			static_cast<Char&>(*ghost).sprite->showStatusWithIcon(
+		if (static_cast<actors::Char&>(*ghost).sprite != nullptr) {
+			static_cast<actors::Char&>(*ghost).sprite->showStatusWithIcon(
 				sprites::CharSprite::POSITIVE,
 				spd::String(std::to_string(heal)),
 				effects::FloatingText::HEALING);
