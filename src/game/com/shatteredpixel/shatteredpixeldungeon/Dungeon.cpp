@@ -10,6 +10,7 @@
 
 #include "compat/java_math.h"
 #include "hal/hal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
@@ -445,6 +446,16 @@ protected:
 class StarterLevel : public levels::RegularLevel {
 public:
 	const char* javaClassName() const override { return SEWER_LEVEL; }
+
+	// The starter floor is a Sewers floor: Java's depth-1 level is a
+	// SewerLevel, and these two names drive the terrain/water tile sheets
+	// (without them the tilemap falls back to the solid-colour sheet).
+	const char* tilesTex() const override {
+		return Assets::Environment::TILES_SEWERS;
+	}
+	const char* waterTex() const override {
+		return Assets::Environment::WATER_SEWERS;
+	}
 
 	// The starter floor is deliberately empty: the headless new-game entry
 	// only needs the layout, so the mob/item passes are skipped.
