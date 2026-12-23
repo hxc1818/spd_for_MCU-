@@ -20,12 +20,13 @@
 //   * Dungeon.hero.belongings.getAllSimilar() is not in the ported Belongings
 //     (getSimilar() is): its Java body is inlined here (see getAllSimilar in
 //     the .cpp).
-//   * getRecipes(): many recipe classes are still missing, but most of their
-//     placeholder item classes exist now (Potion/Scroll/Wand/MissileWeapon/
-//     Runestone/Plant.Seed/MysteryMeat PlaceHolder, WndBag.Placeholder and the
-//     ItemSpriteSheet constants). Each case keeps Java's shape and documents
-//     exactly which recipe is missing; the one entry that can be built with
-//     ported classes (ArcaneResin.Recipe) is real.
+//   * getRecipes(): the Recipe base (items/Recipe.h) IS ported, but the nested
+//     recipe classes it names (Potion::SeedToPotion, Scroll::ScrollToStone,
+//     StewedMeat::oneMeat, ExoticPotion::PotionToExotic, Bomb::EnhanceBomb,
+//     LiquidMetal::Recipe, the brew/elixir/spell recipes) live in items/ and are
+//     not ported yet. Each case keeps Java's shape and documents exactly which
+//     recipe is missing; the one entry that can be built with ported classes
+//     (ArcaneResin.Recipe) is real.
 //   * Java's inner class `arrow` keeps its lowercase name. Java's field
 //     `arrow` is `arrow_` here: a C++ data member hides a nested type of the
 //     same name even under qualification, so `makeRef<arrow>` would not

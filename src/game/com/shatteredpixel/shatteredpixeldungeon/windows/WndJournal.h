@@ -7,8 +7,8 @@
 //
 // WHAT THIS IS: the journal window -- five tabs: Notes, Guide, Alchemy, Catalog
 // and Badges. Guide/Alchemy/Badges are populated views; the Catalog draws its
-// equipment/consumable/lore grids (bestiary entries stay a TODO) and the Notes
-// tab draws its custom-note and per-floor record grid items.
+// equipment/consumable/lore/bestiary grids and the Notes tab draws its
+// custom-note and per-floor record grid items.
 //
 // PORT NOTES / SEAMS
 //   * The Guide tab is fully ported (ScrollingListPane + Document text); its

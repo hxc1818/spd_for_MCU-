@@ -11,9 +11,11 @@
 // carried. A red button leaves the scene.
 //
 // PORT NOTES / SEAMS
-//   * ASSET SEAM: Assets.Interfaces.SURFACE, Assets.Sprites.AVATARS and the
-//     splash textures are not decodable yet. Each is a placeholder Bitmap with
-//     the geometry the layout needs; every Java frame rectangle is kept.
+//   * ASSET SEAM (closed in Wave 76): Assets.Interfaces.SURFACE and
+//     Assets.Sprites.AVATARS are PNG assets and the PNG decoder is ported, so
+//     both resolve through Texture::get via the HAL asset loader. A neutral
+//     stand-in with the real sheet sizes (256x128, 256x32) is used only while
+//     no loader is installed (headless), and a failed lookup is retried.
 //   * The Sky's custom GL quad (a hand-built vertex buffer) has no software
 //     counterpart: Sky is an Image over a pre-interpolated vertical gradient
 //     texture, and create() scales only its width (the texture already spans

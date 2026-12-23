@@ -14,10 +14,10 @@
 //   * ASSET SEAM: Assets is ported, so the badges atlas defaults to
 //     Assets.Interfaces.BADGES through Texture::get; setTexture() still
 //     overrides it (headless tests inject one).
-//   * Badges.Badge is not ported. Java indexes the atlas by
-//     `Badge.image`; the port takes the same integer index, and the one
-//     hard-coded highlight entry is spelled with its value:
-//     MASTERY_COMBO.image == 68 (Badges.java).
+//   * Badges.Badge IS ported (Badges.h): Java indexes the atlas by
+//     `Badge.image`, and the port reads the same integer through
+//     Badges::badgeImage(); the one hard-coded highlight entry is seeded from
+//     MASTERY_COMBO's image.
 //   * Sample.INSTANCE.play( Assets.Sounds.BADGE ) is wired through the ported
 //     Sample facade (Assets.Sounds.BADGE).
 //   * `showing` holds non-owning pointers: Java's ArrayList pinned the

@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/UiAtlas.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -66,27 +67,29 @@ RectF commonInsets() {
 	return RectF(0, 0, 0, 0);
 }
 
-// ASSET SEAM: Assets.Sprites.AMULET is a path constant; this scene keeps a
-// placeholder texture even though the PNG decoder is ported. 32x32 keeps a
-// real-size icon for the centring maths.
+// Java: TextureCache.get( Assets.Sprites.AMULET ). The PNG decoder is ported
+// and the asset is staged, so the real 32x32 icon resolves through the HAL
+// asset loader; the neutral stand-in (same size) covers headless runs and a
+// failed lookup is retried (the UiAtlas rule).
 const spd::Ref<Texture>& amuletTexture() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(
+	static spd::Ref<Texture> resolved;
+	static spd::Ref<Texture> fallback;
+	if (resolved == nullptr) {
+		resolved = Texture::get(Assets::Sprites::AMULET);
+	}
+	if (resolved != nullptr) return resolved;
+	if (fallback == nullptr) {
+		fallback = spd::makeRef<Texture>(
 		    spd::makeRef<Bitmap>(32, 32, 0xFFB08030u));
 	}
-	return tx;
+	return fallback;
 }
 
-// ASSET SEAM: Assets.Effects.SPECKS. Speck slices a 7x7-pixel frame grid out of
-// it; 128x128 is a full placeholder sheet.
+// Java: TextureCache.get( Assets.Effects.SPECKS ). UiAtlas is the port's
+// retrying resolver for this sheet: the real 128x8 specks.png when available,
+// a same-size neutral stand-in otherwise, so Speck's 7x7 frame grid is exact.
 const spd::Ref<Texture>& speckTexture() {
-	static spd::Ref<Texture> tx;
-	if (tx == nullptr) {
-		tx = spd::makeRef<Texture>(
-		    spd::makeRef<Bitmap>(128, 128, 0xFF808080u));
-	}
-	return tx;
+	return ui::uiAtlas(Assets::Effects::SPECKS);
 }
 
 // Java: PixelScene.renderTextBlock( text, size ). PixelScene's C++ overload

@@ -18,8 +18,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/RankingsScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/StartScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/SupporterScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndSettings.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -138,6 +140,8 @@ spd::Ref<effects::Fireball> TitleScene::rightTorch() const {
 	return rightTorch_;
 }
 
+spd::Ref<ui::ExitButton> TitleScene::exitButton() const { return exitButton_; }
+
 // Java (:85-305). The parts that depend on unported assets and settings
 // (banners, torches, music, badges, news/update services) are replaced by the
 // shell layout described in TitleScene.h.
@@ -250,9 +254,10 @@ void TitleScene::create() {
 	// Navigation row for the real menu scenes (Java's support/rankings/
 	// journal/news/changes/settings buttons). PLAY stays pinned to the
 	// playSceneFactory seam; these are separate controls so the shell keeps
-	// its existing PLAY contract.
+	// its existing PLAY contract. navW fits all eight buttons on the 480 px
+	// panel: 8 + 8*54 + 7*4 = 468.
 	const float navY = screenH - 30.0f;
-	const float navW = 62.0f;
+	const float navW = 54.0f;
 	const float navH = 18.0f;
 	float navX = 8.0f;
 	auto addNav = [&](const char* label,
@@ -287,6 +292,27 @@ void TitleScene::create() {
 	supportButton->setOnClick(
 	    []() { PixelScene::switchNoFade(&SupporterScene::createScene); });
 	add(supportButton);
+	navX += navW + 4.0f;
+
+	// Java's SettingsButton (:448-458): a StyledButton that opens WndSettings
+	// on top of the scene instead of switching it.
+	auto settingsButton = ui::StyledButton::create(
+	    Chrome::Type::GREY_BUTTON_TR, "SETTINGS", 7);
+	settingsButton->camera_ = ui;
+	settingsButton->setRect(navX, navY, navW, navH);
+	settingsButton->setOnClick(
+	    [this]() { addToFront(spd::makeRef<windows::WndSettings>()); });
+	add(settingsButton);
+
+	// Java (:292-296): the desktop exit button, top-right. Its onClick now
+	// recognises the title scene through Game::currentSceneFactory() and
+	// quits instead of re-creating the title.
+	if (watabou::utils::DeviceCompat::isDesktop()) {
+		exitButton_ = spd::makeRef<ui::ExitButton>();
+		exitButton_->camera_ = ui;
+		exitButton_->setPos(screenW - exitButton_->width(), 0.0f);
+		add(exitButton_);
+	}
 
 	// Java (:245-250): version = new BitmapText("v" + Game.version, pixelFont);
 	// measure; hardlight(0x888888); bottom-right, with the desktop insets.
@@ -324,6 +350,7 @@ void TitleScene::destroy() {
 	leftTorch_ = nullptr;
 	rightTorch_ = nullptr;
 	background_ = nullptr;
+	exitButton_ = nullptr;
 
 	PixelScene::destroy();
 }

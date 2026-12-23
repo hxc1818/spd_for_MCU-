@@ -80,6 +80,11 @@ public:
 	static void switchScene(SceneFactory c);
 	static void switchScene(SceneFactory c, SceneChangeCallback* callback);
 	static Scene* scene();
+	// Port-only: the factory that created (or will create) the current scene,
+	// or nullptr before the first switch. The -fno-rtti scene-kind test: a
+	// caller compares it with a scene class's createScene entry point
+	// (ExitButton uses it for Java's `Game.scene() instanceof TitleScene`).
+	static SceneFactory currentSceneFactory();
 	static bool switchingScene();
 	static Renderer* renderer();
 

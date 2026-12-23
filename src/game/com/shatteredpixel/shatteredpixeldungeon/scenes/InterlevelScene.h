@@ -18,9 +18,10 @@
 //     create() runs the same transition synchronously and remembers that it
 //     finished; the FADE_IN / STATIC / FADE_OUT state machine and every timing
 //     are kept verbatim.
-//   * TextureCache is not ported: the splash and gradient textures are local
-//     placeholder Bitmaps with documented dimensions (the TitleBackground
-//     convention). The real splash atlas and gradient sampler are asset seams.
+//   * TextureCache is not ported: the splash resolves through Texture::get (the
+//     staged .jpg files are PNG bytes) with a documented stand-in, and the
+//     gradient textures are local ports following the TitleBackground
+//     convention. The gradient sampler is the remaining asset seam.
 //   * Game.platform.getSafeInsets(...) is not reachable (the noosa Game has no
 //     platform instance): commonInsets() returns an empty RectF, the same
 //     documented stand-in ChangesScene uses.

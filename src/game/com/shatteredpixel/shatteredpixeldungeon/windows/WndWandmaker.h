@@ -12,7 +12,8 @@
 //
 // PORT NOTES / SEAMS
 //   * windows.IconTitle is the real widget (item sprite + title).
-//   * ui.ItemButton is not ported; InventorySlot is the local seam.
+//   * ui.ItemButton is ported (Wave 76), so the two wand slots are Java's
+//     anonymous ItemButton subclasses, not the old InventorySlot stand-ins.
 //   * RewardWindow is Java's WndInfoItem subclass (WndInfoItem is ported).
 //   * GLog and Mob::yell() are ported: the farewell line goes through
 //     wandmaker.yell() exactly like Java. sprite.die() runs on the linked
