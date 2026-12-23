@@ -20,8 +20,8 @@
 //   * QuickSlotButton is ported (ui/QuickSlotButton.h), so target() forwards
 //     to QuickSlotButton::target(target) like Java, and Hero::handle(int) is
 //     ported, so onClick() confirms the attack and advances the hero.
-//   * hoverText() resolves WndKeyBindings' message class directly; the port's
-//     Button has no hover hook yet, so nothing calls it.
+//   * hoverText() resolves WndKeyBindings' message class directly and feeds
+//     Button's Tooltip hook.
 #pragma once
 
 #include <cstdint>
@@ -86,9 +86,7 @@ protected:
 	// Java: @Override protected void onClick() (:190-198)
 	void onClick() override;
 
-	// Java: @Override protected String hoverText() (:200-203). Port-only
-	// declaration: Button has no hover hook yet, and WndKeyBindings is not
-	// ported.
+	// Java: @Override protected String hoverText() (:200-203).
 	std::string hoverText() override;
 
 private:

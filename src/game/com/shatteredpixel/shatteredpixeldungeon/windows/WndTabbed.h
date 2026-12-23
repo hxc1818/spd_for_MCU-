@@ -21,11 +21,11 @@
 //   * Tab::select(), Tab::onClick() and Tab::selected are protected (or
 //     package-private) in Java. C++ has no package access and the enclosing
 //     WndTabbed/subclasses must drive a tab, so they are public here.
-//   * Button::hoverText() is a Tooltip seam that the port's Button does not
-//     declare yet; Tab keeps a local virtual hoverText() so subclasses can
-//     still provide the text once Tooltip lands.
-//   * The click sound uses placeholder sample id 0 (the Assets sound table is
-//     not ported -- the same seam StyledButton uses).
+//   * Button::hoverText() is the port's virtual hook; Tab overrides it and the
+//     ported Tooltip shows the text on hover.
+//   * The click sound plays Assets.Sounds.CLICK through Sample (the port has
+//     one volume instead of Java's stereo pan, so 0.7 is the volume and 1.2
+//     the pitch).
 //   * WndTabbed::resize SHADOWS Window::resize (not virtual in the port, as in
 //     Java's override sense it is); calls through a WndTabbed* behave like
 //     Java, calls through a Window* bind the base.
@@ -80,7 +80,8 @@ public:
 		// Java: @Override protected void onClick()
 		void onClick() override;
 
-		// Local seam for Java's Button.hoverText() (Tooltip unported).
+		// Java: @Override protected String hoverText() -- the Tooltip layer
+		// reads it.
 		std::string hoverText() override;
 
 	protected:

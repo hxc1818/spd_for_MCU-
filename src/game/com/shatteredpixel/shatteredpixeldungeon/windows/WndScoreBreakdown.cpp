@@ -10,7 +10,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/noosa/BitmapText.h"
 
 namespace spd {
@@ -47,8 +48,10 @@ std::string formatNumber(int value) {
 }  // namespace
 
 WndScoreBreakdown::WndScoreBreakdown() : Window() {
-	// IconTitle(Icons.get(Icons.INFO), title): the icon is dropped.
-	spd::Ref<TextTitleBar> title = spd::makeRef<TextTitleBar>(
+	// Java: IconTitle title = new IconTitle( Icons.get(Icons.INFO),
+	//                                       Messages.get(this, "title") );
+	spd::Ref<IconTitle> title = spd::makeRef<IconTitle>(
+	    ui::get(ui::Icons::INFO),
 	    messages::Messages::get(&WND_SCORE_BREAKDOWN, "title").str());
 	title->setRect(0.0f, 0.0f, static_cast<float>(WIDTH), 16.0f);
 	add(title);

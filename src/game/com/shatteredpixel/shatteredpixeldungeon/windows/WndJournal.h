@@ -25,13 +25,13 @@
 //     drawing ItemSprites (Item::glowing(), and the Wave 47
 //     Weapon::Enchantment::glowing()/Armor::Glyph::glowing() overrides), and
 //     lore documents render their page grid (found/read states, page-number
-//     second icon, story/info windows) with locally built page sprites. The
+//     second icon, story/info windows) with WndDocument::pageSprite. The
 //     bestiary draws traps/plants through TerrainFeaturesTilemap and mobs
 //     through their CharSprite copied into an Image (17x17 clip, the
 //     Mimic/Pylon/CrystalSpire alignment fixups and the Ward tier upgrades
 //     included); a mob whose sprite class is not ported is skipped, and a
-//     mob's name/description use its exact MessageClass with no superclass
-//     fallback (Mob has no messageClass() seam).
+//     mob's name/description resolve through Mob::messageClass() (the real
+//     superclass fallback).
 //   * Java's CatalogTab.currentItemIdx (public static, written by MenuPane) is
 //     reached through catalogItemIdx()/catalogItemIdx(int).
 //   * The Badges tab uses the real BadgesList/BadgesGrid (local/global split

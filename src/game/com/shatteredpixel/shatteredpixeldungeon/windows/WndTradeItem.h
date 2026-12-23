@@ -16,11 +16,11 @@
 // PORT NOTES / SEAMS
 //   * WndBag is fully included by the .cpp now: hide() also hides the owning
 //     bag window.
-//   * SEAM: MasterThievesArmband::Thievery is declared in its header but
-//     defined in MasterThievesArmband.cpp, so it is incomplete here and the
-//     steal button block is a TODO.
-//   * SEAM: MissileWeapon::UpgradedSetTracker is not ported; the
-//     Buff.affect(...) tail of sell() is a TODO.
+//   * The buying layout has the real steal button: MasterThievesArmband::
+//     Thievery (isCursed from ArtifactBuff, chargesToUse/stealChance/steal)
+//     is ported, and the warning dialog is a WndOptions subclass.
+//   * MissileWeapon::UpgradedSetTracker is ported: sell() applies it with the
+//     Java levelThresholds entry.
 //   * Shopkeeper detection uses exact class names (no RTTI), the Mob family
 //     convention: Shopkeeper and ImpShopkeeper.
 //   * Java hides the window before buy(); the port buys first and hides last
@@ -79,6 +79,12 @@ public:
 private:
 	// Java: private void buy( Heap heap )
 	void buy(items::Heap& heap);
+
+	// Port-only: recover the owning Ref of this window from its parent group.
+	// Java's anonymous inner classes keep the outer WndTradeItem alive; a C++
+	// callback stored in another window (the steal warning) needs the shared
+	// owner explicitly. Null when the window is not (or no longer) in a group.
+	spd::Ref<ui::Window> owningWindowRef();
 
 	// Java: private WndBag owner;
 	WndBag* owner_ = nullptr;

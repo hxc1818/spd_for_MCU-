@@ -530,9 +530,11 @@ void StatusPane::showStarParticles() {
 	// Group::recycle() has no class filter in the C++ port, and this pane has
 	// no emitter pool, so a fresh Emitter is created instead.
 	//
-	// ASSET SEAM: Speck needs Assets.Effects.SPECKS, injected through
-	// Speck::setTexture(). Without it no Speck can be constructed, so the
-	// burst is skipped (film() is null until a Speck exists).
+	// ASSET SEAM: Speck needs Assets.Effects.SPECKS. Speck::film() resolves it
+	// through Texture::get (or a host's Speck::setTexture()), retrying while
+	// it is missing. Headless with no asset loader the film is null and the
+	// burst is skipped -- Java would NPE on the null texture there -- and with
+	// the HAL loader installed the particles run.
 	if (effects::Speck::film() == nullptr) {
 		return;
 	}

@@ -11,10 +11,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Flare.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollPane.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TitleBackground.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/watabou/input/PointerEvent.h"
@@ -40,7 +40,6 @@ namespace {
 using ui::Icons;
 using ui::RenderedTextBlock;
 using ui::ScrollPane;
-using ui::StyledButton;
 using ui::TitleBackground;
 using ui::Window;
 using watabou::noosa::Camera;
@@ -245,12 +244,6 @@ void addLine(float y, const spd::Ref<Group>& content) {
 	content->add(line);
 }
 
-// SEAM: ui.ExitButton is not ported. A StyledButton in the same corner keeps
-// the same 20x20 footprint and the same switch-to-title role.
-spd::Ref<StyledButton> makeExitButton() {
-	return StyledButton::create(Chrome::Type::GREY_BUTTON_TR, "X", 8);
-}
-
 }  // namespace
 
 spd::Ref<watabou::noosa::Scene> AboutScene::createScene() {
@@ -451,9 +444,14 @@ void AboutScene::create() {
 	list->setRect(0, 0, w, h);
 	list->scrollTo(0, 0);
 
-	auto btnExit = makeExitButton();
+	// Java: ExitButton btnExit = new ExitButton();
+	//       int ofs = PixelScene.landscape() ? 0 : 4;
+	//       btnExit.setPos( Camera.main.width - btnExit.width() - ofs, ofs );
+	auto btnExit = spd::makeRef<ui::ExitButton>();
 	const int ofs = landscape() ? 0 : 4;
-	btnExit->setRect(Camera::main->width - 20 - ofs, ofs, 20, 20);
+	btnExit->setPos(static_cast<float>(Camera::main->width) - btnExit->width() -
+	                    static_cast<float>(ofs),
+	                static_cast<float>(ofs));
 	add(btnExit);
 
 	// Java: //fadeIn(); -- intentionally no fade on this scene.

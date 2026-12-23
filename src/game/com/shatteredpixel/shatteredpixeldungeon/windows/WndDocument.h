@@ -14,9 +14,10 @@
 // PORT NOTES / SEAMS
 //   * Document is a nested scoped enum in the port (Document::Type), not an
 //     object; the parameter follows.
-//   * SEAM: Document::pageSprite() is not declared in the C++ Document (it is
-//     a UI asset id), so the list icon is null; ScrollingListPane falls back
-//     to its larger text layout exactly like a null Java icon.
+//   * Document::pageSprite() is not declared in the C++ Document (it is a UI
+//     asset id, documented there as a UI-only skip). The .cpp reproduces its
+//     Java body from the ported Icons / ItemSprite / ItemSpriteSheet /
+//     ScrollOfIdentify: the list icon and the WndStory icon both use it.
 //   * SEAM: ShatteredPixelDungeon.scene() is not ported; the WndStory is added
 //     to the active GameScene when there is one.
 #pragma once
@@ -25,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ScrollingListPane.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
+#include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
 namespace game {
@@ -37,6 +39,13 @@ class WndDocument : public ui::Window {
 public:
 	// Java: public WndDocument(Document doc)
 	explicit WndDocument(journal::Document::Type doc);
+
+	// Port-only: Java's Document.pageSprite() / pageSprite(String)
+	// (Document.java:169-215). The C++ Document does not declare them (they
+	// return UI images), so the faithful body lives here; the list icon and
+	// the WndStory icon both use it, and the tests pin the branches.
+	static spd::Ref<watabou::noosa::Image> pageSprite(
+	    journal::Document::Type doc, const spd::String& page);
 
 private:
 	// Java: private ScrollingListPane list;

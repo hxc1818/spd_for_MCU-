@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
@@ -27,6 +28,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ExitButton.h"
@@ -49,6 +51,7 @@
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/NinePatch.h"
 #include "game/com/watabou/noosa/PointerArea.h"
+#include "game/com/watabou/noosa/SkinnedBlock.h"
 #include "game/com/watabou/noosa/Texture.h"
 #include "game/com/watabou/noosa/tweeners/Tweener.h"
 #include "game/com/watabou/noosa/ui/Component.h"
@@ -115,6 +118,28 @@ spd::Ref<RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 	result->setPos(0, 0);
 	result->zoom(PixelScene::defaultZoom);
 	return result;
+}
+
+// Java: HeroClass.splashArt() (HeroClass.java:313-328). HeroClass does not
+// declare it in the port, so the exact mapping lives here (the HeroSprite::
+// sheetFor precedent). The staged splash files are PNG bytes under the Java
+// .jpg names (tools/stage_assets.py), so Texture::get can load them.
+const char* heroSplashArt(HeroClass c) {
+	switch (c) {
+	case HeroClass::MAGE:
+		return Assets::Splashes::MAGE;
+	case HeroClass::ROGUE:
+		return Assets::Splashes::ROGUE;
+	case HeroClass::HUNTRESS:
+		return Assets::Splashes::HUNTRESS;
+	case HeroClass::DUELIST:
+		return Assets::Splashes::DUELIST;
+	case HeroClass::CLERIC:
+		return Assets::Splashes::CLERIC;
+	case HeroClass::WARRIOR:
+	default:
+		return Assets::Splashes::WARRIOR;
+	}
 }
 
 // Java: HeroClass.isUnlocked() (:330-348) -- not ported in HeroClass.h because
@@ -514,9 +539,15 @@ public:
 	      scene_(scene),
 	      cl_(cl) {
 		init();
-		// SEAM(HeroClass): spritesheet() is not ported; the interface icon
-		// stands in for the 12x15 hero frame.
-		icon(ui::get(cl_));
+		// Java: icon(new Image(cl.spritesheet(), 0, 90, 12, 15)).
+		// HeroClass::spritesheet() is still not declared (HeroClass is outside
+		// this lane); HeroSprite::sheetFor() is the same class -> sheet
+		// mapping, already used by the hero sprite itself. Texture::get is the
+		// HAL asset loader (PNG), and a null texture leaves a blank icon.
+		icon(spd::makeRef<watabou::noosa::Image>(
+		    watabou::noosa::Texture::get(
+		        actors::sprites::HeroSprite::sheetFor(cl_)),
+		    0, 90, 12, 15));
 	}
 
 	void update() override {
@@ -1154,11 +1185,13 @@ void HeroSelectScene::create() {
 
 		// add a darkening bar along bottom
 		if (insets.bottom > 0) {
-			// SEAM(SkinnedBlock): not ported; a ColorBlock keeps the same
-			// rectangle and colour.
-			auto bar = spd::makeRef<ColorBlock>(
+			// Java: new SkinnedBlock(Camera.main.width, insets.bottom,
+			//       TextureCache.createSolid(0xAA000000)). Texture::solid is
+			// the port's cached 1x1 solid texture, so the bar is a real
+			// SkinnedBlock.
+			auto bar = spd::makeRef<watabou::noosa::SkinnedBlock>(
 			    static_cast<float>(Camera::main->width), insets.bottom,
-			    static_cast<int>(0xAA000000u));
+			    watabou::noosa::Texture::solid(0xAA000000u));
 			bar->y = h + insets.top;
 			add(bar);
 
@@ -1238,8 +1271,20 @@ void HeroSelectScene::setSelectedHero(HeroClass cl) {
 	GamesInProgress::selectedClass = cl;
 	GamesInProgress::randomizedClass = false;
 
-	// SEAM(Assets): Java loads cl.splashArt() (a big jpg) into the background.
-	// Texture loading is not ported, so the solid colour background stays.
+	// Java: try { background.texture(cl.splashArt()); }
+	//       catch (Exception e) { Game.reportException(e);
+	//           background.texture(TextureCache.createSolid(0xFF2d2f31));
+	//           background.frame(0, 0, 800, 450); }
+	// Texture::get returns null instead of throwing when the asset is
+	// missing, which is the same catch.
+	const spd::Ref<watabou::noosa::Texture> splash =
+	    watabou::noosa::Texture::get(heroSplashArt(cl));
+	if (splash != nullptr) {
+		background->setTexture(splash);
+	} else {
+		background->setTexture(watabou::noosa::Texture::solid(0xFF2D2F31u));
+		background->frame(0, 0, 800, 450);
+	}
 	background->visible = true;
 	background->hardlight(1.5f, 1.5f, 1.5f);
 

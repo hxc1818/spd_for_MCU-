@@ -3,10 +3,14 @@
 // See WndTradeItem.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTradeItem.h"
 
+#include <algorithm>
 #include <cstring>
+#include <functional>
 #include <limits>
+#include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
@@ -15,13 +19,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EquipableItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
@@ -29,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 
 namespace spd {
 namespace game {
@@ -69,11 +77,44 @@ const messages::MessageClass kWndTradeItemClass{
 const messages::MessageClass kWndUpgradeClass{
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndUpgrade", nullptr};
 
+// Java: MasterThievesArmband.Thievery.class -- the buff looked up by class.
+constexpr const char* kThieveryName =
+    "com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+    "MasterThievesArmband$Thievery";
+
+// Messages.get(mob, "thief") resolves on Shopkeeper in Java (both for
+// Shopkeeper and ImpShopkeeper); see the call site.
+const messages::MessageClass kShopkeeperMessageClass{
+    "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper",
+    nullptr};
+
 bool isShopkeeper(const actors::Char& ch) {
 	const char* name = ch.javaClassName();
 	return std::strcmp(name, kShopkeeperName) == 0 ||
 	       std::strcmp(name, kImpShopkeeperName) == 0;
 }
+
+// Java's anonymous WndOptions inside the steal button: option 0 runs the
+// confirmed steal. C++ has no anonymous subclass, so the override forwards to
+// a callback.
+class StealWarnOptions : public WndOptions {
+public:
+	StealWarnOptions(spd::Ref<watabou::noosa::Image> icon,
+	                 const std::string& title, const std::string& message,
+	                 const std::vector<std::string>& options,
+	                 std::function<void(int)> onSelect)
+	    : WndOptions(std::move(icon), title, message, options),
+	      onSelect_(std::move(onSelect)) {}
+
+protected:
+	void onSelect(int index) override {
+		WndOptions::onSelect(index);
+		if (onSelect_) onSelect_(index);
+	}
+
+private:
+	std::function<void(int)> onSelect_;
+};
 
 }  // namespace
 
@@ -237,11 +278,172 @@ WndTradeItem::WndTradeItem(items::Heap& heap) : WndInfoItem(heap) {
 	// Java: pos = btnBuy.bottom();
 	pos = btnBuy->bottom();
 
-	// TODO(MasterThievesArmband::Thievery): Java adds the steal button when
-	// the hero carries the armband and the buff is not cursed. Thievery is
-	// declared in MasterThievesArmband.h but defined in its .cpp, so it is
-	// incomplete in this translation unit; the WndOptions steal warning is
-	// unported with it.
+	// Java: final MasterThievesArmband.Thievery thievery =
+	//           Dungeon.hero.buff(MasterThievesArmband.Thievery.class);
+	//       if (thievery != null && !thievery.isCursed()
+	//           && thievery.chargesToUse(item) > 0) { ... }
+	// Hero::buff(const char*) is the -fno-rtti class lookup; isCursed() is
+	// ArtifactBuff's (reads the armband's cursed flag).
+	const spd::Ref<items::artifacts::MasterThievesArmband::Thievery>
+	    thievery = Dungeon::hero != nullptr
+	                   ? std::static_pointer_cast<
+	                         items::artifacts::MasterThievesArmband::Thievery>(
+	                         Dungeon::hero->buff(kThieveryName))
+	                   : nullptr;
+	if (thievery != nullptr && !thievery->isCursed() &&
+	    thievery->chargesToUse(*item) > 0) {
+		const float chance = thievery->stealChance(*item);
+		const int chargesToUse = thievery->chargesToUse(*item);
+
+		// Java: RedButton btnSteal = new RedButton(Messages.get(this,
+		//       "steal", Math.min(100, (int)(chance*100)), chargesToUse), 6) {
+		//       onClick() { ... } };
+		spd::Ref<ui::RedButton> btnSteal = ui::RedButton::create(
+		    messages::Messages::get(
+		        &kWndTradeItemClass, "steal",
+		        std::min(100, static_cast<int>(chance * 100.0f)),
+		        chargesToUse)
+		        .str(),
+		    6);
+		btnSteal->setOnClick([this, thievery, chance, item, heapPtr]() {
+			if (chance >= 1.0f) {
+				// Java: thievery.steal(item);
+				thievery->steal(*item);
+				// Java: Hero hero = Dungeon.hero;
+				//       Item item = heap.pickUp(); hide();
+				actors::hero::Hero* hero = Dungeon::hero.get();
+				if (hero == nullptr) {
+					spd::throwJavaException(
+					    "NullPointerException",
+					    "WndTradeItem steal: Dungeon.hero is null");
+				}
+				spd::Ref<items::Item> picked = heapPtr->pickUp();
+				if (picked == nullptr) {
+					spd::throwJavaException(
+					    "NullPointerException",
+					    "WndTradeItem steal: heap.pickUp() is null (Java "
+					    "NPE'd at item.doPickUp, WndTradeItem.java:174)");
+				}
+				// Java: if (!item.doPickUp(hero))
+				//           Dungeon.level.drop(item, heap.pos).sprite.drop();
+				if (!picked->doPickUp(hero)) {
+					if (Dungeon::level != nullptr) {
+						spd::Ref<items::Heap> dropped =
+						    Dungeon::level->drop(picked, heapPtr->pos);
+						if (dropped != nullptr &&
+						    dropped->sprite != nullptr) {
+							dropped->sprite->drop();
+						}
+					}
+				}
+				// See the header: hide last, so the window (and this
+				// button's callback) is not destroyed mid-callback.
+				hide();
+			} else {
+				// Java: GameScene.show(new WndOptions(new ItemSprite(
+				//       ItemSpriteSheet.ARTIFACT_ARMBAND), ...
+				//       Messages.get(WndTradeItem.class, "steal_warn") ...) {
+				//       onSelect(index) { ... } });
+				// The trade window is another window's owner in Java's inner
+				// class; recover its Ref so the callback can still hide it.
+				const spd::Ref<ui::Window> self = owningWindowRef();
+				scenes::GameScene::show(spd::makeRef<StealWarnOptions>(
+				    spd::makeRef<sprites::ItemSprite>(
+				        sprites::ItemSpriteSheet::ARTIFACT_ARMBAND),
+				    messages::Messages::titleCase(
+				        messages::Messages::get(
+				            items::artifacts::MasterThievesArmband::
+				                staticMessageClass(),
+				            "name"))
+				        .str(),
+				    messages::Messages::get(&kWndTradeItemClass,
+				                            "steal_warn")
+				        .str(),
+				    std::vector<std::string>{
+				        messages::Messages::get(&kWndTradeItemClass,
+				                                "steal_warn_yes")
+				            .str(),
+				        messages::Messages::get(&kWndTradeItemClass,
+				                                "steal_warn_no")
+				            .str()},
+				    [thievery, item, heapPtr, self](int index) {
+					    if (index != 0) return;
+					    // Java: if (thievery.steal(item)) { Hero hero = ...
+					    //       Item item = heap.pickUp();
+					    //       WndTradeItem.this.hide(); ... }
+					    if (thievery->steal(*item)) {
+						    actors::hero::Hero* hero = Dungeon::hero.get();
+						    if (hero == nullptr) {
+							    spd::throwJavaException(
+							        "NullPointerException",
+							        "WndTradeItem steal: Dungeon.hero "
+							        "is null");
+						    }
+						    spd::Ref<items::Item> picked =
+						        heapPtr->pickUp();
+						    if (picked == nullptr) {
+							    spd::throwJavaException(
+							        "NullPointerException",
+							        "WndTradeItem steal: heap.pickUp() "
+							        "is null (Java NPE'd at "
+							        "item.doPickUp, "
+							        "WndTradeItem.java:192)");
+						    }
+						    if (self != nullptr) self->hide();
+						    if (!picked->doPickUp(hero)) {
+							    if (Dungeon::level != nullptr) {
+								    spd::Ref<items::Heap> dropped =
+								        Dungeon::level->drop(
+								            picked, heapPtr->pos);
+								    if (dropped != nullptr &&
+								        dropped->sprite != nullptr) {
+									    dropped->sprite->drop();
+								    }
+							    }
+						    }
+					    } else {
+						    // Java: for (Mob mob : Dungeon.level.mobs)
+						    //           if (mob instanceof Shopkeeper) {
+						    //               mob.yell(Messages.get(mob, "thief"));
+						    //               ((Shopkeeper) mob).flee(); break; }
+						    //       WndTradeItem.this.hide();
+						    if (Dungeon::level != nullptr) {
+							    for (const spd::Ref<actors::mobs::Mob>&
+							             mob : Dungeon::level->mobs) {
+								    if (mob == nullptr ||
+								        !isShopkeeper(*mob)) {
+									    continue;
+								    }
+								    // Java: mob.yell(Messages.get(mob, "thief")).
+								    // The key lives on Shopkeeper; the port's
+								    // messageClass chain skips intermediate mob
+								    // superclasses, so the exact class is used
+								    // (same text for Shopkeeper and ImpShopkeeper).
+								    mob->yell(messages::Messages::get(
+								        &kShopkeeperMessageClass, "thief"));
+								    static_cast<
+								        actors::mobs::npcs::Shopkeeper*>(
+								        mob.get())
+								        ->flee();
+								    break;
+							    }
+						    }
+						    if (self != nullptr) self->hide();
+					    }
+				    }));
+			}
+		});
+		// Java: btnSteal.setRect(0, pos + 1, width, BTN_HEIGHT);
+		btnSteal->setRect(0.0f, pos + 1.0f, static_cast<float>(width()),
+		                  static_cast<float>(BTN_HEIGHT));
+		// Java: btnSteal.icon(new ItemSprite(ItemSpriteSheet.ARTIFACT_ARMBAND));
+		btnSteal->icon(spd::makeRef<sprites::ItemSprite>(
+		    sprites::ItemSpriteSheet::ARTIFACT_ARMBAND));
+		add(btnSteal);
+
+		// Java: pos = btnSteal.bottom();
+		pos = btnSteal->bottom();
+	}
 
 	// Java: resize(width, (int) pos);
 	resize(width(), static_cast<int>(pos));
@@ -405,6 +607,19 @@ void WndTradeItem::buy(items::Heap& heap) {
 			}
 		}
 	}
+}
+
+// Port-only: the owning reference of this window, recovered from the parent
+// group by address (the HeroSprite::owningRef pattern). Java's anonymous
+// inner classes keep the outer WndTradeItem alive; a C++ callback stored in
+// another window (the steal warning) needs the shared owner explicitly.
+spd::Ref<ui::Window> WndTradeItem::owningWindowRef() {
+	if (parent == nullptr) return nullptr;
+	const int index = parent->indexOf(this);
+	if (index < 0) return nullptr;
+	const spd::Ref<watabou::noosa::Gizmo> member = parent->get(index);
+	if (member == nullptr || member.get() != this) return nullptr;
+	return std::static_pointer_cast<ui::Window>(member);
 }
 
 }  // namespace windows

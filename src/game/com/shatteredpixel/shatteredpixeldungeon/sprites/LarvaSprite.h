@@ -4,13 +4,11 @@
 // Faithful port of sprites/LarvaSprite.java (59 lines): the larva's animation
 // set, blood() and the splashing death.
 //
-// PORTED: the constructor's animation table and blood().
+// PORTED: the constructor's animation table, blood() and die()'s
+// Splash.at(center(), blood(), 10) (effects::Splash is ported).
 // REPRESENTATION: texture( Assets.Sprites.LARVA ) is resolved through Texture::get; the film slices the sheet when it loads (SpritesAMFrames.h's
 // grid otherwise), so frame ids
 // and the 12x8 frame size are exact and the UVs are the sheet's when it loads.
-// die()'s Splash.at(center(), blood(), 10) is a documented no-op: Splash is
-// unported.
-// UNPORTED DEPENDENCIES: Splash.
 #pragma once
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/MobSprite.h"

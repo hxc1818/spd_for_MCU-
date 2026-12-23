@@ -19,9 +19,9 @@
 //     the Key (or Key::UNKNOWN); the input bridge maps it to a HAL action. No
 //     KeyEvent is queued here because the HAL action for a controller button is
 //     a game-level decision.
-//   * The controller pointer uses a cursorCaptured() seam instead of
-//     noosa/ui/Cursor (not ported yet); setCursorCaptured() lets that class
-//     drive it once it lands.
+//   * The controller pointer uses a cursorCaptured() seam: noosa/ui/Cursor is
+//     ported and drives it through setCursorCaptured() (Cursor::captureCursor);
+//     actually grabbing the OS pointer is the platform TODO Cursor documents.
 //   * Vibration is reported unsupported: the HAL has no vibration actuator.
 #pragma once
 
