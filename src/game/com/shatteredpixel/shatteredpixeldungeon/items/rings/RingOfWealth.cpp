@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ExoticCrystals.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/Visual.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -341,6 +342,7 @@ spd::Ref<Item> RingOfWealth::genConsumableDrop(int32_t level) {
 // Java (:58-61): the instance initializer. icon is an unported asset id (see
 // the header), so only the buffClass assignment is representable.
 RingOfWealth::RingOfWealth() {
+	icon = sprites::ItemSpriteSheet::Icons::RING_WEALTH;
 	buffClassName = kBuffName;
 }
 

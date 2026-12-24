@@ -66,8 +66,13 @@ public:
 	Scroll();
 	~Scroll() override = default;
 
-	// Java (:147-150). The image assignment is an unported asset id.
+	// Java (:147-150).
 	void anonymize();
+
+	// Java (:507-509): resolves randomized sprite id from the global handler
+	// when image_ is unset (C++ base-ctor reset() cannot see the subclass
+	// javaClassName() yet).
+	int32_t image() const override;
 
 	// Java (:153-163). The handler branch is the identification seam (see the
 	// header note); the handler==null branch is real.
@@ -131,6 +136,9 @@ public:
 protected:
 	// Java (:71): protected static final float TIME_TO_READ = 1f;
 	static constexpr float TIME_TO_READ = 1.0f;
+
+	// Java (:90): protected static ItemStatusHandler<Scroll> handler;
+	static ItemStatusHandler<Scroll>* statusHandler();
 
 	// Java (:92): protected String rune;
 	spd::String rune;

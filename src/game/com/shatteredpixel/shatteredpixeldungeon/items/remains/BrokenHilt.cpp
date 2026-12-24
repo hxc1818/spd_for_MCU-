@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -29,7 +30,9 @@ const char* const kPhysicalEmpower =
 
 // Java's instance initialiser (:33-35): image = ItemSpriteSheet.BROKEN_HILT,
 // an unported asset id (see the header).
-BrokenHilt::BrokenHilt() {}
+BrokenHilt::BrokenHilt() {
+	image_ = sprites::ItemSpriteSheet::BROKEN_HILT;
+}
 
 // Java (:37-41).
 void BrokenHilt::doEffect(actors::hero::Hero* hero) {

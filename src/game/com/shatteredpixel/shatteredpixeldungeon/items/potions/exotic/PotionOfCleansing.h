@@ -44,6 +44,7 @@ namespace exotic {
 
 class PotionOfCleansing : public ExoticPotion {
 public:
+	PotionOfCleansing();
 	const char* javaClassName() const override;
 
 	// Java (:46-52).

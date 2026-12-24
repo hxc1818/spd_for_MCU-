@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SmokeScreen.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -65,6 +66,10 @@ bool flagAt(const spd::game::com::watabou::utils::BoolArray& flags,
 }  // namespace
 
 // Java (:40-60).
+PotionOfShroudingFog::PotionOfShroudingFog() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_SHROUDFOG;
+}
+
 void PotionOfShroudingFog::shatter(int32_t cell) {
 	splash(cell);
 	levels::Level& level = requireLevel("PotionOfShroudingFog::shatter");

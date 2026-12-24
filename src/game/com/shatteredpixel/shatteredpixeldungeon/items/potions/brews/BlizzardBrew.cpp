@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blizzard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -60,6 +61,10 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 }  // namespace
 
 // Java (:40-58).
+BlizzardBrew::BlizzardBrew() {
+	image_ = sprites::ItemSpriteSheet::BREW_BLIZZARD;
+}
+
 void BlizzardBrew::shatter(int32_t cell) {
 	splash(cell);
 	levels::Level& level = requireLevel("BlizzardBrew::shatter");

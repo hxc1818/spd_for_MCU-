@@ -20,6 +20,7 @@
 #endif
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -59,6 +60,10 @@ const char* const kScrollName =
 // ExoticPotion/ExoticScroll reached through its base reference answers with the
 // base flag instead of Java's dynamic dispatch -- the documented shadow
 // limitation (ExoticPotion.h / ExoticScroll.h).
+StoneOfIntuition::StoneOfIntuition() {
+	image_ = sprites::ItemSpriteSheet::STONE_INTUITION;
+}
+
 bool StoneOfIntuition::usableOnItem(Item& item) const {
 	if (item.isInstanceOf(kRingName)) {
 		return !static_cast<rings::Ring&>(item).isKnown();

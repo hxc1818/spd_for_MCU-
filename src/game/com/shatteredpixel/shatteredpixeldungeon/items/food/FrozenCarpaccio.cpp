@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -37,6 +38,7 @@ const char* const kName =
 
 // Java (:39-42). image is an unported asset id (see the header).
 FrozenCarpaccio::FrozenCarpaccio() {
+	image_ = sprites::ItemSpriteSheet::CARPACCIO;
 	energy = Food::HUNGRY / 2.0f;
 }
 

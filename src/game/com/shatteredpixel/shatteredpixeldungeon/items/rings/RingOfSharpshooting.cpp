@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -56,6 +57,7 @@ const messages::MessageClass* ringBuffParentChain() {
 // Java (:31-34): the instance initializer. icon is an unported asset id (see
 // the header), so only the buffClass assignment is representable.
 RingOfSharpshooting::RingOfSharpshooting() {
+	icon = sprites::ItemSpriteSheet::Icons::RING_SHARPSHOOT;
 	buffClassName = kBuffName;
 }
 

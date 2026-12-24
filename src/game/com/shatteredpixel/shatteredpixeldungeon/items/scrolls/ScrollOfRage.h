@@ -31,6 +31,7 @@ namespace scrolls {
 
 class ScrollOfRage : public Scroll {
 public:
+	ScrollOfRage();
 	const char* javaClassName() const override;
 
 	// Java (:43-60).

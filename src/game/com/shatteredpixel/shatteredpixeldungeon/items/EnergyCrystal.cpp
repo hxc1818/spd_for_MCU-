@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -26,7 +27,9 @@ const char* const kName =
 }  // namespace
 
 // Java's instance initialiser (:38-41) and the no-arg constructor (:43-45).
-EnergyCrystal::EnergyCrystal() : EnergyCrystal(1) {}
+EnergyCrystal::EnergyCrystal() : EnergyCrystal(1) {
+	image_ = sprites::ItemSpriteSheet::ENERGY;
+}
 
 // Java (:47-49): `this.quantity = value` -- the field, not the setter.
 EnergyCrystal::EnergyCrystal(int32_t value) {

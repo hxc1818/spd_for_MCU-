@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Callback.h"
 
 namespace spd {
@@ -73,6 +74,7 @@ void chargeBelongings(actors::hero::Hero& hero) {
 
 // Java's instance initializer (:33-39).
 WildEnergy::WildEnergy() {
+	image_ = sprites::ItemSpriteSheet::WILD_ENERGY;
 	usesTargeting = true;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 5.
 	talentChance = 1.0f / 5.0f;

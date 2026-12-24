@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -70,6 +71,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
+CausticBrew::CausticBrew() {
+	image_ = sprites::ItemSpriteSheet::BREW_CAUSTIC;
+}
+
 			"CausticBrew::shatter: %s has no shared owner, so Buff::affect "
 			"cannot take a Ref<Char>",
 			ch.javaClassName());

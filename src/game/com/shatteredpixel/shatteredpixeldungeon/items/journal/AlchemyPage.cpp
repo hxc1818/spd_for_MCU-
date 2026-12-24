@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -23,7 +24,9 @@ const char* const kName =
 
 // Java's instance initialiser (:30-32): image = ItemSpriteSheet.ALCH_PAGE, an
 // unported asset id (see the header).
-AlchemyPage::AlchemyPage() {}
+AlchemyPage::AlchemyPage() {
+	image_ = sprites::ItemSpriteSheet::ALCH_PAGE;
+}
 
 // Java (:34-37): return Document.ALCHEMY_GUIDE;
 DocumentPage::Document::Type AlchemyPage::document() const {

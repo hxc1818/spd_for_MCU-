@@ -20,6 +20,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/DamageWand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
@@ -93,7 +94,7 @@ void testConstruction() {
     checkEq(w.chargesPerCast(), 1, "chargesPerCast() inherited 1");
     checkNear(w.partialCharge, 0.0f, "partialCharge starts 0");
 
-    checkEq(w.image_, 0, "image is an unported asset id and stays 0");
+    checkEq(w.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::WAND_MAGIC_MISSILE, "image is WAND_MAGIC_MISSILE");
     check(w.defaultAction().equals(wands::Wand::AC_ZAP),
           "default action is ZAP");
     check(w.usesTargeting, "uses targeting");

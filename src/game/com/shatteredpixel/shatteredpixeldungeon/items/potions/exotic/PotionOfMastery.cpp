@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/utils/Random.h"
@@ -117,6 +118,7 @@ bool PotionOfMastery::identifiedByUse = false;
 
 // Java (:44-50): icon is an unported asset id; the data is real.
 PotionOfMastery::PotionOfMastery() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_MASTERY;
 	unique = true;
 	talentFactor = 2.0f;
 }

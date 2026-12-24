@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AmuletScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -83,6 +84,7 @@ private:
 // Java's instance initializer (:44-48). `image = ItemSpriteSheet.AMULET` is an
 // unported asset id (the Dagger policy).
 Amulet::Amulet() {
+	image_ = sprites::ItemSpriteSheet::AMULET;
 	unique = true;
 }
 

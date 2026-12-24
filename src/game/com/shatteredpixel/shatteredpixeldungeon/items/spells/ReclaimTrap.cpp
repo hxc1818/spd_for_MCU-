@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -71,6 +72,7 @@ spd::Ref<levels::traps::Trap> instantiateTrap(const spd::Class* const cls,
 
 // Java's instance initializer (:45-51).
 ReclaimTrap::ReclaimTrap() {
+	image_ = sprites::ItemSpriteSheet::RECLAIM_TRAP;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 5.
 	talentChance = 1.0f / 5.0f;
 }

@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -41,6 +42,10 @@ const char* const kCharAwarenessName =
 }  // namespace
 
 // Java (:43-109).
+DisplacingDart::DisplacingDart() {
+	image_ = sprites::ItemSpriteSheet::DISPLACING_DART;
+}
+
 int DisplacingDart::proc(actors::Char* attacker, actors::Char* defender,
                          int damage) {
 	if (attacker == nullptr || defender == nullptr) {

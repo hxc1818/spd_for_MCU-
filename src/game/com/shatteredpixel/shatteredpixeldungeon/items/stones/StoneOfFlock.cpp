@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -40,6 +41,10 @@ levels::Level& levelOrThrow(const char* where) {
 }  // namespace
 
 // Java (:45-72).
+StoneOfFlock::StoneOfFlock() {
+	image_ = sprites::ItemSpriteSheet::STONE_FLOCK;
+}
+
 void StoneOfFlock::activate(int32_t cell) {
 	using spd::game::com::watabou::utils::BArray;
 	using spd::game::com::watabou::utils::PathFinder;

@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -79,6 +80,7 @@ spd::Ref<actors::Char> refOf(actors::Char& c) {
 
 // Java (:44-52). image_ and hitSound are unported asset ids (see Rapier.h).
 Rapier::Rapier() {
+	image_ = sprites::ItemSpriteSheet::RAPIER;
 	hitSoundPitch = 1.3f;
 	tier = 1;
 	DLY = 1.0f;  // Java never assigns DLY: it stays Weapon's default of 1.

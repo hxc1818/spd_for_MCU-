@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -48,6 +49,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 
 // Java's instance initializer (:37-41).
 ElixirOfFeatherFall::ElixirOfFeatherFall() {
+	image_ = sprites::ItemSpriteSheet::ELIXIR_FEATHER;
 	// image = ItemSpriteSheet.ELIXIR_FEATHER -- unported asset id.
 	// Java: talentChance = 1/(float)Recipe.OUT_QUANTITY; the Recipe subtree is
 	// skipped (items.Recipe unported) and OUT_QUANTITY is 1, so this is 1f --

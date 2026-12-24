@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Rapier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -28,6 +29,7 @@ const char* const kName =
 
 // Java (:32-38). image_ and hitSound are unported asset ids (see the header).
 Katana::Katana() {
+	image_ = sprites::ItemSpriteSheet::KATANA;
 	hitSoundPitch = 1.1f;
 	tier = 4;
 }

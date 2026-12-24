@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -100,6 +101,7 @@ const spd::ArrayList<spd::String>& RingOfElements::RESISTS() {
 // Java (:43-46): the instance initializer. icon is an unported asset id (see
 // the header), so only the buffClass assignment is representable.
 RingOfElements::RingOfElements() {
+	icon = sprites::ItemSpriteSheet::Icons::RING_ELEMENTS;
 	buffClassName = kBuffName;
 }
 

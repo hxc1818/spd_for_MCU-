@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Foresight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -51,6 +52,7 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 
 // Java's implicit constructor (:32-34 sets only the icon).
 ScrollOfForesight::ScrollOfForesight() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_FORESIGHT;
 	// icon = ItemSpriteSheet.Icons.SCROLL_FORESIGHT -- unported asset id.
 }
 

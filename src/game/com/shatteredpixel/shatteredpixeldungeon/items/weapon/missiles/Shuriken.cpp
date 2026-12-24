@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
@@ -34,6 +35,7 @@ const char* const kTrackerName =
 // Java (:33-40). image_/hitSound_ are unported asset ids (see Shuriken.h);
 // the rest of the block is real data.
 Shuriken::Shuriken() {
+	image_ = sprites::ItemSpriteSheet::SHURIKEN;
 	hitSoundPitch = 1.2f;
 	tier = 2;
 	baseUses = 5.0f;

@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -53,6 +54,7 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 
 // Java's implicit constructor (:34-36 sets only the icon).
 ScrollOfMysticalEnergy::ScrollOfMysticalEnergy() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_MYSTENRG;
 	// icon = ItemSpriteSheet.Icons.SCROLL_MYSTENRG -- unported asset id.
 }
 

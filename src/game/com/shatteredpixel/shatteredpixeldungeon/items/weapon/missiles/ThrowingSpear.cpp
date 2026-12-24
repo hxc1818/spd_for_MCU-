@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -26,6 +27,7 @@ const char* const kName =
 
 // Java (:29-35). image_ and hitSound_ are unported asset ids (see the header).
 ThrowingSpear::ThrowingSpear() {
+	image_ = sprites::ItemSpriteSheet::THROWING_SPEAR;
 	hitSoundPitch = 1.0f;
 	tier = 3;
 }

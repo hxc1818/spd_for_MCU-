@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -57,7 +58,9 @@ spd::Ref<DocumentPage> RegionLorePage::pageForDoc(Document::Type doc) {
 // ---------------------------------------------------------------------------
 
 // image = ItemSpriteSheet.SEWER_PAGE -- an unported asset id (see header).
-RegionLorePage::Sewers::Sewers() {}
+RegionLorePage::Sewers::Sewers() {
+	image_ = sprites::ItemSpriteSheet::SEWER_PAGE;
+}
 
 // Java (:44-47): return Document.SEWERS_GUARD;
 DocumentPage::Document::Type RegionLorePage::Sewers::document() const {
@@ -88,7 +91,9 @@ bool RegionLorePage::Sewers::isInstanceOf(const char* javaClassName) const {
 // ---------------------------------------------------------------------------
 
 // image = ItemSpriteSheet.PRISON_PAGE -- an unported asset id (see header).
-RegionLorePage::Prison::Prison() {}
+RegionLorePage::Prison::Prison() {
+	image_ = sprites::ItemSpriteSheet::PRISON_PAGE;
+}
 
 // Java (:55-58): return Document.PRISON_WARDEN;
 DocumentPage::Document::Type RegionLorePage::Prison::document() const {
@@ -119,7 +124,9 @@ bool RegionLorePage::Prison::isInstanceOf(const char* javaClassName) const {
 // ---------------------------------------------------------------------------
 
 // image = ItemSpriteSheet.CAVES_PAGE -- an unported asset id (see header).
-RegionLorePage::Caves::Caves() {}
+RegionLorePage::Caves::Caves() {
+	image_ = sprites::ItemSpriteSheet::CAVES_PAGE;
+}
 
 // Java (:66-69): return Document.CAVES_EXPLORER;
 DocumentPage::Document::Type RegionLorePage::Caves::document() const {
@@ -150,7 +157,9 @@ bool RegionLorePage::Caves::isInstanceOf(const char* javaClassName) const {
 // ---------------------------------------------------------------------------
 
 // image = ItemSpriteSheet.CITY_PAGE -- an unported asset id (see header).
-RegionLorePage::City::City() {}
+RegionLorePage::City::City() {
+	image_ = sprites::ItemSpriteSheet::CITY_PAGE;
+}
 
 // Java (:77-80): return Document.CITY_WARLOCK;
 DocumentPage::Document::Type RegionLorePage::City::document() const {
@@ -181,7 +190,9 @@ bool RegionLorePage::City::isInstanceOf(const char* javaClassName) const {
 // ---------------------------------------------------------------------------
 
 // image = ItemSpriteSheet.HALLS_PAGE -- an unported asset id (see header).
-RegionLorePage::Halls::Halls() {}
+RegionLorePage::Halls::Halls() {
+	image_ = sprites::ItemSpriteSheet::HALLS_PAGE;
+}
 
 // Java (:88-91): return Document.HALLS_KING;
 DocumentPage::Document::Type RegionLorePage::Halls::document() const {

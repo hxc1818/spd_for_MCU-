@@ -78,8 +78,13 @@ public:
 	// Java (:430-458). Declared first so the Ref below is the nested type.
 	class RingBuff;
 
-	// Java (:106-113). image is an unported asset id.
+	// Java (:106-113).
 	void anonymize();
+
+	// Java (:507-509): resolves randomized sprite id from the global handler
+	// when image_ is unset (C++ base-ctor reset() cannot see the subclass
+	// javaClassName() yet).
+	int32_t image() const override;
 
 	// Java (:115-125). The handler branch is the identification seam.
 	void reset() override;

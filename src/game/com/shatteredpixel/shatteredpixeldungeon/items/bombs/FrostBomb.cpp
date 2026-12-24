@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -78,7 +79,9 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 }  // namespace
 
 // Java's instance initializer (:38-40) only assigns the sprite image.
-FrostBomb::FrostBomb() = default;
+FrostBomb::FrostBomb() {
+	image_ = sprites::ItemSpriteSheet::FROST_BOMB;
+}
 
 // Java (:43).
 int32_t FrostBomb::explosionRange() {

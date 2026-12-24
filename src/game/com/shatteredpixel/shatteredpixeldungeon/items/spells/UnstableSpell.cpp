@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -174,7 +175,9 @@ spd::Ref<scrolls::Scroll> randomScroll() {
 
 }  // namespace
 
-UnstableSpell::UnstableSpell() = default;
+UnstableSpell::UnstableSpell() {
+	image_ = sprites::ItemSpriteSheet::UNSTABLE_SPELL;
+}
 
 // Java (:89-114).
 void UnstableSpell::onCast(actors::hero::Hero& hero) {

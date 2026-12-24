@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
@@ -136,6 +137,7 @@ bool Earthroot::isInstanceOf(const char* javaClassName) const {
 
 // Java (:62-70).
 Earthroot::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_EARTHROOT;
 	// image = ItemSpriteSheet.SEED_EARTHROOT -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Earthroot::staticMessageClass();

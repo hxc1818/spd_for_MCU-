@@ -38,6 +38,7 @@ namespace darts {
 
 class DisplacingDart : public TippedDart {
 public:
+	DisplacingDart();
 	~DisplacingDart() override = default;
 
 	// Java (:43-109).

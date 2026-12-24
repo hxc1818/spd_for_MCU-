@@ -10,8 +10,10 @@ namespace noosa {
 SkinnedBlock::SkinnedBlock(float width, float height,
                            const spd::Ref<Texture>& tx)
     : Image(tx) {
-	// Java: texture.wrap( REPEAT, REPEAT ); -- no GL wrap mode in the
-	// software renderer; documented in the header.
+	// Java: texture.wrap( REPEAT, REPEAT );
+	if (texture != nullptr) {
+		texture->wrap(Texture::Wrap::REPEAT);
+	}
 	size(width, height);
 }
 

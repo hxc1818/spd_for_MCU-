@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
@@ -119,7 +120,9 @@ void detachRoots(actors::Char& ch) {
 
 // Java (:55-57): `icon = ItemSpriteSheet.Icons.SCROLL_TELEPORT` -- an unported
 // asset id, so nothing survives headless.
-ScrollOfTeleportation::ScrollOfTeleportation() = default;
+ScrollOfTeleportation::ScrollOfTeleportation() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_TELEPORT;
+}
 
 // Java (:60-70).
 void ScrollOfTeleportation::doRead() {

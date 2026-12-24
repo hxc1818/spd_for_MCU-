@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -83,6 +84,7 @@ bool regenerationOn() {
 
 // Java (:51-65).
 CloakOfShadows::CloakOfShadows() {
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_CLOAK;
 	// image = ItemSpriteSheet.ARTIFACT_CLOAK -- an asset id, omitted like
 	// every other image in the headless port.
 	exp = 0;

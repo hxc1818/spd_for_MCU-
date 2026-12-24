@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -37,6 +38,7 @@ const char* const kDefensiveStanceName =
 // Java (:35-41). image_ and hitSound are unported asset ids (see
 // Quarterstaff.h).
 Quarterstaff::Quarterstaff() {
+	image_ = sprites::ItemSpriteSheet::QUARTERSTAFF;
 	hitSoundPitch = 1.0f;
 	tier = 2;
 }

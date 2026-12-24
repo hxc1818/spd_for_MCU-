@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -123,12 +124,21 @@ spd::ArrayList<spd::String> ringClasses() {
 	return classes;
 }
 
-// The handler's label -> sprite image map, in Java's insertion order.
+// The handler's label -> sprite image map, in Java's insertion order (:55-70).
 spd::HashMap<ItemStatusKey, int32_t> gemImages() {
 	spd::HashMap<ItemStatusKey, int32_t> images;
-	for (const char* const gem : kGems) {
-		images.put(std::string(gem), 0);
-	}
+	images.put(std::string("garnet"), sprites::ItemSpriteSheet::RING_GARNET);
+	images.put(std::string("ruby"), sprites::ItemSpriteSheet::RING_RUBY);
+	images.put(std::string("topaz"), sprites::ItemSpriteSheet::RING_TOPAZ);
+	images.put(std::string("emerald"), sprites::ItemSpriteSheet::RING_EMERALD);
+	images.put(std::string("onyx"), sprites::ItemSpriteSheet::RING_ONYX);
+	images.put(std::string("opal"), sprites::ItemSpriteSheet::RING_OPAL);
+	images.put(std::string("tourmaline"), sprites::ItemSpriteSheet::RING_TOURMALINE);
+	images.put(std::string("sapphire"), sprites::ItemSpriteSheet::RING_SAPPHIRE);
+	images.put(std::string("amethyst"), sprites::ItemSpriteSheet::RING_AMETHYST);
+	images.put(std::string("quartz"), sprites::ItemSpriteSheet::RING_QUARTZ);
+	images.put(std::string("agate"), sprites::ItemSpriteSheet::RING_AGATE);
+	images.put(std::string("diamond"), sprites::ItemSpriteSheet::RING_DIAMOND);
 	return images;
 }
 
@@ -184,9 +194,20 @@ Ring::Ring() {
 // Java (:106-113).
 void Ring::anonymize() {
 	if (!isKnown()) {
-		// image = ItemSpriteSheet.RING_HOLDER -- unported asset id.
+		image_ = sprites::ItemSpriteSheet::RING_HOLDER;
 	}
 	anonymous = true;
+}
+
+int32_t Ring::image() const {
+	if (image_ != 0) {
+		return image_;
+	}
+	ItemStatusHandler<Ring>* const handler = handlerSlot().get();
+	if (handler != nullptr && handler->contains(*this)) {
+		return handler->image(*this);
+	}
+	return sprites::ItemSpriteSheet::RING_GARNET;
 }
 
 // Java (:115-125).
@@ -195,12 +216,12 @@ void Ring::reset() {
 	levelsToID = 1.0f;
 	ItemStatusHandler<Ring>* const handler = handlerSlot().get();
 	if (handler != nullptr && handler->contains(*this)) {
+		image_ = handler->image(*this);
 		gem = handler->label(*this);
 	} else {
+		image_ = 0;
 		gem = spd::String("garnet");
 	}
-	// image = handler != null ? handler.image(this) : ItemSpriteSheet.
-	// RING_GARNET -- unported asset ids; image_ keeps its base default.
 }
 
 // Java (:80-99): the global handler's lifecycle and save block.

@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
@@ -168,6 +169,7 @@ bool Blindweed::isInstanceOf(const char* javaClassName) const {
 
 // Java (:67-73).
 Blindweed::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_BLINDWEED;
 	// image = ItemSpriteSheet.SEED_BLINDWEED -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Blindweed::staticMessageClass();

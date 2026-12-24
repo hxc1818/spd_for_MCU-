@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -31,6 +32,7 @@ const spd::Class kVaultBeaconClass{kName, nullptr};
 
 // Java (:36-40). image is an unported asset id.
 VaultBeacon::VaultBeacon() {
+	image_ = sprites::ItemSpriteSheet::RETURN_BEACON;
 	stackable = true;
 	unique = true;
 }

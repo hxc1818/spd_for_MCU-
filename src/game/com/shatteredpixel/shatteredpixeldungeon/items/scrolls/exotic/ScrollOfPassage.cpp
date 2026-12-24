@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -33,6 +34,7 @@ const char* const kName =
 
 // Java's implicit constructor (:35-37 sets only the icon).
 ScrollOfPassage::ScrollOfPassage() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_PASSAGE;
 	// icon = ItemSpriteSheet.Icons.SCROLL_PASSAGE -- unported asset id.
 }
 

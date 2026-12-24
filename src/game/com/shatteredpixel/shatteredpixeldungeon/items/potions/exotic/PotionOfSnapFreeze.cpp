@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -82,6 +83,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 }  // namespace
 
 // Java (:42-63).
+PotionOfSnapFreeze::PotionOfSnapFreeze() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_SNAPFREEZ;
+}
+
 void PotionOfSnapFreeze::shatter(int32_t cell) {
 	splash(cell);
 	levels::Level& level = requireLevel("PotionOfSnapFreeze::shatter");

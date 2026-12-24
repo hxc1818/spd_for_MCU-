@@ -335,6 +335,11 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 	bool haveHeader = false;
 	std::vector<std::uint8_t> palette;   /* RGB triples */
 	std::vector<std::uint8_t> paletteAlpha;
+	bool hasKeyTrns = false;
+	std::uint16_t trnsGray = 0;
+	std::uint16_t trnsR = 0;
+	std::uint16_t trnsG = 0;
+	std::uint16_t trnsB = 0;
 	std::vector<std::uint8_t> compressed;
 
 	std::size_t pos = 8;
@@ -360,6 +365,22 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 		} else if (std::memcmp(type, "tRNS", 4) == 0) {
 			if (colorType == 3) {
 				paletteAlpha.assign(data + body, data + body + chunkLen);
+			} else if (colorType == 0 && chunkLen >= 2) {
+				hasKeyTrns = true;
+				trnsGray = static_cast<std::uint16_t>(
+				    (static_cast<std::uint16_t>(data[body]) << 8) |
+				    static_cast<std::uint16_t>(data[body + 1]));
+			} else if (colorType == 2 && chunkLen >= 6) {
+				hasKeyTrns = true;
+				trnsR = static_cast<std::uint16_t>(
+				    (static_cast<std::uint16_t>(data[body]) << 8) |
+				    static_cast<std::uint16_t>(data[body + 1]));
+				trnsG = static_cast<std::uint16_t>(
+				    (static_cast<std::uint16_t>(data[body + 2]) << 8) |
+				    static_cast<std::uint16_t>(data[body + 3]));
+				trnsB = static_cast<std::uint16_t>(
+				    (static_cast<std::uint16_t>(data[body + 4]) << 8) |
+				    static_cast<std::uint16_t>(data[body + 5]));
 			}
 		} else if (std::memcmp(type, "IDAT", 4) == 0) {
 			compressed.insert(compressed.end(), data + body,
@@ -432,17 +453,29 @@ inline bool pngDecode(const std::uint8_t* data, std::size_t len, Image& out) {
 			                                static_cast<std::size_t>(channels);
 			std::uint32_t argb = 0;
 			if (colorType == 0) {
-				int grey = pngSample(row, x, bitDepth);
-				if (bitDepth < 8) {
-					// PNG sample-depth expansion: 1 -> 255, 2-bit -> *85,
-					// 4-bit -> *17.
-					grey = grey * 255 / maxSample;
+				const int rawGrey = pngSample(row, x, bitDepth);
+				if (hasKeyTrns && rawGrey == static_cast<int>(trnsGray)) {
+					argb = 0u;
+				} else {
+					int grey = rawGrey;
+					if (bitDepth < 8) {
+						// PNG sample-depth expansion: 1 -> 255, 2-bit -> *85,
+						// 4-bit -> *17.
+						grey = grey * 255 / maxSample;
+					}
+					argb = 0xFF000000u |
+					       (static_cast<std::uint32_t>(grey) << 16) |
+					       (static_cast<std::uint32_t>(grey) << 8) | grey;
 				}
-				argb = 0xFF000000u | (static_cast<std::uint32_t>(grey) << 16) |
-				       (static_cast<std::uint32_t>(grey) << 8) | grey;
 			} else if (colorType == 2) {
-				argb = 0xFF000000u | (static_cast<std::uint32_t>(p[0]) << 16) |
-				       (static_cast<std::uint32_t>(p[1]) << 8) | p[2];
+				if (hasKeyTrns && p[0] == trnsR && p[1] == trnsG &&
+				    p[2] == trnsB) {
+					argb = 0u;
+				} else {
+					argb = 0xFF000000u |
+					       (static_cast<std::uint32_t>(p[0]) << 16) |
+					       (static_cast<std::uint32_t>(p[1]) << 8) | p[2];
+				}
 			} else if (colorType == 3) {
 				// Palette indices are raw samples, never scaled.
 				const std::size_t index =

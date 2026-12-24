@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndEnchantSelect.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndGlyphSelect.h"
@@ -71,6 +72,7 @@ ScrollOfEnchantment::SelectItemHook ScrollOfEnchantment::selectItemHook =
 
 // Java's instance initializer (:47-53).
 ScrollOfEnchantment::ScrollOfEnchantment() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_ENCHANT;
 	// icon = ItemSpriteSheet.Icons.SCROLL_ENCHANT -- unported asset id.
 	unique = true;
 	talentFactor = 2.0f;

@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -117,6 +118,7 @@ private:
 
 // Java (:64-74).
 LloydsBeacon::LloydsBeacon() {
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_BEACON;
 	// image = ItemSpriteSheet.ARTIFACT_BEACON -- an asset id, omitted.
 
 	exp = 0;

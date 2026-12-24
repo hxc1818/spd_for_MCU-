@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -103,7 +104,9 @@ const spd::Class* requireClass(const char* name, const char* where) {
 }  // namespace
 
 // Java (:46-48): the initializer only sets an unported asset id.
-WandOfFrost::WandOfFrost() = default;
+WandOfFrost::WandOfFrost() {
+	image_ = sprites::ItemSpriteSheet::WAND_FROST;
+}
 
 // Java (:50-52).
 int WandOfFrost::min(int32_t lvl) {

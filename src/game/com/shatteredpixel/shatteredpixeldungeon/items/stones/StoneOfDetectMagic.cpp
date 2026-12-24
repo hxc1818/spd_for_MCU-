@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -42,6 +43,7 @@ const char* const kArmorName =
 
 // Java (:39-42). image = ItemSpriteSheet.STONE_DETECT is an unported asset id.
 StoneOfDetectMagic::StoneOfDetectMagic() {
+	image_ = sprites::ItemSpriteSheet::STONE_DETECT;
 	preferredBag = spd::findClass(kBackpackName);
 }
 

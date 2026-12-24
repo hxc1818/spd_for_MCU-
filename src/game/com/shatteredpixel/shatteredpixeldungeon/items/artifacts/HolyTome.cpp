@@ -32,6 +32,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
@@ -125,6 +126,7 @@ bool regenerationOn() {
 
 // Java (:50-64).
 HolyTome::HolyTome() {
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_TOME;
 	// image = ItemSpriteSheet.ARTIFACT_TOME -- an asset id, omitted like every
 	// other image in the headless port.
 	exp = 0;

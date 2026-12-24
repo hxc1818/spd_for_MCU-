@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -109,7 +110,7 @@ bool Trinket::isInstanceOf(const char* javaClassName) const {
 // ---------------------------------------------------------------------------
 
 Trinket::PlaceHolder::PlaceHolder() {
-	// Java's initializer only sets the sprite image, which is unported.
+	image_ = sprites::ItemSpriteSheet::TRINKET_HOLDER;
 }
 
 // Java (:87-90).

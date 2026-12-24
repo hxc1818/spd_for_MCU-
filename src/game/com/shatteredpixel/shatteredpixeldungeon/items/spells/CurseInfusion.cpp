@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -45,6 +46,7 @@ const char* const kMagesStaff =
 
 // Java's instance initializer (:37-41).
 CurseInfusion::CurseInfusion() {
+	image_ = sprites::ItemSpriteSheet::CURSE_INFUSE;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 4.
 	talentChance = 1.0f / 4.0f;
 }

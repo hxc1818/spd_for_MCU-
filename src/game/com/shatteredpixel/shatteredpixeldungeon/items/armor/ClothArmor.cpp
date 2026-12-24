@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -24,6 +25,7 @@ const char* const kName =
 // Java (:28-36): `{ image = ...; bones = false; }` and `super(1)`.
 // The image id is an unported asset constant.
 ClothArmor::ClothArmor() : Armor(1) {
+	image_ = sprites::ItemSpriteSheet::ARMOR_CLOTH;
 	bones = false;
 }
 

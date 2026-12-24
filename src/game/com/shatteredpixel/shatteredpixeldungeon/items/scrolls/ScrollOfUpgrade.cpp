@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUpgrade.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
@@ -71,6 +72,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 
 // Java (:47-54).
 ScrollOfUpgrade::ScrollOfUpgrade() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_UPGRADE;
 	// icon = ItemSpriteSheet.Icons.SCROLL_UPGRADE -- unported asset id.
 	// preferredBag = Belongings.Backpack.class -- the registry entry.
 	preferredBag = spd::findClass(

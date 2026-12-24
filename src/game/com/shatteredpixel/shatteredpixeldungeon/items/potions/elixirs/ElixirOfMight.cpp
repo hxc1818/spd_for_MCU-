@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -58,6 +59,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 
 // Java's instance initializer (:40-46).
 ElixirOfMight::ElixirOfMight() {
+	image_ = sprites::ItemSpriteSheet::ELIXIR_MIGHT;
 	// image = ItemSpriteSheet.ELIXIR_MIGHT -- unported asset id.
 	unique = true;
 	talentFactor = 2.0f;

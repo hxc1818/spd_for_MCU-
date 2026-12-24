@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -53,6 +54,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 }  // namespace
 
 // Java (:38-44).
+PotionOfMagicalSight::PotionOfMagicalSight() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_MAGISIGHT;
+}
+
 void PotionOfMagicalSight::apply(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(

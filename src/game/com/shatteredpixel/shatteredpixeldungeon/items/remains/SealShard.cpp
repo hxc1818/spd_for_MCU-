@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
@@ -34,7 +35,9 @@ const char* const kBarrier =
 
 // Java's instance initialiser (:35-37): image = ItemSpriteSheet.SEAL_SHARD,
 // an unported asset id (see the header).
-SealShard::SealShard() {}
+SealShard::SealShard() {
+	image_ = sprites::ItemSpriteSheet::SEAL_SHARD;
+}
 
 // Java (:39-44).
 void SealShard::doEffect(actors::hero::Hero* hero) {

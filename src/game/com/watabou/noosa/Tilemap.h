@@ -70,7 +70,7 @@ public:
 
 protected:
 	// Java: protected boolean needsRender( int pos )
-	bool needsRender(int pos);
+	virtual bool needsRender(int pos);
 
 	// Java: protected SmartTexture texture; protected TextureFilm tileset;
 	spd::Ref<Texture> texture;

@@ -27,6 +27,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -92,8 +93,8 @@ void testDefaultsAndIdentity() {
 	checkEq(pouch.value(), 30, "value is 30");
 	checkEq(pouch.items.size(), 0, "items start empty");
 	check(pouch.owner == nullptr, "owner starts null");
-	checkEq(pouch.image_, 0,
-	        "image keeps the base default (asset id not ported)");
+	checkEq(pouch.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::POUCH,
+	        "image is POUCH");
 	checkStr(pouch.defaultAction(), bags::Bag::AC_OPEN,
 	         "default action is OPEN");
 	check(pouch.unique, "pouches are unique");

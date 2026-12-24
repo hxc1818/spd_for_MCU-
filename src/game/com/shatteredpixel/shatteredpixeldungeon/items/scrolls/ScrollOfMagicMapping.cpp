@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
@@ -38,6 +39,7 @@ const char* const kScrollName =
 
 // Java (:38-40).
 ScrollOfMagicMapping::ScrollOfMagicMapping() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_MAGICMAP;
 	// icon = ItemSpriteSheet.Icons.SCROLL_MAGICMAP -- unported asset id.
 	// bones keeps Java's default (false), unlike ScrollOfIdentify.
 }

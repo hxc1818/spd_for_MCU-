@@ -33,6 +33,7 @@ namespace darts {
 
 class RotDart : public TippedDart {
 public:
+	RotDart();
 	~RotDart() override = default;
 
 	// Java (:37-51).

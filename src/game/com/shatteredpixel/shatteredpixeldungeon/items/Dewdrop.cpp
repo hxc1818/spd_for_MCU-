@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -59,6 +60,7 @@ levels::Level& levelOrThrow(const char* method) {
 // Java's instance initializer (:45-50). `image = ItemSpriteSheet.DEWDROP` is
 // an unported asset id (the Dagger policy).
 Dewdrop::Dewdrop() {
+	image_ = sprites::ItemSpriteSheet::DEWDROP;
 	stackable = true;
 	dropsDownHeap = true;
 }

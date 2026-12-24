@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
@@ -42,6 +43,7 @@ const char* const kGuardTrackerName =
 // Java (:38-44). image_ and hitSound are unported asset ids (see
 // RoundShield.h).
 RoundShield::RoundShield() {
+	image_ = sprites::ItemSpriteSheet::ROUND_SHIELD;
 	hitSoundPitch = 1.0f;
 	tier = 3;
 }

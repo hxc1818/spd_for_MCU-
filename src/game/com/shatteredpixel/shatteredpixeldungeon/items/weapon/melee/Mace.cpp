@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -60,6 +61,7 @@ bool heroFovAt(int32_t pos) {
 
 // Java (:42-49). image_ and hitSound are unported asset ids (see Mace.h).
 Mace::Mace() {
+	image_ = sprites::ItemSpriteSheet::MACE;
 	hitSoundPitch = 1.0f;
 	tier = 3;
 	ACC = 1.28f;  // 28% boost to accuracy

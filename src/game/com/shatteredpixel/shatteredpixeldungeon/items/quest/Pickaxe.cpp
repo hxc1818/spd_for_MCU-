@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -130,6 +131,7 @@ private:
 
 // Java (:47-57). image is an unported asset id; tier is real data.
 Pickaxe::Pickaxe() {
+	image_ = sprites::ItemSpriteSheet::PICKAXE;
 	levelKnown = true;
 	unique = true;
 	bones = false;

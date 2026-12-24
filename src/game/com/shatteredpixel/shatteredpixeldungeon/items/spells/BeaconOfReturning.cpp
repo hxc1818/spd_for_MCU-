@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/Game.h"
@@ -92,6 +93,7 @@ spd::Ref<BeaconOfReturning::BeaconTracker> trackerOf(
 
 // Java's instance initializer (:45-50).
 BeaconOfReturning::BeaconOfReturning() {
+	image_ = sprites::ItemSpriteSheet::RETURN_BEACON;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 5.
 	talentChance = 1.0f / 5.0f;
 }

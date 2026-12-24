@@ -8,6 +8,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Mace.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -28,6 +29,7 @@ const char* const kName =
 // Java (:31-38). image_ and hitSound are unported asset ids (see
 // WarHammer.h).
 WarHammer::WarHammer() {
+	image_ = sprites::ItemSpriteSheet::WAR_HAMMER;
 	hitSoundPitch = 1.0f;
 	tier = 5;
 	ACC = 1.20f;  // 20% boost to accuracy

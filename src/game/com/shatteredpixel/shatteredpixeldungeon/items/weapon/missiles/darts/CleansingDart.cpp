@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -50,6 +51,10 @@ bool isHero(const actors::Char* ch) {
 }  // namespace
 
 // Java (:41-49).
+CleansingDart::CleansingDart() {
+	image_ = sprites::ItemSpriteSheet::CLEANSING_DART;
+}
+
 int CleansingDart::damageRoll(actors::Char* owner) {
 	if (isHero(owner)) {
 		actors::hero::Hero* const hero =

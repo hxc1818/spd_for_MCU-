@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
@@ -67,6 +68,7 @@ bool flagAt(const wu::BoolArray& a, int32_t pos, const char* where) {
 
 // Java (:48-52). image is an unported asset id; collisionProperties is real.
 WandOfDisintegration::WandOfDisintegration() {
+	image_ = sprites::ItemSpriteSheet::WAND_DISINTEGRATION;
 	collisionProperties_ = mechanics::Ballistica::WONT_STOP;
 }
 

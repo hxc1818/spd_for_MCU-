@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
@@ -49,6 +50,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 // Java's instance initialiser (:42-48). `image = ItemSpriteSheet.TORCH` is an
 // unported asset id (the Dagger policy).
 Torch::Torch() {
+	image_ = sprites::ItemSpriteSheet::TORCH;
 	stackable = true;
 	defaultAction_ = spd::String(AC_LIGHT);
 }

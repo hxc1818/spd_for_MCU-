@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
@@ -129,7 +130,7 @@ private:
 
 // Java (:87-96).
 DriedRose::DriedRose() {
-	// image = ItemSpriteSheet.ARTIFACT_ROSE1 -- an asset id, omitted.
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_ROSE1;
 
 	levelCap = 10;
 
@@ -529,7 +530,11 @@ void DriedRose::charge(actors::hero::Hero* target, float amount) {
 
 // Java (:337-353).
 Item& DriedRose::upgrade() {
-	// The two artifact image ids (:339-342) -- asset ids, omitted.
+	if (level() >= 9) {
+		image_ = sprites::ItemSpriteSheet::ARTIFACT_ROSE3;
+	} else if (level() >= 4) {
+		image_ = sprites::ItemSpriteSheet::ARTIFACT_ROSE2;
+	}
 
 	// For upgrade transferring via well of transmutation
 	droppedPetals = spd::Math::max(level(), droppedPetals);
@@ -773,7 +778,7 @@ const messages::MessageClass* DriedRose::roseRecharge::messageClass() const {
 DriedRose::Petal::Petal() {
 	stackable = true;
 	dropsDownHeap = true;
-	// image = ItemSpriteSheet.PETAL -- an asset id, omitted.
+	image_ = sprites::ItemSpriteSheet::PETAL;
 }
 
 // Java (:499-527).

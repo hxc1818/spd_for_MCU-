@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
@@ -165,6 +166,7 @@ bool Rotberry::isInstanceOf(const char* javaClassName) const {
 
 // Java (:65-72).
 Rotberry::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_ROTBERRY;
 	// image = ItemSpriteSheet.SEED_ROTBERRY -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Rotberry::staticMessageClass();

@@ -80,6 +80,10 @@ public:
 	// Java (:215-232).
 	spd::String desc() override;
 
+	// Java (:171-184): keeps image_ in sync with level.
+	Item& upgrade() override;
+	void restoreFromBundle(spd::Bundle& bundle) override;
+
 	// -fno-rtti seams (see Item.h).
 	const char* javaClassName() const override;
 	static const messages::MessageClass* staticMessageClass();

@@ -29,6 +29,7 @@ namespace darts {
 
 class ParalyticDart : public TippedDart {
 public:
+	ParalyticDart();
 	~ParalyticDart() override = default;
 
 	// Java (:35-42).

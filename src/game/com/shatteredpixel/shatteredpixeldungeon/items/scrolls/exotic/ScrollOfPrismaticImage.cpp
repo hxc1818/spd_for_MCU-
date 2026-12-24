@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
@@ -44,6 +45,7 @@ const char* const kPrismaticGuardName =
 
 // Java's implicit constructor (:38-40 sets only the icon).
 ScrollOfPrismaticImage::ScrollOfPrismaticImage() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_PRISIMG;
 	// icon = ItemSpriteSheet.Icons.SCROLL_PRISIMG -- unported asset id.
 }
 

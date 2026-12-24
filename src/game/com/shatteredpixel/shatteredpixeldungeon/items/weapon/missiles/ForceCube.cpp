@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -61,6 +62,7 @@ void requireCell(int32_t cell, const char* method) {
 // Java (:45-52). image_ is an unported asset id (see ForceCube.h); the rest
 // of the block is real data.
 ForceCube::ForceCube() {
+	image_ = sprites::ItemSpriteSheet::FORCE_CUBE;
 	tier = 5;
 	baseUses = 5.0f;
 	sticky = false;

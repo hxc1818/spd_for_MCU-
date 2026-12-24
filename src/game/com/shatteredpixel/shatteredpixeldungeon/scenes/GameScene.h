@@ -80,6 +80,7 @@
 #include "game/com/watabou/noosa/ColorBlock.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/SkinnedBlock.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Point.h"
 
@@ -558,6 +559,9 @@ private:
 
 	spd::Ref<watabou::noosa::ColorBlock> heroMarker_;
 	spd::Ref<watabou::noosa::BitmapText> hudText_;
+
+	spd::Ref<watabou::noosa::SkinnedBlock> water_;
+	float waterOfs_ = 0.0f;
 
 	// Java: private DungeonTerrainTilemap tiles (:162); private
 	// TerrainFeaturesTilemap terrainFeatures (:165); private

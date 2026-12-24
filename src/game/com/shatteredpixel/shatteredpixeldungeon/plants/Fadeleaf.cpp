@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -153,6 +154,7 @@ bool Fadeleaf::isInstanceOf(const char* javaClassName) const {
 
 // Java (:78-83).
 Fadeleaf::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_FADELEAF;
 	// image = ItemSpriteSheet.SEED_FADELEAF -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Fadeleaf::staticMessageClass();

@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -77,6 +78,7 @@ spd::Ref<CorpseDust::DustWraith> (*volatile const kLinkDustWraith)() =
 
 // Java's instance initializer (:41-48). image is an unported asset id.
 CorpseDust::CorpseDust() {
+	image_ = sprites::ItemSpriteSheet::DUST;
 	cursed = true;
 	cursedKnown = true;
 	unique = true;

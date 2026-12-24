@@ -119,9 +119,28 @@ private:
 
 // Java (:53-57).
 ChaliceOfBlood::ChaliceOfBlood() {
-	// image = ItemSpriteSheet.ARTIFACT_CHALICE1 -- an asset id, omitted like
-	// every other image in the headless port.
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_CHALICE1;
 	levelCap = 10;
+}
+
+// Java (:171-177).
+Item& ChaliceOfBlood::upgrade() {
+	if (level() >= 6) {
+		image_ = sprites::ItemSpriteSheet::ARTIFACT_CHALICE3;
+	} else if (level() >= 2) {
+		image_ = sprites::ItemSpriteSheet::ARTIFACT_CHALICE2;
+	}
+	return Artifact::upgrade();
+}
+
+// Java (:180-184).
+void ChaliceOfBlood::restoreFromBundle(spd::Bundle& bundle) {
+	Artifact::restoreFromBundle(bundle);
+	if (level() >= 7) {
+		image_ = sprites::ItemSpriteSheet::ARTIFACT_CHALICE3;
+	} else if (level() >= 3) {
+		image_ = sprites::ItemSpriteSheet::ARTIFACT_CHALICE2;
+	}
 }
 
 // Java (:61-71).

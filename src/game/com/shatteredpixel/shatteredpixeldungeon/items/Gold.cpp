@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -33,7 +34,9 @@ const char* const kName =
 }  // namespace
 
 // Java (:41-44). image is an unported asset id (see Gold.h).
-Gold::Gold() : Gold(1) {}
+Gold::Gold() : Gold(1) {
+	image_ = sprites::ItemSpriteSheet::GOLD;
+}
 
 // Java (:50-52): this.quantity = value;
 Gold::Gold(int32_t value) {

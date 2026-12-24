@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -137,6 +138,7 @@ spd::Ref<T> affectBuff(actors::Char& target, const char* buffName) {
 // Java (:47-50): the instance initializer. icon is an unported asset id (see
 // the header), so only the buffClass assignment is representable.
 RingOfForce::RingOfForce() {
+	icon = sprites::ItemSpriteSheet::Icons::RING_FORCE;
 	buffClassName = kForceName;
 }
 

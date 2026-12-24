@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -26,6 +27,7 @@ const char* const kName =
 bool WondrousResin::forcePositive = false;
 
 WondrousResin::WondrousResin() {
+	image_ = sprites::ItemSpriteSheet::WONDROUS_RESIN;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

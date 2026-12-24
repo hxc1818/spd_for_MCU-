@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -132,6 +133,7 @@ void seedFire(int32_t cell, int32_t amount) {
 // collisionProperties is the protected Wand field (int collisionProperties(int)
 // is the method that reads it).
 WandOfFireblast::WandOfFireblast() {
+	image_ = sprites::ItemSpriteSheet::WAND_FIREBOLT;
 	collisionProperties_ = mechanics::Ballistica::WONT_STOP;
 }
 

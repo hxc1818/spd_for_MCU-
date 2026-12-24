@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Weakness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -109,6 +110,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 // Java (:45-49): icon = ItemSpriteSheet.Icons.POTION_HEALING -- an unported
 // asset id, so image keeps its base default (the Dagger policy).
 PotionOfHealing::PotionOfHealing() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_HEALING;
 	bones = true;
 }
 

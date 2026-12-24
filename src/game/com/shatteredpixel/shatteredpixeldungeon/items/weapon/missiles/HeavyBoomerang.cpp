@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -44,6 +45,7 @@ const char* const RETURN_BRANCH = "return_branch";
 // Java (:38-46). image_/hitSound_ are unported asset ids (see
 // HeavyBoomerang.h); the rest of the block is real data.
 HeavyBoomerang::HeavyBoomerang() {
+	image_ = sprites::ItemSpriteSheet::BOOMERANG;
 	hitSoundPitch = 1.0f;
 	tier = 4;
 	sticky = false;

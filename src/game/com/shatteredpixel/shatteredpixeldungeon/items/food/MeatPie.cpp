@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WellFed.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -29,6 +30,7 @@ const char* const kName =
 
 // Java (:35-38). image is an unported asset id (see the header).
 MeatPie::MeatPie() {
+	image_ = sprites::ItemSpriteSheet::MEAT_PIE;
 	energy = Food::STARVING * 2.0f;
 }
 

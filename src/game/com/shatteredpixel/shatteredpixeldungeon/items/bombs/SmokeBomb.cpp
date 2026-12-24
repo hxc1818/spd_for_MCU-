@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SmokeScreen.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -54,7 +55,9 @@ levels::Level& requireLevel(const char* where) {
 }  // namespace
 
 // Java's instance initializer (:34-36) only assigns the sprite image.
-SmokeBomb::SmokeBomb() = default;
+SmokeBomb::SmokeBomb() {
+	image_ = sprites::ItemSpriteSheet::SMOKE_BOMB;
+}
 
 // Java (:39).
 int32_t SmokeBomb::explosionRange() {

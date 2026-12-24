@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -34,7 +35,9 @@ const char* const kMissileWeaponName =
 
 // Java's instance initializer only sets `image` (see MagicalHolster.h); Bag's
 // constructor already supplies AC_OPEN and unique = true.
-MagicalHolster::MagicalHolster() = default;
+MagicalHolster::MagicalHolster() {
+	image_ = sprites::ItemSpriteSheet::HOLSTER;
+}
 
 // Java (:39-46): wands and thrown weapons fit (and, in Java, bombs); everything
 // else is refused without consulting the base class.

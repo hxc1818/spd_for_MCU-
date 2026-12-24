@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -36,6 +37,7 @@ const char* const kSeedCounterName =
 
 // Java (:35-40). image is an unported asset id (see the header).
 Berry::Berry() {
+	image_ = sprites::ItemSpriteSheet::BERRY;
 	energy = Food::HUNGRY / 3.0f;
 	bones = false;
 }

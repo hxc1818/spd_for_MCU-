@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -27,6 +28,7 @@ const char* const kName =
 }  // namespace
 
 VialOfBlood::VialOfBlood() {
+	image_ = sprites::ItemSpriteSheet::BLOOD_VIAL;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

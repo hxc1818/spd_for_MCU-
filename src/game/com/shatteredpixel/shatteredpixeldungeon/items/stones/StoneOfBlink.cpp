@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -31,6 +32,10 @@ std::optional<mechanics::Ballistica> throwPath;
 }  // namespace
 
 // Java (:39-42).
+StoneOfBlink::StoneOfBlink() {
+	image_ = sprites::ItemSpriteSheet::STONE_BLINK;
+}
+
 int32_t StoneOfBlink::throwPos(actors::hero::Hero* user, int32_t dst) {
 	if (user == nullptr) {
 		spd::throwJavaException(

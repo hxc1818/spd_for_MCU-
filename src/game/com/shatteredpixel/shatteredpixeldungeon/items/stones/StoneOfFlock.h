@@ -36,7 +36,7 @@ namespace stones {
 
 class StoneOfFlock : public Runestone {
 public:
-	StoneOfFlock() = default;
+	StoneOfFlock();
 	~StoneOfFlock() override = default;
 
 	// Java (:45-72).

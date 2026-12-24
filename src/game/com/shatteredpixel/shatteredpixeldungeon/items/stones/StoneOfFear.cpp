@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -46,6 +47,10 @@ spd::Ref<actors::Char> refOf(actors::Char* ch) {
 	if (ch->weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
+StoneOfFear::StoneOfFear() {
+	image_ = sprites::ItemSpriteSheet::STONE_FEAR;
+}
+
 			"StoneOfFear::activate: %s has no shared owner, so Buff::affect "
 			"cannot take a Ref<Char> (StoneOfFear.java:47)",
 			ch->javaClassName());

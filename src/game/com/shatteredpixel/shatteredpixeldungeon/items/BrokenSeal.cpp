@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
@@ -101,6 +102,7 @@ private:
 
 // Java (:60-68). `image = ItemSpriteSheet.SEAL` is an unported asset id.
 BrokenSeal::BrokenSeal() {
+	image_ = sprites::ItemSpriteSheet::SEAL;
 	cursedKnown = true;
 	levelKnown = true;
 	unique = true;

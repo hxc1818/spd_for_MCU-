@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChooseSubclass.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -42,6 +43,7 @@ const char* const kPreparationName =
 // Java's instance initializer (:48-55). `image = ItemSpriteSheet.MASK` is an
 // unported asset id (the Dagger policy).
 TengusMask::TengusMask() {
+	image_ = sprites::ItemSpriteSheet::MASK;
 	stackable = false;
 	defaultAction_ = spd::String(AC_WEAR);
 	unique = true;

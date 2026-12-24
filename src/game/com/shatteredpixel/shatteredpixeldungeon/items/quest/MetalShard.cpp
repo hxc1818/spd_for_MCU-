@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -23,6 +24,7 @@ const char* const kName =
 
 // Java's instance initializer (:29-32). image is an unported asset id.
 MetalShard::MetalShard() {
+	image_ = sprites::ItemSpriteSheet::SHARD;
 	stackable = true;
 }
 

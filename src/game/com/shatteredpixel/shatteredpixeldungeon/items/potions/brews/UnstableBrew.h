@@ -68,7 +68,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java's instance initializer only assigns the unported sprite.
-	UnstableBrew() = default;
+	UnstableBrew();
 	~UnstableBrew() override = default;
 
 	// Java (:55-60).

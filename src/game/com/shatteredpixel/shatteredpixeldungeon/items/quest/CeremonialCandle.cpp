@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/RegularLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -52,6 +53,7 @@ int32_t CeremonialCandle::ritualPos = 0;
 
 // Java's instance initializer (:45-55). image is an unported asset id.
 CeremonialCandle::CeremonialCandle() {
+	image_ = sprites::ItemSpriteSheet::CANDLE;
 	defaultAction_ = spd::String(AC_THROW);
 	unique = true;
 	stackable = true;

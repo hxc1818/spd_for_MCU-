@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -133,6 +134,7 @@ bool Icecap::isInstanceOf(const char* javaClassName) const {
 
 // Java (:61-66).
 Icecap::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_ICECAP;
 	// image = ItemSpriteSheet.SEED_ICECAP -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Icecap::staticMessageClass();

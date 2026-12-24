@@ -40,7 +40,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java (:37): no initializer beyond the unported icon.
-	PotionOfLevitation() = default;
+	PotionOfLevitation();
 	~PotionOfLevitation() override = default;
 
 	// Java (:44-55). PARTIAL: the gas is real, splash/sound are guarded.

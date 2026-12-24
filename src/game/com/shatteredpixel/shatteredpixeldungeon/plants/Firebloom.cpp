@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
@@ -166,6 +167,7 @@ bool Firebloom::isInstanceOf(const char* javaClassName) const {
 
 // Java (:64-69).
 Firebloom::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_FIREBLOOM;
 	// image = ItemSpriteSheet.SEED_FIREBLOOM -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Firebloom::staticMessageClass();

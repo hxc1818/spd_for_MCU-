@@ -51,6 +51,7 @@
 #include "compat/java_list.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
@@ -216,8 +217,8 @@ void testRunestoneDefaults() {
              "default action is THROW");
     check(!stone.isUpgradable(), "runestones are not upgradable");
     check(stone.isIdentified(), "runestones are always identified");
-    checkEq(stone.image_, 0,
-            "image keeps the base default (ItemSpriteSheet not ported)");
+    checkEq(stone.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::STONE_HOLDER,
+            "placeholder image is STONE_HOLDER");
 
     checkEq(stone.value(), 15, "value 15 * 1");
     checkEq(stone.energyVal(), 3, "energy 3 * 1");
@@ -340,8 +341,8 @@ void testAnonymize() {
     check(!stone.isAnonymous(), "not anonymous by default");
     stone.anonymize();
     check(stone.isAnonymous(), "anonymize sets the flag");
-    checkEq(stone.image_, 0,
-            "image stays 0 (STONE_HOLDER is an unported asset id)");
+    checkEq(stone.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::STONE_HOLDER,
+            "anonymize sets STONE_HOLDER");
 
     // InventoryStone takes the super.onThrow branch, but anonymous skips it:
     // with a level installed a non-anonymous throw lands in Level::drop (see

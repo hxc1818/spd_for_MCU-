@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -74,6 +75,10 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 }  // namespace
 
 // Java (:44-50).
+ElixirOfHoneyedHealing::ElixirOfHoneyedHealing() {
+	image_ = sprites::ItemSpriteSheet::ELIXIR_HONEY;
+}
+
 void ElixirOfHoneyedHealing::apply(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(

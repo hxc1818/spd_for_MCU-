@@ -36,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -444,6 +445,7 @@ spd::Ref<Item> changePotion(const spd::Ref<potions::Potion>& p) {
 
 // Java (:62-68).
 ScrollOfTransmutation::ScrollOfTransmutation() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_TRANSMUTE;
 	// icon = ItemSpriteSheet.Icons.SCROLL_TRANSMUTE -- unported asset id.
 	bones = true;
 	talentFactor = 2.0f;

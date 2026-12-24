@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/generated_food.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -114,8 +115,7 @@ private:
 
 // Java (:57-67).
 HornOfPlenty::HornOfPlenty() {
-	// image = ItemSpriteSheet.ARTIFACT_HORN1 -- an asset id, omitted like every
-	// other image in the headless port.
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN1;
 	exp = 0;
 	levelCap = 10;
 
@@ -274,7 +274,10 @@ void HornOfPlenty::doEatEffect(actors::hero::Hero* hero,
 	// Java: Badges.validateFoodEaten();
 	Badges::validateFoodEaten();
 
-	// The four artifact image ids (:160-163) -- asset ids, omitted.
+	if (charge_ >= 8) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN4;
+	else if (charge_ >= 5) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN3;
+	else if (charge_ >= 2) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN2;
+	else image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN1;
 
 	Item::updateQuickslot();
 }
@@ -315,7 +318,10 @@ void HornOfPlenty::charge(actors::hero::Hero* target, float amount) {
 			partialCharge = 0.0f;
 		}
 
-		// The four artifact image ids (:186-189) -- asset ids, omitted.
+		if (charge_ >= 8) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN4;
+		else if (charge_ >= 5) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN3;
+		else if (charge_ >= 2) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN2;
+		else image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN1;
 
 		Item::updateQuickslot();
 	}
@@ -476,7 +482,9 @@ void HornOfPlenty::restoreFromBundle(spd::Bundle& bundle) {
 
 	storedFoodEnergy = bundle.getInt(STORED);
 
-	// The three artifact image ids (:267-269) -- asset ids, omitted.
+	if (charge_ >= 8) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN4;
+	else if (charge_ >= 5) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN3;
+	else if (charge_ >= 2) image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN2;
 }
 
 // ---------------------------------------------------------------------------
@@ -520,7 +528,10 @@ void HornOfPlenty::hornRecharge::gainCharge(float levelPortion) {
 			horn_->charge_++;
 			horn_->partialCharge -= 1.0f;
 
-			// The four artifact image ids (:294-297) -- asset ids, omitted.
+			if (horn_->charge_ >= 8) horn_->image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN4;
+			else if (horn_->charge_ >= 5) horn_->image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN3;
+			else if (horn_->charge_ >= 2) horn_->image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN2;
+			else horn_->image_ = sprites::ItemSpriteSheet::ARTIFACT_HORN1;
 
 			Item::updateQuickslot();
 

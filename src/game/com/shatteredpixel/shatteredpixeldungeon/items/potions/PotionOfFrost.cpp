@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -62,6 +63,10 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 }  // namespace
 
 // Java (:40-57).
+PotionOfFrost::PotionOfFrost() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_FROST;
+}
+
 void PotionOfFrost::shatter(int32_t cell) {
 	splash(cell);
 

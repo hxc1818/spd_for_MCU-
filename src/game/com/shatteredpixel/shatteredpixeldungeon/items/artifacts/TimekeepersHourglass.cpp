@@ -186,7 +186,7 @@ private:
 
 // Java (:60-70).
 TimekeepersHourglass::TimekeepersHourglass() {
-	// image = ItemSpriteSheet.ARTIFACT_HOURGLASS -- an asset id, omitted.
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_HOURGLASS;
 
 	levelCap = 5;
 
@@ -887,6 +887,11 @@ void TimekeepersHourglass::timeFreeze::restoreFromBundle(
 // ---------------------------------------------------------------------------
 // sandBag (:500-542).
 // ---------------------------------------------------------------------------
+
+// Java (:502-504).
+TimekeepersHourglass::sandBag::sandBag() {
+	image_ = sprites::ItemSpriteSheet::SANDBAG;
+}
 
 // Java (:506-526).
 bool TimekeepersHourglass::sandBag::doPickUp(actors::hero::Hero* hero,

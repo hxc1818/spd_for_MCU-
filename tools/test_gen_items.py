@@ -625,15 +625,16 @@ def test_planning(tmp: Path) -> None:
     plan = gen_items.plan_class(axe)
     check(plan.ok, f'TestAxe is mechanical ({plan.reason})')
     check_eq([a for a in plan.ctor_assigns],
-             [('hitSoundPitch', '1.2f'), ('tier', '3'), ('ACC', '1.25f'),
+             [('image_', 'sprites::ItemSpriteSheet::TEST_AXE'),
+              ('hitSoundPitch', '1.2f'), ('tier', '3'), ('ACC', '1.25f'),
               ('bones', 'false')], 'constructor field data in source order')
     check_eq([m.java.name for m in plan.methods], ['max', 'min',
                                                   'targetingPrompt'],
              'generated methods')
     check_eq([m.name for m in plan.todos], ['abilityInfo'],
              'inherited boilerplate is a TODO, not generated')
-    check(any(a.startswith('image =') for a in plan.asset_notes),
-          'image is an asset placeholder')
+    check(any(a.startswith('hitSound =') for a in plan.asset_notes),
+          'hitSound is an asset placeholder')
     check(plan.methods[0].using_parent, 'max(int) needs using MeleeWeapon::max')
     check_eq([c.name for c in plan.constants], ['BASE'], 'static constant')
 

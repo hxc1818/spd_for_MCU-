@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -62,6 +63,10 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 }  // namespace
 
 // Java (:40-57).
+PotionOfLiquidFlame::PotionOfLiquidFlame() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_LIQFLAME;
+}
+
 void PotionOfLiquidFlame::shatter(int32_t cell) {
 	splash(cell);
 	levels::Level& level = requireLevel("PotionOfLiquidFlame::shatter");

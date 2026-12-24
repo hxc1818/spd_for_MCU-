@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -136,6 +137,7 @@ void removeValue(std::vector<int32_t>& v, int32_t value) {
 // Java (:63-68) and Wand's field initializers. image = ItemSpriteSheet.
 // WAND_REGROWTH is an unported asset id (image_ keeps Item's 0).
 WandOfRegrowth::WandOfRegrowth() {
+	image_ = sprites::ItemSpriteSheet::WAND_REGROWTH;
 	collisionProperties_ = mechanics::Ballistica::WONT_STOP;
 }
 

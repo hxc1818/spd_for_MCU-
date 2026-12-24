@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -24,6 +25,7 @@ const char* const kName =
 
 // Java's instance initializer (:29-34). image is an unported asset id.
 DwarfToken::DwarfToken() {
+	image_ = sprites::ItemSpriteSheet::TOKEN;
 	stackable = true;
 	unique = true;
 }

@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -29,6 +30,7 @@ const char* const kName =
 float ThirteenLeafClover::MAX_CHANCE = 0.6f;
 
 ThirteenLeafClover::ThirteenLeafClover() {
+	image_ = sprites::ItemSpriteSheet::CLOVER;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

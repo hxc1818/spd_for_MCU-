@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -34,6 +35,7 @@ const char* const kName =
 
 // Java (:36-41). image is an unported asset id (see the header).
 SupplyRation::SupplyRation() {
+	image_ = sprites::ItemSpriteSheet::SUPPLY_RATION;
 	energy = 2.0f * Food::HUNGRY / 3.0f;
 	bones = false;
 }

@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -206,6 +207,7 @@ public:
 
 // Java (:60-70).
 EtherealChains::EtherealChains() {
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_CHAINS;
 	// image = ItemSpriteSheet.ARTIFACT_CHAINS -- an asset id, omitted like
 	// every other image in the headless port.
 

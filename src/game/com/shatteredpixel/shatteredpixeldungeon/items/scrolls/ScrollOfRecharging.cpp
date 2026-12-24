@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -55,6 +56,10 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 }  // namespace
 
 // Java (:43-57).
+ScrollOfRecharging::ScrollOfRecharging() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_RECHARGE;
+}
+
 void ScrollOfRecharging::doRead() {
 	if (curUser == nullptr) {
 		spd::throwJavaException(

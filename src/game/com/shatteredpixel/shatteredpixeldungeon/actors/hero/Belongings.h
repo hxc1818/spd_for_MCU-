@@ -84,6 +84,7 @@ public:
 	// Java: public static class Backpack extends Bag (:54-71).
 	class Backpack : public items::bags::Bag {
 	public:
+		Backpack();
 		// Java (:58-70): the base capacity, one extra slot per contained bag,
 		// one less while the hero's second weapon occupies a slot.
 		int32_t capacity() override;

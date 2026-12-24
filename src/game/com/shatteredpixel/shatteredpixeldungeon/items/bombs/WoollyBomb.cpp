@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -55,7 +56,9 @@ levels::Level& requireLevel(const char* where) {
 }  // namespace
 
 // Java's instance initializer (:40-42) only assigns the sprite image.
-WoollyBomb::WoollyBomb() = default;
+WoollyBomb::WoollyBomb() {
+	image_ = sprites::ItemSpriteSheet::WOOLY_BOMB;
+}
 
 // Java (:45).
 int32_t WoollyBomb::explosionRange() {

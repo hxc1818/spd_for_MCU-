@@ -38,6 +38,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/QuickSlotButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -1177,7 +1178,7 @@ void Wand::execute(actors::hero::Hero* hero, const spd::String& action) {
 
 // Java (:644-646): `{ image = ItemSpriteSheet.WAND_HOLDER; }`.
 Wand::PlaceHolder::PlaceHolder() {
-	// image = ItemSpriteSheet.WAND_HOLDER -- unported asset id.
+	image_ = sprites::ItemSpriteSheet::WAND_HOLDER;
 }
 
 // Java (:648-651).

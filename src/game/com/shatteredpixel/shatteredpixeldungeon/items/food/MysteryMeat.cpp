@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Slow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -53,6 +54,7 @@ const char* const kSlowName =
 
 // Java (:39-42). image is an unported asset id (see the header).
 MysteryMeat::MysteryMeat() {
+	image_ = sprites::ItemSpriteSheet::MEAT;
 	energy = Food::HUNGRY / 2.0f;
 }
 
@@ -114,7 +116,9 @@ void MysteryMeat::effect(actors::hero::Hero* hero) {
 // ---------------------------------------------------------------------------
 
 // Java (:78-80): the initializer only assigns the unported sprite id.
-MysteryMeat::PlaceHolder::PlaceHolder() = default;
+MysteryMeat::PlaceHolder::PlaceHolder() {
+	image_ = sprites::ItemSpriteSheet::FOOD_HOLDER;
+}
 
 // Java (:82-86).
 bool MysteryMeat::PlaceHolder::isSimilar(const Item& item) const {

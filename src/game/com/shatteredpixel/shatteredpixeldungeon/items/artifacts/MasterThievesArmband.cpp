@@ -35,6 +35,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Callback.h"
@@ -220,6 +221,7 @@ private:
 
 // Java (:57-67).
 MasterThievesArmband::MasterThievesArmband() {
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_ARMBAND;
 	// image = ItemSpriteSheet.ARTIFACT_ARMBAND -- an asset id, omitted.
 
 	exp = 0;

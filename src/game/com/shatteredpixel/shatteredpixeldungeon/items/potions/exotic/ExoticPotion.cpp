@@ -34,6 +34,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStamina.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStormClouds.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -288,13 +289,31 @@ void ExoticPotion::setKnown() {
 	}
 }
 
+int32_t ExoticPotion::image() const {
+	if (image_ != 0) {
+		return image_;
+	}
+	ItemStatusHandler<Potion>* const handler = Potion::statusHandler();
+	const std::string* const regular =
+		potionMaps().exoToReg.find(std::string(javaClassName()));
+	if (handler != nullptr && regular != nullptr &&
+	    handler->contains(spd::String(regular->c_str()))) {
+		return handler->image(spd::String(regular->c_str())) + 16;
+	}
+	return sprites::ItemSpriteSheet::POTION_CRIMSON + 16;
+}
+
 // Java (:104-111).
 void ExoticPotion::reset() {
 	Potion::reset();
-	// if (handler != null && handler.contains(exoToReg.get(getClass()))) {
-	//     image = handler.image(...) + 16; color = handler.label(...); }
-	// ItemStatusHandler is unported; Potion::reset already took Java's
-	// handler==null branch (Potion.h's identification seam).
+	ItemStatusHandler<Potion>* const handler = Potion::statusHandler();
+	const std::string* const regular =
+		potionMaps().exoToReg.find(std::string(javaClassName()));
+	if (handler != nullptr && regular != nullptr &&
+	    handler->contains(spd::String(regular->c_str()))) {
+		image_ = handler->image(spd::String(regular->c_str())) + 16;
+		color = handler->label(spd::String(regular->c_str()));
+	}
 
 	// Linker anchors, not calls: see kLinkPotionOfCleansing. A volatile read is
 	// never optimised away, so each PotionOf*.cpp.obj stays in a static link.

@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -41,6 +42,7 @@ const char* const kBackpackName =
 
 // Java (:47-55).
 Stylus::Stylus() {
+	image_ = sprites::ItemSpriteSheet::STYLUS;
 	// image = ItemSpriteSheet.STYLUS -- unported asset id.
 	stackable = true;
 	defaultAction_ = spd::String(AC_INSCRIBE);

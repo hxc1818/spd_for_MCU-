@@ -16,6 +16,7 @@ namespace rootJournal =
     spd::game::com::shatteredpixel::shatteredpixeldungeon::journal;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/input/ControllerHandler.h"
@@ -57,7 +58,9 @@ const messages::MessageClass* gameSceneMessageClass() {
 
 // Java's instance initialiser (:41-43): image = ItemSpriteSheet.MASTERY, an
 // unported asset id (see the header).
-Guidebook::Guidebook() {}
+Guidebook::Guidebook() {
+	image_ = sprites::ItemSpriteSheet::MASTERY;
+}
 
 // Java (:45-68).
 bool Guidebook::doPickUp(actors::hero::Hero* hero, int32_t pos) {

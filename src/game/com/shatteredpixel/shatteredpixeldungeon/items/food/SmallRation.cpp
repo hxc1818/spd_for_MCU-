@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -24,6 +25,7 @@ const char* const kName =
 
 // Java (:29-32). image is an unported asset id (see the header).
 SmallRation::SmallRation() {
+	image_ = sprites::ItemSpriteSheet::OVERPRICED;
 	energy = Food::HUNGRY / 2.0f;
 }
 

@@ -77,8 +77,13 @@ public:
 	Potion();
 	~Potion() override = default;
 
-	// Java (:193-196). The image assignment is an unported asset id.
+	// Java (:193-196).
 	void anonymize();
+
+	// Java (:507-509): resolves randomized sprite id from the global handler
+	// when image_ is unset (C++ base-ctor reset() cannot see the subclass
+	// javaClassName() yet).
+	int32_t image() const override;
 
 	// Java (:198-208). The handler branch is the identification seam (see the
 	// header note); the handler==null branch is real.
@@ -161,6 +166,9 @@ protected:
 
 	// Java (:419-438).
 	void splash(int32_t cell);
+
+	// Java (:136): protected static ItemStatusHandler<Potion> handler;
+	static ItemStatusHandler<Potion>* statusHandler();
 
 	// Java (:138): protected String color;
 	spd::String color;

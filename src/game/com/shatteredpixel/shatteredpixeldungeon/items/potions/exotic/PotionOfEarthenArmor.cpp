@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barkskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -28,6 +29,10 @@ const char* const kName =
 }  // namespace
 
 // Java (:35-39).
+PotionOfEarthenArmor::PotionOfEarthenArmor() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_EARTHARMR;
+}
+
 void PotionOfEarthenArmor::apply(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(

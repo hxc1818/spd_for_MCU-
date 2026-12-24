@@ -35,6 +35,7 @@ namespace exotic {
 
 class PotionOfMagicalSight : public ExoticPotion {
 public:
+	PotionOfMagicalSight();
 	const char* javaClassName() const override;
 
 	// Java (:38-44).

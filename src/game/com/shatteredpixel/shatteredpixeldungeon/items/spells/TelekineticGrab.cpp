@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
@@ -55,6 +56,7 @@ bool solidAt(const levels::Level& level, int32_t pos, const char* where) {
 
 // Java's instance initializer (:35-41).
 TelekineticGrab::TelekineticGrab() {
+	image_ = sprites::ItemSpriteSheet::TELE_GRAB;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 8.
 	talentChance = 1.0f / 8.0f;
 }

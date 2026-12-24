@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -52,6 +53,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 // Java (:36-43). image_/hitSound_ are unported asset ids (see Tomahawk.h);
 // the rest of the block is real data.
 Tomahawk::Tomahawk() {
+	image_ = sprites::ItemSpriteSheet::TOMAHAWK;
 	hitSoundPitch = 0.9f;
 	tier = 4;
 	baseUses = 5.0f;

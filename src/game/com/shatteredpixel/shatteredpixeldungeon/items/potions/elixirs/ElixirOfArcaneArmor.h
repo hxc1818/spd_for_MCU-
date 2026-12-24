@@ -29,7 +29,7 @@ namespace elixirs {
 
 class ElixirOfArcaneArmor : public Elixir {
 public:
-	ElixirOfArcaneArmor() = default;
+	ElixirOfArcaneArmor();
 	~ElixirOfArcaneArmor() override = default;
 
 	// Java (:41-44).

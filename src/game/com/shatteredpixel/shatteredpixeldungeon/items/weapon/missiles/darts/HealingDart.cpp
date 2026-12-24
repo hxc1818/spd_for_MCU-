@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -63,6 +64,7 @@ spd::Ref<actors::buffs::Healing> (*volatile const kLinkHealing)() = []() {
 
 // Java (:33-36). image is an unported asset id (see the header).
 HealingDart::HealingDart() {
+	image_ = sprites::ItemSpriteSheet::HEALING_DART;
 	usesTargeting = false;  // you never want to throw this at an enemy
 }
 

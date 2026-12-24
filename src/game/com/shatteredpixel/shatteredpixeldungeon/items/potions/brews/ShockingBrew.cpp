@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -64,6 +65,10 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 }  // namespace
 
 // Java (:41-54).
+ShockingBrew::ShockingBrew() {
+	image_ = sprites::ItemSpriteSheet::BREW_SHOCKING;
+}
+
 void ShockingBrew::shatter(int32_t cell) {
 	splash(cell);
 	levels::Level& level = requireLevel("ShockingBrew::shatter");

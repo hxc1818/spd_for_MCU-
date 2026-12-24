@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -57,6 +58,7 @@ wands::Wand& wandAt(const spd::Ref<Item>& item) {
 // Java's instance initialiser (:46-54). `image = ItemSpriteSheet.ARCANE_RESIN`
 // is an unported asset id (the Dagger policy).
 ArcaneResin::ArcaneResin() {
+	image_ = sprites::ItemSpriteSheet::ARCANE_RESIN;
 	stackable = true;
 	defaultAction_ = spd::String(AC_APPLY);
 	bones = true;

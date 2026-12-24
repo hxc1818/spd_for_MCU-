@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -177,6 +178,7 @@ private:
 
 // Java (:56-67).
 TalismanOfForesight::TalismanOfForesight() {
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_TALISMAN;
 	// image = ItemSpriteSheet.ARTIFACT_TALISMAN -- an asset id, omitted.
 
 	exp = 0;

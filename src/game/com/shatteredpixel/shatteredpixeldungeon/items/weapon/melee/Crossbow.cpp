@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
@@ -76,6 +77,7 @@ public:
 
 // Java (:39-47). image_ and hitSound are unported asset ids (see the header).
 Crossbow::Crossbow() {
+	image_ = sprites::ItemSpriteSheet::CROSSBOW;
 	hitSoundPitch = 1.0f;
 	tier = 4;
 }

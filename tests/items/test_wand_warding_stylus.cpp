@@ -36,6 +36,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -273,7 +274,7 @@ void testConstruction() {
 	checkEq(w->chargesPerCast(), 1, "base chargesPerCast");
 	checkEq(w->initialCharges(), 2, "base initialCharges");
 	check(!w->usesTargeting, "WandOfWarding turns targeting off");
-	checkEq(w->image_, 0, "image is an unported asset id and stays 0");
+	checkEq(w->image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::WAND_WARDING, "image is WAND_WARDING");
 	check(w->defaultAction().equals(wands::Wand::AC_ZAP),
 	      "default action is ZAP");
 	check(w->bones, "bones");
@@ -742,7 +743,7 @@ void testStylus() {
 	check(stylus->bones, "the stylus is a bones item");
 	check(stylus->defaultAction().equals(items::Stylus::AC_INSCRIBE),
 	      "the default action is INSCRIBE");
-	checkEq(stylus->image_, 0, "the image is an unported asset id");
+	checkEq(stylus->image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::STYLUS, "image is STYLUS");
 	check(!stylus->isUpgradable(), "the stylus is not upgradable");
 	check(stylus->isIdentified(), "the stylus is always identified");
 	checkEq(stylus->value(), 30, "value 30 at quantity 1");

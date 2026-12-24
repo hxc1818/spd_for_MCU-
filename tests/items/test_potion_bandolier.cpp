@@ -27,6 +27,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/PotionBandolier.h"
@@ -96,8 +97,8 @@ void testDefaultsAndIdentity() {
 	checkEq(bandolier.value(), 40, "value is 40");
 	checkEq(bandolier.items.size(), 0, "items start empty");
 	check(bandolier.owner == nullptr, "owner starts null");
-	checkEq(bandolier.image_, 0,
-	        "image keeps the base default (asset id not ported)");
+	checkEq(bandolier.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::BANDOLIER,
+	        "image is BANDOLIER");
 	checkStr(bandolier.defaultAction(), bags::Bag::AC_OPEN,
 	         "default action is OPEN");
 	check(bandolier.unique, "bandoliers are unique");

@@ -34,6 +34,7 @@ namespace darts {
 
 class PoisonDart : public TippedDart {
 public:
+	PoisonDart();
 	~PoisonDart() override = default;
 
 	// Java (:36-45).

@@ -27,6 +27,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
@@ -114,6 +115,7 @@ bool isHero(const actors::Char* ch) {
 // Java (:62-70). image_ is an unported asset id, so it keeps Item's default
 // (the Dagger policy).
 SpiritBow::SpiritBow() {
+	image_ = sprites::ItemSpriteSheet::SPIRIT_BOW;
 	defaultAction_ = AC_SHOOT;
 	usesTargeting = true;
 	unique = true;
@@ -513,7 +515,7 @@ SpiritBow::SpiritArrow SpiritBow::knockArrow() {
 // ---------------------------------------------------------------------------
 
 SpiritBow::SpiritArrow::SpiritArrow(SpiritBow* bow) : bow_(bow) {
-	// Java (:295-301): image/hitSound are unported asset ids; setID = 0.
+	image_ = sprites::ItemSpriteSheet::SPIRIT_ARROW;
 	setID = 0;
 	// MissileWeapon's Java initialiser calls defaultQuantity() virtually, so
 	// Java ends with quantity 1 (this class's override). A C++ base constructor

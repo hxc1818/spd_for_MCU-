@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -30,7 +31,7 @@ const char* const ROLLED_TRINKETS = "rolled_trinkets";
 }  // namespace
 
 TrinketCatalyst::TrinketCatalyst() {
-	// Java's initializer only sets the sprite image, which is unported.
+	image_ = sprites::ItemSpriteSheet::TRINKET_CATA;
 	unique = true;
 }
 
@@ -119,7 +120,7 @@ bool TrinketCatalyst::isInstanceOf(const char* javaClassName) const {
 // ---------------------------------------------------------------------------
 
 TrinketCatalyst::RandomTrinket::RandomTrinket() {
-	// Java's initializer only sets the sprite image, which is unported.
+	image_ = sprites::ItemSpriteSheet::SOMETHING;
 }
 
 const char* TrinketCatalyst::RandomTrinket::javaClassName() const {

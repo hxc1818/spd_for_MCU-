@@ -37,7 +37,7 @@ namespace stones {
 
 class StoneOfAggression : public Runestone {
 public:
-	StoneOfAggression() = default;
+	StoneOfAggression();
 	~StoneOfAggression() override = default;
 
 	// Java (:44-57).

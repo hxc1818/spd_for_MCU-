@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -44,6 +45,7 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 
 // Java (:32-39). image_ and hitSound_ are unported asset ids (see the header).
 Bolas::Bolas() {
+	image_ = sprites::ItemSpriteSheet::BOLAS;
 	hitSoundPitch = 1.0f;
 	tier = 3;
 	baseUses = 5.0f;

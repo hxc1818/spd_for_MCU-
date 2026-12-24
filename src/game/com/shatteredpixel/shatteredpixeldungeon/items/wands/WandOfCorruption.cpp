@@ -46,6 +46,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -288,7 +289,9 @@ const WandOfCorruption::DebuffTable& WandOfCorruption::majorDebuffs() {
 	return kMajor;
 }
 
-WandOfCorruption::WandOfCorruption() = default;
+WandOfCorruption::WandOfCorruption() {
+	image_ = sprites::ItemSpriteSheet::WAND_CORRUPTION;
+}
 
 // Java (:126-193).
 void WandOfCorruption::onZap(const mechanics::Ballistica& bolt) {

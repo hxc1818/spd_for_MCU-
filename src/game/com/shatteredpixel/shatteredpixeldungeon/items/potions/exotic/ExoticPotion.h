@@ -73,8 +73,11 @@ public:
 	// potion known.
 	void setKnown();
 
-	// Java (:104-111). The handler branch is unported (see the header note).
+	// Java (:104-111).
 	void reset() override;
+
+	// Java (:507-509): equivalent regular potion sprite + 16 (next row down).
+	int32_t image() const override;
 
 	// Java (:113-117): (regular.value() + 20) * quantity.
 	int value() override;

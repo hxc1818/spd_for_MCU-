@@ -33,7 +33,7 @@ namespace stones {
 
 class StoneOfBlast : public Runestone {
 public:
-	StoneOfBlast() = default;
+	StoneOfBlast();
 	~StoneOfBlast() override = default;
 
 	// Java (:34-36).

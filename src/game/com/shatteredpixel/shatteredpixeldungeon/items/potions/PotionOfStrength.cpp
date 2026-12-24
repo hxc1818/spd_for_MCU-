@@ -7,6 +7,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -27,6 +28,7 @@ const char* const kName =
 // asset id, so image keeps its base default (the Dagger policy) -- plus the
 // data.
 PotionOfStrength::PotionOfStrength() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_STRENGTH;
 	unique = true;
 	talentFactor = 2.0f;
 }

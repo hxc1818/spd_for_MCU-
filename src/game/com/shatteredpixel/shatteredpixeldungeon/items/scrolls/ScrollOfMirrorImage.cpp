@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -41,6 +42,7 @@ const char* const kScrollName =
 
 // Java (:41-43).
 ScrollOfMirrorImage::ScrollOfMirrorImage() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_MIRRORIMG;
 	// icon = ItemSpriteSheet.Icons.SCROLL_MIRRORIMG -- unported asset id.
 	// bones keeps Java's default (false), like most scrolls.
 }

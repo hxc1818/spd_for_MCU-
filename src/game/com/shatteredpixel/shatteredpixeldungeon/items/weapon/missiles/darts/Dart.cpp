@@ -26,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -86,6 +87,7 @@ melee::Crossbow* crossbowOf(const spd::Ref<Item>& bow) {
 // Java (:50-64). image and hitSound are unported asset ids (see Dart.h); the
 // rest is real data.
 Dart::Dart() {
+	image_ = sprites::ItemSpriteSheet::DART;
 	levelKnown = true;
 	hitSoundPitch = 1.3f;
 	tier = 1;

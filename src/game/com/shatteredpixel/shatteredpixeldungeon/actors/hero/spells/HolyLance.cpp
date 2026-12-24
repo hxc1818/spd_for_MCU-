@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
@@ -96,8 +97,7 @@ HolyLance& HolyLance::INSTANCE = holyLanceInstance();
 // ---------------------------------------------------------------------------
 
 HolyLance::HolyLanceVFX::HolyLanceVFX() {
-	// image = ItemSpriteSheet.THROWING_SPIKE -- an asset id, omitted like every
-	// other image in the headless port.
+	image_ = sprites::ItemSpriteSheet::THROWING_SPIKE;
 }
 
 // Java (:162-165): a white glow with a 0.1 period. The port keeps Java's fresh

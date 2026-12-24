@@ -48,7 +48,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java's instance initializer only assigns the unported sprite.
-	BlizzardBrew() = default;
+	BlizzardBrew();
 	~BlizzardBrew() override = default;
 
 	// Java (:40-58). PARTIAL: the seeding is real, splash/sound are guarded

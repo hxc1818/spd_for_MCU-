@@ -39,6 +39,7 @@ namespace darts {
 
 class IncendiaryDart : public TippedDart {
 public:
+	IncendiaryDart();
 	~IncendiaryDart() override = default;
 
 	// Java (:56-63).

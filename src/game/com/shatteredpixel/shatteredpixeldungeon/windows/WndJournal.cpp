@@ -1272,7 +1272,11 @@ void addGridEntities(const spd::Ref<ui::ScrollingGridPane>& grid,
 				                                "discover_hint")
 				            .str();
 			}
-		} else if (bestiary == journal::Bestiary::Type::PLANT) {
+		} else if (bestiary == journal::Bestiary::Type::PLANT &&
+		           std::strcmp(cls->name, kLotusName) != 0) {
+			// Java lists WandOfRegrowth$Lotus under PLANT, but Lotus extends
+			// NPC (Mob), not Plant; Java's isAssignableFrom routes it to the
+			// Mob branch below.
 			spd::Ref<plants::Plant> plant(static_cast<plants::Plant*>(
 			    spd::newInstance(cls->name)));
 			if (plant == nullptr) continue;

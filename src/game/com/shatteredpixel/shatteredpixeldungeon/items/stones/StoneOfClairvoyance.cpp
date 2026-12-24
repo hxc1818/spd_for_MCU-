@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Point.h"
 
 namespace spd {
@@ -38,6 +39,10 @@ levels::Level& levelOrThrow(const char* where) {
 }  // namespace
 
 // Java (:43-89).
+StoneOfClairvoyance::StoneOfClairvoyance() {
+	image_ = sprites::ItemSpriteSheet::STONE_CLAIRVOYANCE;
+}
+
 void StoneOfClairvoyance::activate(int32_t cell) {
 	levels::Level& level = levelOrThrow("StoneOfClairvoyance::activate");
 

@@ -27,6 +27,8 @@ class WndTabbed::TabKeyListener
 public:
 	explicit TabKeyListener(WndTabbed* owner) : owner_(owner) {}
 
+	void invalidate() { owner_ = nullptr; }
+
 	bool onSignal(
 	    const spd::Ref<watabou::input::KeyEvent>& keyEvent) override {
 		if (owner_ == nullptr || !keyEvent) return false;
@@ -57,23 +59,70 @@ WndTabbed::WndTabbed()
 WndTabbed::~WndTabbed() {
 	// The listener holds a raw WndTabbed pointer: never let it outlive us.
 	if (tabListener_) {
+		static_cast<TabKeyListener*>(tabListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(tabListener_);
 		tabListener_ = nullptr;
 	}
 }
 
 void WndTabbed::destroy() {
-	ui::Window::destroy();
 	if (tabListener_) {
+		static_cast<TabKeyListener*>(tabListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(tabListener_);
 		tabListener_ = nullptr;
 	}
+	ui::Window::destroy();
 }
 
 void WndTabbed::resize(int w, int h) {
-	// Java: super.resize(...) first, then re-add every tab so their chrome
-	// follows the new window size.
-	ui::Window::resize(w, h);
+	// Java (WndTabbed.java:103-138): windowCamera_ height includes
+	// tabHeight() so tabs below the chrome pass Camera::hitTest() instead of
+	// falling through to the WindowBlocker and closing the window.
+	width_ = w;
+	height_ = h;
+
+	chrome->size(static_cast<float>(w + chrome->marginHor()),
+	             static_cast<float>(h + chrome->marginVer()));
+
+	const float zoom = scenes::PixelScene::uiCamera
+	                       ? scenes::PixelScene::uiCamera->zoom
+	                       : scenes::PixelScene::defaultZoom;
+	windowCamera_->zoom = zoom;
+	windowCamera_->resize(static_cast<int>(chrome->width),
+	                      chrome->marginTop() + height_ + tabHeight());
+	windowCamera_->scroll.set(chrome->x, chrome->y);
+
+	const int screenW = watabou::noosa::Game::width;
+	const int screenH = watabou::noosa::Game::height;
+	const int diffX = static_cast<int>(
+	    static_cast<float>(screenW) - windowCamera_->screenWidthF());
+	const int diffY = static_cast<int>(
+	    static_cast<float>(screenH) - windowCamera_->screenHeightF());
+
+	windowCamera_->x = static_cast<int>(
+	    static_cast<float>(diffX / 2) +
+	    static_cast<float>(xOffset_) * zoom);
+	windowCamera_->y = static_cast<int>(
+	    static_cast<float>(diffY / 2) +
+	    static_cast<float>(yOffset_) * zoom);
+
+	shadow->boxRect(static_cast<float>(windowCamera_->x) / zoom,
+	                static_cast<float>(windowCamera_->y) / zoom,
+	                chrome->width, chrome->height);
+
+	const int blockerW = scenes::PixelScene::uiCamera
+	                         ? scenes::PixelScene::uiCamera->width
+	                         : screenW;
+	const int blockerH = scenes::PixelScene::uiCamera
+	                         ? scenes::PixelScene::uiCamera->height
+	                         : screenH;
+	blocker->x = 0.0f;
+	blocker->y = 0.0f;
+	blocker->width = static_cast<float>(blockerW);
+	blocker->height = static_cast<float>(blockerH);
+	blocker->camera_ = scenes::PixelScene::uiCamera
+	                       ? scenes::PixelScene::uiCamera.get()
+	                       : watabou::noosa::Camera::main.get();
 
 	// Keep the tabs alive while they are detached from the group.
 	std::vector<spd::Ref<Tab>> tabsCopy(this->tabs);

@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -47,6 +48,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
+StoneOfAggression::StoneOfAggression() {
+	image_ = sprites::ItemSpriteSheet::STONE_AGGRESSION;
+}
+
 			"StoneOfAggression::activate: %s has no shared owner, so "
 			"Buff::prolong cannot take a Ref<Char> (StoneOfAggression.java:51)",
 			ch.javaClassName());

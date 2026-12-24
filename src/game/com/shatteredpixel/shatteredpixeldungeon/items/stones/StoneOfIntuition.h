@@ -41,7 +41,7 @@ namespace stones {
 
 class StoneOfIntuition : public InventoryStone {
 public:
-	StoneOfIntuition() = default;
+	StoneOfIntuition();
 	~StoneOfIntuition() override = default;
 
 	// Java (:58-68). Real: Ring/Potion/Scroll and their known flags are

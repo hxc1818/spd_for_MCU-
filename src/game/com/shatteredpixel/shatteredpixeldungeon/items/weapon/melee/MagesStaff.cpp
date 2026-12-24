@@ -27,6 +27,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
@@ -92,6 +93,7 @@ const char* const WAND = "wand";
 MagesStaff::MagesStaff()
     : staffParticleFactory(*this),
       itemSelector(spd::makeRef<ItemSelector>(*this)) {
+	image_ = sprites::ItemSpriteSheet::MAGES_STAFF;
 	hitSoundPitch = 1.1f;
 
 	tier = 1;

@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -34,6 +35,7 @@ const char* const kMomentumName =
 // Java (:34-41). image_/hitSound_ are unported asset ids (see Kunai.h); the
 // rest of the block is real data.
 Kunai::Kunai() {
+	image_ = sprites::ItemSpriteSheet::KUNAI;
 	hitSoundPitch = 1.1f;
 	tier = 3;
 	baseUses = 8.0f;

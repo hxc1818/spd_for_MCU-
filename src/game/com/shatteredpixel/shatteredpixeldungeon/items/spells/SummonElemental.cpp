@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
@@ -175,6 +176,7 @@ const messages::MessageClass* SummonElemental::InvisAlly::messageClass() const {
 
 // Java's instance initializer (:39-44).
 SummonElemental::SummonElemental() {
+	image_ = sprites::ItemSpriteSheet::SUMMON_ELE;
 	summonClass_ = kAllyNewBornElemental;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 6.
 	talentChance = 1.0f / 6.0f;
@@ -352,7 +354,11 @@ void SummonElemental::restoreFromBundle(spd::Bundle& bundle) {
 		}
 		summonClass_ = cls->name;
 	}
-	// The image assignment per summon class is an unported asset id.
+	if (summonClass_ == kAllyNewBornElemental) image_ = sprites::ItemSpriteSheet::SUMMON_ELE;
+	else if (summonClass_ == kFireElemental) image_ = sprites::ItemSpriteSheet::SUMMON_ELE_FIRE;
+	else if (summonClass_ == kFrostElemental) image_ = sprites::ItemSpriteSheet::SUMMON_ELE_FROST;
+	else if (summonClass_ == kShockElemental) image_ = sprites::ItemSpriteSheet::SUMMON_ELE_SHOCK;
+	else if (summonClass_ == kChaosElemental) image_ = sprites::ItemSpriteSheet::SUMMON_ELE_CHAOS;
 }
 
 // Java (:172-174).
@@ -398,18 +404,22 @@ void SummonElemental::onSelect(Item* item) {
 	if (item->isInstanceOf(kPotionOfLiquidFlame)) {
 		watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
 		burst = effects::particles::FlameParticle::FACTORY;
+		image_ = sprites::ItemSpriteSheet::SUMMON_ELE_FIRE;
 		summonClass_ = kFireElemental;
 	} else if (item->isInstanceOf(kPotionOfFrost)) {
 		watabou::noosa::Sample::instance().play(Assets::Sounds::SHATTER);
 		burst = effects::MagicMissile::MagicParticle::FACTORY;
+		image_ = sprites::ItemSpriteSheet::SUMMON_ELE_FROST;
 		summonClass_ = kFrostElemental;
 	} else if (item->isInstanceOf(kScrollOfRecharging)) {
 		watabou::noosa::Sample::instance().play(Assets::Sounds::ZAP);
 		burst = effects::particles::ShaftParticle::FACTORY;
+		image_ = sprites::ItemSpriteSheet::SUMMON_ELE_SHOCK;
 		summonClass_ = kShockElemental;
 	} else if (item->isInstanceOf(kScrollOfTransmutation)) {
 		watabou::noosa::Sample::instance().play(Assets::Sounds::READ);
 		burst = effects::particles::RainbowParticle::BURST;
+		image_ = sprites::ItemSpriteSheet::SUMMON_ELE_CHAOS;
 		summonClass_ = kChaosElemental;
 	}
 

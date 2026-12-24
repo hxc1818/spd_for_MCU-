@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
@@ -52,6 +53,7 @@ bool heroFovAt(int32_t pos) {
 
 // Java (:39-46). image_ and hitSound are unported asset ids (see Whip.h).
 Whip::Whip() {
+	image_ = sprites::ItemSpriteSheet::WHIP;
 	hitSoundPitch = 1.1f;
 	tier = 3;
 	RCH = 3;  // lots of extra reach

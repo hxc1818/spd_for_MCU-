@@ -35,6 +35,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -150,6 +151,10 @@ public:
 
 	std::string prompt() override {
 		return messages::Messages::get(
+PotionOfDragonsBreath::PotionOfDragonsBreath() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_DRGBREATH;
+}
+
 		           PotionOfDragonsBreath::staticMessageClass(), "prompt")
 		    .str();
 	}

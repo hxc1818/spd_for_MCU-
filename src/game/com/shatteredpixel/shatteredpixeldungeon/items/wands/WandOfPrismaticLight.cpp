@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/PointF.h"
@@ -105,6 +106,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 
 // Java (:54-58).
 WandOfPrismaticLight::WandOfPrismaticLight() {
+	image_ = sprites::ItemSpriteSheet::WAND_PRISMATIC_LIGHT;
 	collisionProperties_ = mechanics::Ballistica::MAGIC_BOLT;
 }
 

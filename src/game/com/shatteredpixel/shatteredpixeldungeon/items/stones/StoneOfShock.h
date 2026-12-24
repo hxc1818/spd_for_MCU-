@@ -40,7 +40,7 @@ namespace stones {
 
 class StoneOfShock : public Runestone {
 public:
-	StoneOfShock() = default;
+	StoneOfShock();
 	~StoneOfShock() override = default;
 
 	// Java (:48-77).

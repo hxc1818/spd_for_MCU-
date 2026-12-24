@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -97,6 +98,7 @@ bool Mageroyal::isInstanceOf(const char* javaClassName) const {
 
 // Java (:57-62).
 Mageroyal::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_MAGEROYAL;
 	// image = ItemSpriteSheet.SEED_MAGEROYAL -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Mageroyal::staticMessageClass();

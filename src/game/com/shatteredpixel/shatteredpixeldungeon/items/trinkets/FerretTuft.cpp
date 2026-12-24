@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -22,6 +23,7 @@ const char* const kName =
 }  // namespace
 
 FerretTuft::FerretTuft() {
+	image_ = sprites::ItemSpriteSheet::FERRET_TUFT;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

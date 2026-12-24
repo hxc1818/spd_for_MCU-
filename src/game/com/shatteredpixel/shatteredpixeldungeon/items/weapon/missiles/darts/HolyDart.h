@@ -40,6 +40,7 @@ namespace darts {
 
 class HolyDart : public TippedDart {
 public:
+	HolyDart();
 	~HolyDart() override = default;
 
 	// Java (:41-49).

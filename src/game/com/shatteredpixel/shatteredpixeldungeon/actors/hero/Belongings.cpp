@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -57,6 +58,10 @@ void restoreQuickslotHint(const spd::Ref<items_ns::Item>& item) {
 Belongings::Belongings(Hero* owner) : owner_(owner) {
 	// Java (:78-79): backpack = new Backpack(); backpack.owner = owner;
 	backpack.owner = owner;
+}
+
+Belongings::Backpack::Backpack() {
+	image_ = sprites::ItemSpriteSheet::BACKPACK;
 }
 
 // Java (:58-70): the base capacity, one extra slot per contained bag, one

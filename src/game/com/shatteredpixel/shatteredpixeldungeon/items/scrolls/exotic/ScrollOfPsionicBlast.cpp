@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
@@ -74,6 +75,7 @@ bool heroFovAt(const levels::Level& level, int32_t pos, const char* where) {
 
 // Java's implicit constructor (:42-44 sets only the icon).
 ScrollOfPsionicBlast::ScrollOfPsionicBlast() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_PSIBLAST;
 	// icon = ItemSpriteSheet.Icons.SCROLL_PSIBLAST -- unported asset id.
 }
 

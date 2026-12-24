@@ -8,6 +8,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sai.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -27,6 +28,7 @@ const char* const kName =
 
 // Java (:31-40). image_ and hitSound are unported asset ids (see the header).
 Gloves::Gloves() {
+	image_ = sprites::ItemSpriteSheet::GLOVES;
 	hitSoundPitch = 1.3f;
 	tier = 1;
 	DLY = 0.5f;  // 2x speed

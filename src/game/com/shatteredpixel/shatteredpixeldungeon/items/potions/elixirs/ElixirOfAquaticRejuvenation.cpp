@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -88,6 +89,10 @@ bool waterAt(levels::Level& level, int32_t cell, const char* where) {
 }  // namespace
 
 // Java (:50-57).
+ElixirOfAquaticRejuvenation::ElixirOfAquaticRejuvenation() {
+	image_ = sprites::ItemSpriteSheet::ELIXIR_AQUA;
+}
+
 void ElixirOfAquaticRejuvenation::apply(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(

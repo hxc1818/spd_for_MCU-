@@ -79,8 +79,11 @@ public:
 	// Java (:92-98). SHADOW of Scroll::setKnown().
 	void setKnown();
 
-	// Java (:100-107). The handler branch is the identification seam.
+	// Java (:100-107).
 	void reset() override;
+
+	// Java (:507-509): equivalent regular scroll sprite + 16 (next row down).
+	int32_t image() const override;
 
 	// Java (:109-113): (regular.value() + 30) * quantity.
 	int value() override;

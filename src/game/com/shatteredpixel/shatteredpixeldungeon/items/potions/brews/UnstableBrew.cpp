@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -218,6 +219,10 @@ void readAnchors() {
 }  // namespace
 
 // Java (:55-60): Brew's list (DROP, THROW) plus DRINK.
+UnstableBrew::UnstableBrew() {
+	image_ = sprites::ItemSpriteSheet::BREW_UNSTABLE;
+}
+
 spd::ArrayList<spd::String> UnstableBrew::actions(actors::hero::Hero* hero) {
 	spd::ArrayList<spd::String> actions = Brew::actions(hero);
 	actions.add(spd::String(AC_DRINK));

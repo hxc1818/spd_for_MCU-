@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -71,7 +72,7 @@ bool isDungeonHero(actors::Char& ch) {
 
 // Java's instance initializer (:68-75).
 Bomb::Bomb() {
-	// Java: image = ItemSpriteSheet.BOMB; -- an unported sprite asset id.
+	image_ = sprites::ItemSpriteSheet::BOMB;
 	defaultAction_ = AC_LIGHTTHROW;
 	usesTargeting = true;
 	stackable = true;
@@ -491,6 +492,7 @@ bool Bomb::ConjuredBomb::isInstanceOf(const char* javaClassName) const {
 // Java's instance initializer (:335-338): image = ItemSpriteSheet.DBL_BOMB
 // (unported asset id); stackable = false.
 Bomb::DoubleBomb::DoubleBomb() {
+	image_ = sprites::ItemSpriteSheet::DBL_BOMB;
 	stackable = false;
 }
 

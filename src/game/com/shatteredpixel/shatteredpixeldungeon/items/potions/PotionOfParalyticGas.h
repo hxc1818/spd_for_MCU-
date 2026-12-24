@@ -38,7 +38,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java (:32): no initializer beyond the unported icon.
-	PotionOfParalyticGas() = default;
+	PotionOfParalyticGas();
 	~PotionOfParalyticGas() override = default;
 
 	// Java (:39-50). PARTIAL: the blob seeding is real, splash/sound are

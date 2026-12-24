@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -23,6 +24,7 @@ const char* const kName =
 }  // namespace
 
 PetrifiedSeed::PetrifiedSeed() {
+	image_ = sprites::ItemSpriteSheet::PETRIFIED_SEED;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

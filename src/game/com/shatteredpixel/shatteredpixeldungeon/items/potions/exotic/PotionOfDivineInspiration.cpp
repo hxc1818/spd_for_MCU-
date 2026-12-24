@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -119,6 +120,7 @@ bool PotionOfDivineInspiration::identifiedByUse = false;
 
 // Java (:50-53): the icon is an unported asset id; the data is real.
 PotionOfDivineInspiration::PotionOfDivineInspiration() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_DIVINE;
 	talentFactor = 2.0f;
 }
 

@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
@@ -33,6 +34,7 @@ const char* const kScrollName =
 
 // Java (:36-42).
 ScrollOfIdentify::ScrollOfIdentify() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_IDENTIFY;
 	// icon = ItemSpriteSheet.Icons.SCROLL_IDENTIFY -- unported asset id.
 	bones = true;
 }

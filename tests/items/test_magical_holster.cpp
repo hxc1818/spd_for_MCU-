@@ -30,6 +30,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/MagicalHolster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.h"
@@ -111,8 +112,8 @@ void testDefaultsAndIdentity() {
 	checkEq(holster.value(), 60, "value is 60");
 	checkEq(holster.items.size(), 0, "items start empty");
 	check(holster.owner == nullptr, "owner starts null");
-	checkEq(holster.image_, 0,
-	        "image keeps the base default (asset id not ported)");
+	checkEq(holster.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::HOLSTER,
+	        "image is HOLSTER");
 	checkStr(holster.defaultAction(), bags::Bag::AC_OPEN,
 	         "default action is OPEN");
 	check(holster.unique, "holsters are unique");

@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -48,6 +49,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
+AdrenalineDart::AdrenalineDart() {
+	image_ = sprites::ItemSpriteSheet::ADRENALINE_DART;
+}
+
 			"AdrenalineDart::proc: %s has no shared owner, so "
 			"Buff::prolong cannot take a Ref<Char>",
 			ch.javaClassName());

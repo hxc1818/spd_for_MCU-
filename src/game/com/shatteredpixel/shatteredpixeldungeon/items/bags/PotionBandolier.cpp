@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -30,7 +31,9 @@ const char* const kWaterskinName =
 
 // Java's instance initializer only sets `image` (see PotionBandolier.h); Bag's
 // constructor already supplies AC_OPEN and unique = true.
-PotionBandolier::PotionBandolier() = default;
+PotionBandolier::PotionBandolier() {
+	image_ = sprites::ItemSpriteSheet::BANDOLIER;
+}
 
 // Java (:45-47).
 int32_t PotionBandolier::capacity() {

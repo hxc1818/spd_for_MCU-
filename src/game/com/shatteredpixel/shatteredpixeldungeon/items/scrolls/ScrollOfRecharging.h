@@ -33,6 +33,7 @@ namespace scrolls {
 
 class ScrollOfRecharging : public Scroll {
 public:
+	ScrollOfRecharging();
 	const char* javaClassName() const override;
 
 	// Java (:43-57).

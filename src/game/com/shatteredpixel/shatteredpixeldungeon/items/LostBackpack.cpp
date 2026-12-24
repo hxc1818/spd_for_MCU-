@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
@@ -51,6 +52,7 @@ const char* const kMagesStaffName =
 // Java's instance initialiser (:41-45). `image = ItemSpriteSheet.BACKPACK` is
 // an unported asset id (the Dagger policy).
 LostBackpack::LostBackpack() {
+	image_ = sprites::ItemSpriteSheet::BACKPACK;
 	unique = true;
 }
 

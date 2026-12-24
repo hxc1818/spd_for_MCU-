@@ -35,6 +35,7 @@
 #include "compat/java_math.h"
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
@@ -213,7 +214,7 @@ void testConstruction() {
 	checkEq(w.collisionProperties(0), mechanics::Ballistica::WONT_STOP,
 	         "collisionProperties = Ballistica.WONT_STOP");
 	check(!w.cone.has_value(), "cone is null until buildCone()");
-	checkEq(w.image_, 0, "image is an unported asset id and stays 0");
+	checkEq(w.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::WAND_FIREBOLT, "image is WAND_FIREBOLT");
 	check(w.defaultAction().equals(wands::Wand::AC_ZAP),
 	      "default action is ZAP");
 	check(w.usesTargeting, "uses targeting");

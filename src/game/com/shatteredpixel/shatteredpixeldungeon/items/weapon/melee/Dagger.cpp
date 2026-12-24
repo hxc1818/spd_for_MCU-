@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -79,6 +80,7 @@ int32_t distanceAt(int32_t pos) {
 
 // Java (:45-53). image_ and hitSound are unported asset ids (see Dagger.h).
 Dagger::Dagger() {
+	image_ = sprites::ItemSpriteSheet::DAGGER;
 	hitSoundPitch = 1.1f;
 	tier = 1;
 	bones = false;

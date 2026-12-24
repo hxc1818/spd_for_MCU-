@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUpgrade.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -78,6 +79,7 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 
 // Java's instance initializer (:37-44).
 MagicalInfusion::MagicalInfusion() {
+	image_ = sprites::ItemSpriteSheet::MAGIC_INFUSE;
 	unique = true;
 	talentFactor = 2.0f;
 }

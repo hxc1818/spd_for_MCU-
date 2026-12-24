@@ -38,7 +38,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java (:32): no initializer beyond the unported icon.
-	PotionOfToxicGas() = default;
+	PotionOfToxicGas();
 	~PotionOfToxicGas() override = default;
 
 	// Java (:39-50). PARTIAL: the blob seeding is real, splash/sound are

@@ -42,6 +42,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Trident.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
@@ -1166,9 +1167,7 @@ void MissileWeapon::restoreFromBundle(spd::Bundle& bundle) {
 // ---------------------------------------------------------------------------
 
 MissileWeapon::PlaceHolder::PlaceHolder() {
-	// Java: image = ItemSpriteSheet.MISSILE_HOLDER; the asset id belongs to
-	// the unported sprite layer, so image_ keeps Item's default (the Dagger
-	// policy).
+	image_ = sprites::ItemSpriteSheet::MISSILE_HOLDER;
 }
 
 bool MissileWeapon::PlaceHolder::isSimilar(const Item& item) const {

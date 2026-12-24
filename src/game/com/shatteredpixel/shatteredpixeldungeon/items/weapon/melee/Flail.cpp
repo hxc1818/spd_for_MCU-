@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -114,6 +115,7 @@ public:
 
 // Java (:41-49). image_ and hitSound are unported asset ids (see the header).
 Flail::Flail() {
+	image_ = sprites::ItemSpriteSheet::FLAIL;
 	hitSoundPitch = 0.8f;
 	tier = 4;
 	ACC = 0.8f;  // 0.8x accuracy

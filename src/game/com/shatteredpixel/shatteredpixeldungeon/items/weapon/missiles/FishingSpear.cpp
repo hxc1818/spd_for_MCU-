@@ -8,6 +8,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -46,6 +47,7 @@ bool isPiranha(const actors::Char* ch) {
 
 // Java (:31-37). image_ and hitSound_ are unported asset ids (see the header).
 FishingSpear::FishingSpear() {
+	image_ = sprites::ItemSpriteSheet::FISHING_SPEAR;
 	hitSoundPitch = 1.1f;
 	tier = 2;
 }

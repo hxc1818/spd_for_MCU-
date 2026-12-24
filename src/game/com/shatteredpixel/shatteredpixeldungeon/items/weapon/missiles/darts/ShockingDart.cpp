@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -32,6 +33,10 @@ const char* const kElectricity =
 }  // namespace
 
 // Java (:43-61).
+ShockingDart::ShockingDart() {
+	image_ = sprites::ItemSpriteSheet::SHOCKING_DART;
+}
+
 int ShockingDart::proc(actors::Char* attacker, actors::Char* defender,
                        int damage) {
 	if (attacker == nullptr || defender == nullptr) {

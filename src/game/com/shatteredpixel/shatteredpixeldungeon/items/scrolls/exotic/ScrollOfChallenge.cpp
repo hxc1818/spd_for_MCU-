@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -70,6 +71,7 @@ levels::Level& requireLevel(const char* where) {
 }  // namespace
 
 ScrollOfChallenge::ScrollOfChallenge() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_CHALLENGE;
 	// icon = ItemSpriteSheet.Icons.SCROLL_CHALLENGE -- unported asset id.
 }
 

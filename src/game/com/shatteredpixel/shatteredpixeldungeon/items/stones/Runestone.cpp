@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfShock.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -107,9 +108,11 @@ Runestone::Runestone() {
 	defaultAction_ = spd::String(AC_THROW);
 }
 
-// Java (:43-46). The image assignment is an unported asset id (see the
-// header).
+// Java (:43-46).
 void Runestone::anonymize() {
+	if (!isKnown()) {
+		image_ = sprites::ItemSpriteSheet::STONE_HOLDER;
+	}
 	anonymous = true;
 }
 
@@ -218,9 +221,10 @@ int Runestone::energyVal() {
 // PlaceHolder (:88-108)
 // ---------------------------------------------------------------------------
 
-// Java (:90-92): `{ image = ItemSpriteSheet.STONE_HOLDER; }` -- an unported
-// asset id.
-Runestone::PlaceHolder::PlaceHolder() {}
+// Java (:90-92): `{ image = ItemSpriteSheet.STONE_HOLDER; }`.
+Runestone::PlaceHolder::PlaceHolder() {
+	image_ = sprites::ItemSpriteSheet::STONE_HOLDER;
+}
 
 // Java (:94-97): intentionally does nothing.
 void Runestone::PlaceHolder::activate(int32_t cell) {

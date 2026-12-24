@@ -44,6 +44,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -237,7 +238,7 @@ void testConstructor() {
     checkStr(staff.defaultAction(), "ZAP", "default action ZAP");
     check(staff.usesTargeting, "uses targeting");
     checkNear(staff.hitSoundPitch, 1.1f, "hitSoundPitch 1.1");
-    checkEq(staff.image_, 0, "image is an unported asset id and stays 0");
+    checkEq(staff.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::MAGES_STAFF, "image is MAGES_STAFF");
     checkEq(staff.value(), 0, "value 0");
     check(staff.wandClass() == nullptr, "no wand class without a wand");
 }

@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FireImbue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -44,6 +45,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 }  // namespace
 
 // Java (:39-44).
+ElixirOfDragonsBlood::ElixirOfDragonsBlood() {
+	image_ = sprites::ItemSpriteSheet::ELIXIR_DRAGON;
+}
+
 void ElixirOfDragonsBlood::apply(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(

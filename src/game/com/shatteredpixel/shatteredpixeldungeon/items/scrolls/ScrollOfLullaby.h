@@ -31,6 +31,7 @@ namespace scrolls {
 
 class ScrollOfLullaby : public Scroll {
 public:
+	ScrollOfLullaby();
 	const char* javaClassName() const override;
 
 	// Java (:42-61).

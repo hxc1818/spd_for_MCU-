@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
@@ -30,7 +31,9 @@ const char* const kName =
 
 // Java's instance initialiser (:33-35): image = ItemSpriteSheet.TORN_PAGE, an
 // unported asset id (see the header).
-TornPage::TornPage() {}
+TornPage::TornPage() {
+	image_ = sprites::ItemSpriteSheet::TORN_PAGE;
+}
 
 // Java (:37-43).
 void TornPage::doEffect(actors::hero::Hero* hero) {

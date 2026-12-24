@@ -29,6 +29,7 @@ public:
 	// and TextureCache.create() switch to LINEAR (the gradients Flare/Archs/
 	// TitleBackground sample).
 	enum class Filter { NEAREST, LINEAR };
+	enum class Wrap { CLAMP, REPEAT };
 
 	Texture() = default;
 	explicit Texture(const spd::Ref<Bitmap>& bitmap);
@@ -41,6 +42,8 @@ public:
 	// (Renderer) reads it to choose nearest vs bilinear sampling.
 	void filter(Filter mode) { filter_ = mode; }
 	Filter filter() const { return filter_; }
+	void wrap(Wrap mode) { wrap_ = mode; }
+	Wrap wrap() const { return wrap_; }
 	// The Java TextureCache call sites named here now all filter LINEAR like
 	// Java: effects/Flare.cpp's gradient fan, noosa/Halo,
 	// ui/GradientTexture.h and, since Wave 64, scenes/SurfaceScene,
@@ -79,6 +82,7 @@ public:
 private:
 	spd::Ref<Bitmap> bitmap_;
 	Filter filter_ = Filter::NEAREST;
+	Wrap wrap_ = Wrap::CLAMP;
 };
 
 }  // namespace noosa

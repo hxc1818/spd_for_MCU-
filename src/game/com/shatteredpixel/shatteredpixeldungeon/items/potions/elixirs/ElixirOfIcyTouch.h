@@ -29,7 +29,7 @@ namespace elixirs {
 
 class ElixirOfIcyTouch : public Elixir {
 public:
-	ElixirOfIcyTouch() = default;
+	ElixirOfIcyTouch();
 	~ElixirOfIcyTouch() override = default;
 
 	// Java (:37-41).

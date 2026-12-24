@@ -24,6 +24,7 @@
 #pragma clang diagnostic pop
 #endif
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -82,6 +83,7 @@ void ScrollOfDivination::setUnknownPoolsForTest(const UnknownPools* pools) {
 }
 
 ScrollOfDivination::ScrollOfDivination() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_DIVINATE;
 	// icon = ItemSpriteSheet.Icons.SCROLL_DIVINATE -- unported asset id.
 }
 

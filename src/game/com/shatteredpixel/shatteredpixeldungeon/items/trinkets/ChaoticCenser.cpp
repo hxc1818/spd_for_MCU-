@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -135,6 +136,7 @@ const spd::Class* randomKey(
 }  // namespace
 
 ChaoticCenser::ChaoticCenser() {
+	image_ = sprites::ItemSpriteSheet::CHAOTIC_CENSER;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -36,6 +37,7 @@ const char* const kCleaveTrackerName =
 
 // Java (:32-40). image_ and hitSound are unported asset ids (see the header).
 WornShortsword::WornShortsword() {
+	image_ = sprites::ItemSpriteSheet::WORN_SHORTSWORD;
 	hitSoundPitch = 1.1f;
 	tier = 1;
 	bones = false;

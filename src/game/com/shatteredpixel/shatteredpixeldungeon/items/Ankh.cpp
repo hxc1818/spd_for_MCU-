@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -44,6 +45,7 @@ Waterskin* heroWaterskin(actors::hero::Hero& hero) {
 // Java's instance initializer (:41-47). `image = ItemSpriteSheet.ANKH` is an
 // unported asset id (the Dagger policy).
 Ankh::Ankh() {
+	image_ = sprites::ItemSpriteSheet::ANKH;
 	// You tell the ankh no, don't revive me, and then it comes back to revive
 	// you again in another run. -- still bones = true in Java.
 	bones = true;

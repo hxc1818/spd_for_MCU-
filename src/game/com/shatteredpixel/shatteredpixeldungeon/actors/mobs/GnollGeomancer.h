@@ -189,6 +189,7 @@ public:
 	// is a sprite-sheet constant (unported), so only identity is ported.
 	class Boulder : public items::Item {
 	public:
+		Boulder();
 		const char* javaClassName() const override;
 		bool isInstanceOf(const char* javaClassName) const override;
 		const messages::MessageClass* messageClass() const override;

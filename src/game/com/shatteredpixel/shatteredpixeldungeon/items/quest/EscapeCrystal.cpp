@@ -32,6 +32,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndError.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
@@ -225,6 +226,7 @@ private:
 
 // Java (:60-67). image is an unported asset id.
 EscapeCrystal::EscapeCrystal() {
+	image_ = sprites::ItemSpriteSheet::ESCAPE;
 	unique = true;
 	defaultAction_ = AC_USE;
 }

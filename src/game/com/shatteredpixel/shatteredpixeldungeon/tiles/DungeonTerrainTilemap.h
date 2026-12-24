@@ -56,8 +56,7 @@ public:
 	                                                           int tile);
 
 	// Java: @Override protected boolean needsRender(int pos) (:125-128).
-	// Hides the inherited non-virtual method -- see the header note.
-	bool needsRender(int pos);
+	bool needsRender(int pos) override;
 
 protected:
 	// Java: @Override protected int getTileVisual(int pos, int tile,

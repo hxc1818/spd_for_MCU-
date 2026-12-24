@@ -27,6 +27,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bags/ScrollHolder.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.h"
@@ -98,8 +99,8 @@ void testDefaultsAndIdentity() {
 	checkEq(holder.value(), 40, "value is 40");
 	checkEq(holder.items.size(), 0, "items start empty");
 	check(holder.owner == nullptr, "owner starts null");
-	checkEq(holder.image_, 0,
-	        "image keeps the base default (asset id not ported)");
+	checkEq(holder.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::HOLDER,
+	        "image is HOLDER");
 	checkStr(holder.defaultAction(), bags::Bag::AC_OPEN,
 	         "default action is OPEN");
 	check(holder.unique, "scroll holders are unique");

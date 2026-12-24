@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -24,6 +25,7 @@ const char* const kName =
 // Java (:28-34): `{ image = ...; }` and `super(3)`. The image id is an
 // unported asset constant.
 MailArmor::MailArmor() : Armor(3) {
+	image_ = sprites::ItemSpriteSheet::ARMOR_MAIL;
 }
 
 const char* MailArmor::javaClassName() const {

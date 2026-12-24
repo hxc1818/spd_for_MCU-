@@ -18,6 +18,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpike.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -86,7 +87,7 @@ void testInitializer() {
           "default action is THROW");
     checkNear(s.hitSoundPitch, 1.2f, "hitSoundPitch = 1.2");
     check(s.hitSound_.isEmpty(), "hitSound asset id is unported (empty)");
-    checkEq(s.image_, 0, "image asset id is unported (0)");
+    checkEq(s.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::THROWING_SPIKE, "image is THROWING_SPIKE");
 
     ThrowingSpikeProbe p;
     checkNear(p.baseUses_(), 12.0f, "baseUses = 12");

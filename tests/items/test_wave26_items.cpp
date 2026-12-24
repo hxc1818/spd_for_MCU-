@@ -42,6 +42,7 @@
 #include "compat/java_list.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
@@ -245,7 +246,7 @@ void testGooBlob() {
 	check(blob.stackable, "GooBlob is stackable");
 	check(!blob.isUpgradable(), "GooBlob is not upgradable");
 	check(blob.isIdentified(), "GooBlob is always identified");
-	checkEq(blob.image(), 0, "image is an unported asset id and stays 0");
+	checkEq(blob.image(), spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::BLOB, "image is BLOB");
 
 	checkEq(blob.quantity(), 1, "default quantity");
 	checkEq(blob.value(), 30, "value of one blob");
@@ -294,7 +295,7 @@ void testMetalShard() {
 	check(shard.stackable, "MetalShard is stackable");
 	check(!shard.isUpgradable(), "MetalShard is not upgradable");
 	check(shard.isIdentified(), "MetalShard is always identified");
-	checkEq(shard.image(), 0, "image is an unported asset id and stays 0");
+	checkEq(shard.image(), spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::SHARD, "image is SHARD");
 
 	checkEq(shard.value(), 50, "value of one shard");
 	checkEq(shard.energyVal(), 3, "energy of one shard");

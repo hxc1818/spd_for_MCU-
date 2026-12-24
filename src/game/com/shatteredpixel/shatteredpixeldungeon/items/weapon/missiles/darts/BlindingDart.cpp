@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -36,6 +37,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
+BlindingDart::BlindingDart() {
+	image_ = sprites::ItemSpriteSheet::BLINDING_DART;
+}
+
 			"BlindingDart::proc: %s has no shared owner, so Buff::affect "
 			"cannot take a Ref<Char>",
 			ch.javaClassName());

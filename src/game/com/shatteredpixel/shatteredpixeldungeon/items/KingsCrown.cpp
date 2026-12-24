@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndChooseAbility.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -44,6 +45,7 @@ const char* const kRatmogrifyName =
 // Java's instance initializer (:48-54). `image = ItemSpriteSheet.CROWN` is an
 // unported asset id (the Dagger policy).
 KingsCrown::KingsCrown() {
+	image_ = sprites::ItemSpriteSheet::CROWN;
 	defaultAction_ = spd::String(AC_WEAR);
 	unique = true;
 }

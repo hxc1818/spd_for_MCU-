@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -89,6 +90,7 @@ bool applyToItem(actors::hero::Hero* hero, Item& item) {
 
 // Java (:47-50).
 ScrollOfRemoveCurse::ScrollOfRemoveCurse() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_REMCURSE;
 	// icon = ItemSpriteSheet.Icons.SCROLL_REMCURSE -- unported asset id.
 	// preferredBag = Belongings.Backpack.class -- the registry entry.
 	preferredBag = spd::findClass(kBackpackName);

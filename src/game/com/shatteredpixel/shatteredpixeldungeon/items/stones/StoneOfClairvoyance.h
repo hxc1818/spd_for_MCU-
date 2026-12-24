@@ -45,7 +45,7 @@ public:
 	// Java (:36): private static final int DIST = 20;
 	static constexpr int32_t DIST = 20;
 
-	StoneOfClairvoyance() = default;
+	StoneOfClairvoyance();
 	~StoneOfClairvoyance() override = default;
 
 	// Java (:43-89).

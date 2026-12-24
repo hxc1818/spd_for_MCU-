@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/WardSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
@@ -137,6 +138,7 @@ int32_t heroDamageIntRange(int32_t min, int32_t max) {
 
 // Java's instance initializer (:59-62): usesTargeting = false.
 WandOfWarding::WandOfWarding() {
+	image_ = sprites::ItemSpriteSheet::WAND_WARDING;
 	// image = ItemSpriteSheet.WAND_WARDING -- unported asset id.
 	usesTargeting = false;
 }

@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -74,6 +75,7 @@ bool heroFovAt(int32_t pos) {
 
 // Java (:44-51). image_ and hitSound are unported asset ids (see Sai.h).
 Sai::Sai() {
+	image_ = sprites::ItemSpriteSheet::SAI;
 	hitSoundPitch = 1.3f;
 	tier = 3;
 	DLY = 0.5f;  // 2x speed

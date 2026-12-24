@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
@@ -32,7 +33,9 @@ const char* const kWandCharger =
 
 // Java's instance initialiser (:32-34): image = ItemSpriteSheet.BROKEN_STAFF,
 // an unported asset id (see the header).
-BrokenStaff::BrokenStaff() {}
+BrokenStaff::BrokenStaff() {
+	image_ = sprites::ItemSpriteSheet::BROKEN_STAFF;
+}
 
 // Java (:36-41).
 void BrokenStaff::doEffect(actors::hero::Hero* hero) {

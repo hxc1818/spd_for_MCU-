@@ -6,6 +6,7 @@
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -23,6 +24,10 @@ const char* const kName =
 }  // namespace
 
 // Java (:34-36): new Bomb.ConjuredBomb().explode(cell);
+StoneOfBlast::StoneOfBlast() {
+	image_ = sprites::ItemSpriteSheet::STONE_BLAST;
+}
+
 void StoneOfBlast::activate(int32_t cell) {
 	spd::makeRef<bombs::Bomb::ConjuredBomb>()->explode(cell);
 }

@@ -37,7 +37,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java (:33): no initializer beyond the unported icon.
-	PotionOfInvisibility() = default;
+	PotionOfInvisibility();
 	~PotionOfInvisibility() override = default;
 
 	// Java (:40-45).

@@ -42,6 +42,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
@@ -275,7 +276,7 @@ void testConstruction() {
 	checkEq(w.chargesPerCast(), 1, "2 charges -> 1");
 	checkEq(w.collisionProperties(0), mechanics::Ballistica::WONT_STOP,
 	        "collisionProperties = WONT_STOP");
-	checkEq(w.image_, 0, "image is an unported asset id and stays 0");
+	checkEq(w.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::WAND_REGROWTH, "image is WAND_REGROWTH");
 	check(w.defaultAction().equals(wands::Wand::AC_ZAP),
 	      "default action is ZAP");
 	check(w.usesTargeting, "uses targeting");

@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -134,6 +135,7 @@ bool Starflower::isInstanceOf(const char* javaClassName) const {
 
 // Java (:58-64).
 Starflower::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_STARFLOWER;
 	// image = ItemSpriteSheet.SEED_STARFLOWER -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Starflower::staticMessageClass();

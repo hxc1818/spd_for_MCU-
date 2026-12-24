@@ -7,6 +7,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -26,6 +27,7 @@ const char* const kName =
 // Java (:32-38): icon = ItemSpriteSheet.Icons.POTION_EXP -- an unported asset
 // id, so image keeps its base default (the Dagger policy) -- plus the data.
 PotionOfExperience::PotionOfExperience() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_EXP;
 	bones = true;
 	talentFactor = 2.0f;
 }

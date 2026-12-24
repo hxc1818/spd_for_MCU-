@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -83,6 +84,7 @@ bool boolAt(const BoolArray& array, int32_t index, const char* where) {
 // Java's instance initializer (:46-53). `image = ItemSpriteSheet.HONEYPOT` is
 // an unported asset id, so image_ keeps the base default.
 Honeypot::Honeypot() {
+	image_ = sprites::ItemSpriteSheet::HONEYPOT;
 	defaultAction_ = spd::String(AC_THROW);
 	usesTargeting = true;
 	stackable = true;
@@ -258,6 +260,7 @@ bool Honeypot::isInstanceOf(const char* javaClassName) const {
 // Java's instance initializer (:156-159). `image = ItemSpriteSheet.SHATTPOT`
 // is an unported asset id.
 Honeypot::ShatteredPot::ShatteredPot() {
+	image_ = sprites::ItemSpriteSheet::SHATTPOT;
 	stackable = true;
 }
 

@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -60,6 +61,7 @@ spd::Ref<actors::Char> refOf(actors::Char& c) {
 // asset id; maxCharges/curCharges re-apply Java's virtual initializer (see the
 // header's VIRTUAL-IN-INITIALIZER NOTE).
 WandOfMagicMissile::WandOfMagicMissile() {
+	image_ = sprites::ItemSpriteSheet::WAND_MAGIC_MISSILE;
 	maxCharges = initialCharges();
 	curCharges = maxCharges;
 }

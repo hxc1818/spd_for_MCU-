@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -24,7 +25,9 @@ const char* const kName =
 
 // Java (:31-38): `image = ItemSpriteSheet.GOLDEN_KEY` is an unported asset id;
 // the no-arg constructor delegates with depth 0.
-GoldenKey::GoldenKey() : GoldenKey(0) {}
+GoldenKey::GoldenKey() : GoldenKey(0) {
+	image_ = sprites::ItemSpriteSheet::GOLDEN_KEY;
+}
 
 GoldenKey::GoldenKey(int32_t depth) {
 	this->depth = depth;

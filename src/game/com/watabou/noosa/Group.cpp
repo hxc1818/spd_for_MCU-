@@ -23,8 +23,8 @@ void Group::destroy() {
 }
 
 void Group::update() {
-	for (int i = 0; i < length; i++) {
-		spd::Ref<Gizmo>& g = members_[static_cast<size_t>(i)];
+	for (int i = 0; i < length && i < static_cast<int>(members_.size()); i++) {
+		spd::Ref<Gizmo> g = members_[static_cast<size_t>(i)];
 		if (g && g->exists && g->active) {
 			g->update();
 		}
@@ -32,8 +32,8 @@ void Group::update() {
 }
 
 void Group::draw() {
-	for (int i = 0; i < length; i++) {
-		spd::Ref<Gizmo>& g = members_[static_cast<size_t>(i)];
+	for (int i = 0; i < length && i < static_cast<int>(members_.size()); i++) {
+		spd::Ref<Gizmo> g = members_[static_cast<size_t>(i)];
 		if (g && g->exists && g->isVisible()) {
 			g->draw();
 		}
@@ -42,8 +42,8 @@ void Group::draw() {
 
 void Group::kill() {
 	// A killed group keeps all its members, but they get killed too.
-	for (int i = 0; i < length; i++) {
-		spd::Ref<Gizmo>& g = members_[static_cast<size_t>(i)];
+	for (int i = 0; i < length && i < static_cast<int>(members_.size()); i++) {
+		spd::Ref<Gizmo> g = members_[static_cast<size_t>(i)];
 		if (g && g->exists) {
 			g->kill();
 		}

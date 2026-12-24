@@ -1021,7 +1021,7 @@ FIELD_MAP = {
 # its base default. `image` is special-cased in plan_assign: when the class is
 # a Plant and the value is a plain int, Plant has its own int image field and
 # the assignment is real data (the Sungrass pilot sets it).
-ASSET_FIELDS = {'image', 'hitSound', 'icon'}
+ASSET_FIELDS = {'hitSound'}
 
 # Java fields holding a Class object, and the C++ fields that replace it.
 # -fno-rtti: a Class is split into the JVM binary name (registry) and the
@@ -1401,11 +1401,26 @@ def is_plant(cls: JClass) -> bool:
 def plan_assign(plan: ClassPlan, java_name: str, expr: str) -> bool:
     if java_name == 'image':
         # Plant declares its own int image field, so a plain int is real
-        # data there; everywhere else `image` is an unported sprite id.
-        if is_plant(plan.cls) and re.fullmatch(r'-?\d+', expr.strip()):
-            plan.ctor_assigns.append(('image', expr.strip()))
+        # data there; item sprite ids map directly to ItemSpriteSheet.
+        val = expr.strip()
+        if is_plant(plan.cls) and re.fullmatch(r'-?\d+', val):
+            plan.ctor_assigns.append(('image', val))
         else:
-            plan.asset_notes.append(f'{java_name} = {expr.strip()}')
+            m = re.fullmatch(r'ItemSpriteSheet\.([A-Z0-9_]+)', val)
+            if m:
+                plan.ctor_assigns.append(
+                    ('image_', f'sprites::ItemSpriteSheet::{m.group(1)}'))
+            else:
+                plan.asset_notes.append(f'{java_name} = {val}')
+        return True
+    if java_name == 'icon':
+        val = expr.strip()
+        m = re.fullmatch(r'ItemSpriteSheet\.Icons\.([A-Z0-9_]+)', val)
+        if m:
+            plan.ctor_assigns.append(
+                ('icon', f'sprites::ItemSpriteSheet::Icons::{m.group(1)}'))
+        else:
+            plan.asset_notes.append(f'{java_name} = {val}')
         return True
     if java_name in CLASS_HANDLE_FIELDS:
         m = re.fullmatch(r'([A-Za-z_$][\w$.]*)\.class', expr.strip())
@@ -2311,6 +2326,11 @@ def render(subtree_display: str, plans: list[ClassPlan],
                for _, value in plan.ctor_assigns):
         c.append('')
         c.append('#include "compat/Bundle.h"')
+    if any('ItemSpriteSheet::' in value for plan in flat
+           for _, value in plan.ctor_assigns):
+        c.append('')
+        c.append('#include "game/com/shatteredpixel/shatteredpixeldungeon/'
+                 'sprites/ItemSpriteSheet.h"')
     # Every generated class spells a MessageClass chain.
     c.append('')
     c.append('#include "game/com/shatteredpixel/shatteredpixeldungeon/'

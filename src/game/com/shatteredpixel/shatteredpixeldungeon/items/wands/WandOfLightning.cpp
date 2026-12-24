@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -55,7 +56,9 @@ spd::Ref<WandOfLightning::LightningCharge> (*volatile const
 
 }  // namespace
 
-WandOfLightning::WandOfLightning() = default;
+WandOfLightning::WandOfLightning() {
+	image_ = sprites::ItemSpriteSheet::WAND_LIGHTNING;
+}
 
 // Java (:62-64).
 int WandOfLightning::min(int32_t lvl) {

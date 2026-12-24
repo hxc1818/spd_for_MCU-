@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #pragma clang diagnostic pop
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -49,6 +50,7 @@ constexpr int32_t kThrownWep = 85;
 }  // namespace
 
 ShardOfOblivion::ShardOfOblivion() {
+	image_ = sprites::ItemSpriteSheet::OBLIVION_SHARD;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

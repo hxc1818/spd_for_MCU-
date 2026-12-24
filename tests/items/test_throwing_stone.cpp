@@ -22,6 +22,7 @@
 #include "compat/java_list.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
@@ -100,7 +101,7 @@ void testInitializer() {
     checkNear(s.hitSoundPitch, 1.1f, "hitSoundPitch = 1.1");
 
     // Asset-layer gaps, documented in the header.
-    checkEq(s.image_, 0, "image stays 0 (ItemSpriteSheet not ported)");
+    checkEq(s.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::THROWING_STONE, "image is THROWING_STONE");
     check(s.hitSound_.isEmpty(), "hitSound stays empty (Assets not ported)");
 
     // Inherited from MissileWeapon's initializer.

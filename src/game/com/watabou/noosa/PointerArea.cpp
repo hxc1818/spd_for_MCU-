@@ -33,6 +33,7 @@ PointerArea::PointerArea(float x, float y, float width, float height)
 
 PointerArea::~PointerArea() {
 	if (proxy_) {
+		proxy_->invalidate();
 		input::PointerEvent::removePointerListener(proxy_);
 		proxy_ = nullptr;
 	}
@@ -40,6 +41,7 @@ PointerArea::~PointerArea() {
 
 void PointerArea::destroy() {
 	if (proxy_) {
+		proxy_->invalidate();
 		input::PointerEvent::removePointerListener(proxy_);
 		proxy_ = nullptr;
 	}
@@ -53,9 +55,14 @@ bool PointerArea::onSignal(const spd::Ref<input::PointerEvent>& event) {
 	                 target->overlapsScreenPoint(static_cast<int>(event->current.x),
 	                                             static_cast<int>(event->current.y));
 
+	const int savedBlockLevel = blockLevel;
 	if (!isActive()) {
-		return hit && blockLevel == ALWAYS_BLOCK;
+		return hit && savedBlockLevel == ALWAYS_BLOCK;
 	}
+
+	// Keep the proxy alive across virtual callbacks: a button's onClick() (or
+	// onPointerUp()) can destroy/hide its owning Window and free `this`.
+	const spd::Ref<Proxy> selfGuard = proxy_;
 
 	if (hit) {
 		const bool returnValue =
@@ -67,8 +74,12 @@ bool PointerArea::onSignal(const spd::Ref<input::PointerEvent>& event) {
 			}
 			onPointerDown(event);
 		} else if (event->type == Type::UP) {
+			const bool wasCur = (curEvent == event);
 			onPointerUp(event);
-			if (curEvent == event) {
+			if (selfGuard && !selfGuard->isAlive()) {
+				return returnValue && savedBlockLevel != NEVER_BLOCK;
+			}
+			if (wasCur && curEvent == event) {
 				curEvent = nullptr;
 				onClick(event);
 			}
@@ -76,8 +87,12 @@ bool PointerArea::onSignal(const spd::Ref<input::PointerEvent>& event) {
 			// equals, so this is reference identity. spd::Ref's == on
 			// shared_ptr is the same identity comparison.
 		} else if (event->type == Type::CANCEL) {
+			const bool wasCur = (curEvent == event);
 			onPointerUp(event);
-			if (curEvent == event) {
+			if (selfGuard && !selfGuard->isAlive()) {
+				return returnValue && savedBlockLevel != NEVER_BLOCK;
+			}
+			if (wasCur && curEvent == event) {
 				curEvent = nullptr;
 			}
 		} else if (event->type == Type::HOVER) {
@@ -91,14 +106,20 @@ bool PointerArea::onSignal(const spd::Ref<input::PointerEvent>& event) {
 			event->handle();
 		}
 
-		return returnValue && blockLevel != NEVER_BLOCK;
+		return returnValue && savedBlockLevel != NEVER_BLOCK;
 	} else {
 		if (!event && curEvent) {
 			onDrag(curEvent);
 		} else if (curEvent &&
 		           (event->type == Type::UP || event->type == Type::CANCEL)) {
+			const bool wasCur = (curEvent == event);
 			onPointerUp(event);
-			curEvent = nullptr;
+			if (selfGuard && !selfGuard->isAlive()) {
+				return false;
+			}
+			if (wasCur) {
+				curEvent = nullptr;
+			}
 		} else if (event && event->type == Type::HOVER && hovered) {
 			hovered = false;
 			onHoverEnd(event);

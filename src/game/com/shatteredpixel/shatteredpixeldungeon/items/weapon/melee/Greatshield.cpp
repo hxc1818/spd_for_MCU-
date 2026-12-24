@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -29,6 +30,7 @@ const char* const kName =
 
 // Java (:31-35). image is an unported asset id (see the header).
 Greatshield::Greatshield() {
+	image_ = sprites::ItemSpriteSheet::GREATSHIELD;
 	tier = 5;
 }
 

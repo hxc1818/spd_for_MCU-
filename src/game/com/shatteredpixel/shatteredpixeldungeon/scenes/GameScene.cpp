@@ -95,7 +95,9 @@
 #include "game/com/watabou/input/PointerEvent.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
+#include "game/com/watabou/noosa/SkinnedBlock.h"
 #include "game/com/watabou/noosa/Texture.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/noosa/tweeners/Tweener.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/PointF.h"
@@ -159,6 +161,27 @@ const spd::Ref<watabou::noosa::Texture>& fallbackTransparentSheet() {
 		return spd::makeRef<watabou::noosa::Texture>(bitmap);
 	}();
 	return sheet;
+}
+
+// Distinct solid blue fallback for the water SkinnedBlock in headless runs
+// (green byte 0x50 distinguishes it from fallbackTileSheet()'s IDs 0..255).
+const spd::Ref<watabou::noosa::Texture>& fallbackWaterTexture() {
+	static const spd::Ref<watabou::noosa::Texture> tex = [] {
+		auto bitmap = spd::makeRef<watabou::noosa::Bitmap>(16, 16, 0xFF205080u);
+		return spd::makeRef<watabou::noosa::Texture>(bitmap);
+	}();
+	return tex;
+}
+
+spd::Ref<watabou::noosa::Texture> loadWaterTexture(const char* assetName) {
+	if (assetName != nullptr) {
+		const spd::Ref<watabou::noosa::Texture> tex =
+		    watabou::noosa::Texture::get(assetName);
+		if (tex != nullptr) {
+			return tex;
+		}
+	}
+	return fallbackWaterTexture();
 }
 
 // The world unit and the tilemaps' geometry are the same by construction now
@@ -1697,6 +1720,16 @@ void GameScene::create() {
 	terrain = spd::makeRef<watabou::noosa::Group>();
 	add(terrain);
 
+	// Java :252-257: water = new SkinnedBlock( w*SIZE, h*SIZE, waterTex() );
+	// water.autoAdjust = true; terrain.add( water ).
+	waterOfs_ = 0.0f;
+	water_ = spd::makeRef<watabou::noosa::SkinnedBlock>(
+	    static_cast<float>(Dungeon::level->width() * TILE_PX),
+	    static_cast<float>(Dungeon::level->height() * TILE_PX),
+	    loadWaterTexture(Dungeon::level->waterTex()));
+	water_->autoAdjust = true;
+	terrain->add(water_);
+
 	// Java :258-260: ripples = new Group(); terrain.add( ripples ).
 	ripples = spd::makeRef<watabou::noosa::Group>();
 	terrain->add(ripples);
@@ -1892,6 +1925,10 @@ void GameScene::create() {
 	// hero.updateArmor(); mobs.add(hero)). HeroSprite::link() sets the
 	// Char.sprite back-reference; Char::move()/moveSprite() now honour it.
 	heroSprite_ = spd::makeRef<actors::sprites::HeroSprite>();
+	if (heroSprite_ != nullptr && heroSprite_->texture != nullptr &&
+	    heroMarker_ != nullptr) {
+		heroMarker_->visible = false;
+	}
 	mobs->add(heroSprite_);
 
 	// Java (:309-311): for (Mob mob : Dungeon.level.mobs) addMobSprite(mob).
@@ -1904,10 +1941,21 @@ void GameScene::create() {
 		}
 	}
 
+	// Construct CellSelector BEFORE HUD widgets (StatusPane, Toolbar,
+	// InventoryPane, tags, MenuPane). PointerEvent is a stack-mode Signal, so
+	// listeners registered later run first: this keeps HUD clicks from being
+	// stolen by the full-screen cell selector, matching Java GameScene.java
+	// (:380 vs :447-533). add(cellSelector_) still runs below after the
+	// groups so top-level indices 0..5 stay pinned.
+	cellSelector_ = spd::makeRef<CellSelector>(terrainTilemap_);
+	cellSelector_->listener = defaultCellListener();
+	cellSelector_->enabled = Dungeon::hero->ready_;
+
 	// HUD. Java GameScene.create (:464-533): StatusPane on top, GameLog
 	// bottom-left, AttackIndicator bottom-right and the Toolbar along the
 	// bottom edge. The debug line below them is the port's leftover
-	// placeholder text (no Java counterpart) kept for headless inspection.
+	// placeholder text (no Java counterpart) kept for headless inspection;
+	// hidden once StatusPane is attached so it does not overlap the bar.
 	hudText_ = spd::makeRef<watabou::noosa::BitmapText>(std::string());
 	hudText_->camera_ = uiCamera.get();
 	hudText_->x = 2.0f;
@@ -1932,6 +1980,7 @@ void GameScene::create() {
 	statusPane_->camera_ = uiCamera.get();
 	statusPane_->setRect(0, 0, uiW, 0);
 	uiGroup->add(statusPane_);
+	hudText_->visible = false;
 
 	toolbar_ = ui::Toolbar::create();
 	toolbar_->camera_ = uiCamera.get();
@@ -1989,14 +2038,8 @@ void GameScene::create() {
 	// the provider for the lifetime of this scene (cleared in destroy()).
 	effects::FloatingText::setProvider(&GameScene::status);
 
-	// CellSelector (Java :380: add( cellSelector = new CellSelector( tiles ) )).
-	// The target is the real terrain tilemap, like Java; DungeonTilemap::
-	// screenToTile accounts for the layer's world scale. CellSelector's
-	// constructor also installs the movement key listener and its pointer
-	// area.
-	cellSelector_ = spd::makeRef<CellSelector>(terrainTilemap_);
-	cellSelector_->listener = defaultCellListener();
-	cellSelector_->enabled = Dungeon::hero->ready_;
+	// Add the cell selector constructed above (see the listener-order comment
+	// before StatusPane).
 	add(cellSelector_);
 
 	// Java (:442-450): screentop = largeInsetTop (0); on mobile UI the top
@@ -2095,6 +2138,14 @@ void GameScene::update() {
 	}
 
 	PixelScene::update();
+
+	// Java (:872-876): scroll the tiled water layer smoothly.
+	if (water_ != nullptr &&
+	    !watabou::noosa::particles::Emitter::freezeEmitters) {
+		waterOfs_ -= 5.0f * watabou::noosa::Game::elapsed;
+		water_->offsetTo(0.0f, waterOfs_);
+		waterOfs_ = water_->offsetY();
+	}
 
 	// Java throws the whole GameScene away on a level swap. The port keeps
 	// it, so the terrain layers are re-mapped for the new level (the sprites
@@ -2289,6 +2340,7 @@ void GameScene::destroy() {
 	// TerrainFeaturesTilemap's destructor unregisters its own static instance
 	// once the terrain group below releases it.
 	terrainFeatures_ = nullptr;
+	water_ = nullptr;
 
 	terrain = nullptr;
 	heaps = nullptr;
@@ -2346,6 +2398,18 @@ void GameScene::remapTilemaps() {
 	const std::vector<int> cells(Dungeon::level->map.begin(),
 	                             Dungeon::level->map.end());
 	const int width = Dungeon::level->width();
+	if (water_ != nullptr) {
+		spd::Ref<watabou::noosa::Texture> tex =
+		    loadWaterTexture(Dungeon::level->waterTex());
+		if (tex != nullptr) {
+			tex->wrap(watabou::noosa::Texture::Wrap::REPEAT);
+			water_->setTexture(tex);
+		}
+		water_->size(
+		    static_cast<float>(width * TILE_PX),
+		    static_cast<float>(Dungeon::level->height() * TILE_PX));
+		water_->offsetTo(0.0f, waterOfs_);
+	}
 	const spd::Ref<tiles::DungeonTilemap> layers[] = {
 	    terrainTilemap_, visualGrid_, occlusion_, terrainFeatures_,
 	    raisedTerrain_, wallsTilemap_};

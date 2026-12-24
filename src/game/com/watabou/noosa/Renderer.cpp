@@ -62,7 +62,8 @@ inline bool insideEdge(float w, bool topLeft) {
 // premultiplied), horizontally first and then vertically, with round-half-up
 // quantization -- the same rounding Color::light uses. Nearest sampling and
 // the final RGB565 conversion (Color::toRgb565) are untouched.
-uint32_t sampleBilinear(const Bitmap& bitmap, float fx, float fy) {
+uint32_t sampleBilinear(const Bitmap& bitmap, float fx, float fy,
+                        bool repeat = false) {
 	const int w = bitmap.width();
 	const int h = bitmap.height();
 
@@ -73,10 +74,17 @@ uint32_t sampleBilinear(const Bitmap& bitmap, float fx, float fy) {
 	const float tx = x - static_cast<float>(xi);
 	const float ty = y - static_cast<float>(yi);
 
-	const int x0 = std::min(std::max(xi, 0), w - 1);
-	const int x1 = std::min(std::max(xi + 1, 0), w - 1);
-	const int y0 = std::min(std::max(yi, 0), h - 1);
-	const int y1 = std::min(std::max(yi + 1, 0), h - 1);
+	const auto wrapCoord = [repeat](int c, int size) {
+		if (repeat && size > 0) {
+			const int m = c % size;
+			return m < 0 ? m + size : m;
+		}
+		return std::min(std::max(c, 0), size - 1);
+	};
+	const int x0 = wrapCoord(xi, w);
+	const int x1 = wrapCoord(xi + 1, w);
+	const int y0 = wrapCoord(yi, h);
+	const int y1 = wrapCoord(yi + 1, h);
 
 	const uint32_t c00 = bitmap.get(x0, y0);
 	const uint32_t c10 = bitmap.get(x1, y0);
@@ -210,10 +218,22 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 	// Clamp in float space BEFORE casting to int: a huge (or infinite, or NaN)
 	// coordinate would otherwise make the int cast undefined behaviour. NaN
 	// fails every comparison, so the guard rejects it too.
-	const float bx0 = std::max(minX, static_cast<float>(clip_.left));
-	const float by0 = std::max(minY, static_cast<float>(clip_.top));
-	const float bx1 = std::min(maxX, static_cast<float>(clip_.right));
-	const float by1 = std::min(maxY, static_cast<float>(clip_.bottom));
+	// Also clip to the camera's screen viewport for non-fullscreen cameras
+	// (Window / ScrollPane sub-cameras).
+	int clipL = clip_.left;
+	int clipT = clip_.top;
+	int clipR = clip_.right;
+	int clipB = clip_.bottom;
+	if (!camera.fullScreen) {
+		clipL = std::max(clipL, camera.x);
+		clipT = std::max(clipT, camera.y);
+		clipR = std::min(clipR, camera.x + camera.screenWidth);
+		clipB = std::min(clipB, camera.y + camera.screenHeight);
+	}
+	const float bx0 = std::max(minX, static_cast<float>(clipL));
+	const float by0 = std::max(minY, static_cast<float>(clipT));
+	const float bx1 = std::min(maxX, static_cast<float>(clipR));
+	const float by1 = std::min(maxY, static_cast<float>(clipB));
 	if (!(bx0 < bx1) || !(by0 < by1)) return;
 
 	const int x0 = static_cast<int>(std::floor(bx0));
@@ -232,6 +252,7 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 	// Java samples through GL_LINEAR for textures created by
 	// TextureCache.createGradient()/create(); everything else stays NEAREST.
 	const bool linear = texture.filter() == Texture::Filter::LINEAR;
+	const bool repeat = texture.wrap() == Texture::Wrap::REPEAT;
 
 	for (int py = y0; py < y1; py++) {
 		for (int px = x0; px < x1; px++) {
@@ -248,10 +269,22 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 
 			uint32_t texel = 0;
 			if (linear) {
-				texel = sampleBilinear(bitmap, fx, fy);
+				texel = sampleBilinear(bitmap, fx, fy, repeat);
 			} else {
-				const int sx = static_cast<int>(std::floor(fx));
-				const int sy = static_cast<int>(std::floor(fy));
+				int sx = static_cast<int>(std::floor(fx));
+				int sy = static_cast<int>(std::floor(fy));
+				if (repeat) {
+					const int w = bitmap.width();
+					const int h = bitmap.height();
+					if (w > 0) {
+						sx %= w;
+						if (sx < 0) sx += w;
+					}
+					if (h > 0) {
+						sy %= h;
+						if (sy < 0) sy += h;
+					}
+				}
 				texel = bitmap.get(sx, sy);
 			}
 			if (Color::alpha(texel) == 0) continue;
@@ -284,11 +317,22 @@ void Renderer::drawTriangles(const Texture& texture,
 	const bool linear = texture.filter() == Texture::Filter::LINEAR;
 
 	// Float copies of the scissor bounds: the bbox is clamped in float space
-	// before it is cast to int (same reasoning as drawTexture).
-	const float clipLeft = static_cast<float>(clip_.left);
-	const float clipTop = static_cast<float>(clip_.top);
-	const float clipRight = static_cast<float>(clip_.right);
-	const float clipBottom = static_cast<float>(clip_.bottom);
+	// before it is cast to int (same reasoning as drawTexture). Also clip to
+	// the camera's screen viewport for non-fullscreen cameras.
+	int clipL = clip_.left;
+	int clipT = clip_.top;
+	int clipR = clip_.right;
+	int clipB = clip_.bottom;
+	if (!camera.fullScreen) {
+		clipL = std::max(clipL, camera.x);
+		clipT = std::max(clipT, camera.y);
+		clipR = std::min(clipR, camera.x + camera.screenWidth);
+		clipB = std::min(clipB, camera.y + camera.screenHeight);
+	}
+	const float clipLeft = static_cast<float>(clipL);
+	const float clipTop = static_cast<float>(clipT);
+	const float clipRight = static_cast<float>(clipR);
+	const float clipBottom = static_cast<float>(clipB);
 
 	// GL_TRIANGLES: complete triples only, like glDrawElements.
 	for (int i = 0; i + 2 < indexCount; i += 3) {

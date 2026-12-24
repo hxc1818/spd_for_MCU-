@@ -41,7 +41,7 @@ namespace stones {
 
 class StoneOfBlink : public Runestone {
 public:
-	StoneOfBlink() = default;
+	StoneOfBlink();
 	~StoneOfBlink() override = default;
 
 	// Java (:39-42).

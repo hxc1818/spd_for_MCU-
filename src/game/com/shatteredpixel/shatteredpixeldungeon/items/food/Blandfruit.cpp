@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
@@ -66,6 +67,7 @@ const char* const kPotionOfHaste =
 
 // Java (:61-69). image is an unported asset id (see the header).
 Blandfruit::Blandfruit() {
+	image_ = sprites::ItemSpriteSheet::BLANDFRUIT;
 	stackable = true;
 	energy = Food::STARVING;
 	bones = true;
@@ -196,9 +198,7 @@ Item& Blandfruit::imbuePotion(const spd::Ref<potions::Potion>& potion) {
 	}
 	potionAttrib = potion;
 	potionAttrib->anonymize();
-	// Java (:171-184): potionAttrib.image and potionGlow are sprite-layer
-	// state; image ids are unported assets and ItemSprite.Glowing has no
-	// headless type (see the header).
+	potionAttrib->setImage(sprites::ItemSpriteSheet::BLANDFRUIT);
 	return *this;
 }
 
@@ -238,6 +238,7 @@ void Blandfruit::restoreFromBundle(spd::Bundle& bundle) {
 
 // Java (:300-307). image is an unported asset id.
 Blandfruit::Chunks::Chunks() {
+	image_ = sprites::ItemSpriteSheet::BLAND_CHUNKS;
 	stackable = true;
 	energy = Food::STARVING;
 	bones = true;

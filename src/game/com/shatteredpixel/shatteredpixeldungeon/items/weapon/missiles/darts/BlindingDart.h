@@ -31,6 +31,7 @@ namespace darts {
 
 class BlindingDart : public TippedDart {
 public:
+	BlindingDart();
 	~BlindingDart() override = default;
 
 	// Java (:36-45).

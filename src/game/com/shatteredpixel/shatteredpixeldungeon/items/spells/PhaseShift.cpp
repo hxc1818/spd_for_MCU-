@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -66,6 +67,7 @@ spd::Ref<actors::Char> requireCharRef(actors::Char& ch, const char* where) {
 
 // Java's instance initializer (:33-39).
 PhaseShift::PhaseShift() {
+	image_ = sprites::ItemSpriteSheet::PHASE_SHIFT;
 	usesTargeting = true;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is 6.
 	talentChance = 1.0f / 6.0f;

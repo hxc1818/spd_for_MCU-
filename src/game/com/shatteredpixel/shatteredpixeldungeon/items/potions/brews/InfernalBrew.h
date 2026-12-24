@@ -48,7 +48,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java's instance initializer only assigns the unported sprite.
-	InfernalBrew() = default;
+	InfernalBrew();
 	~InfernalBrew() override = default;
 
 	// Java (:40-59). PARTIAL: the seeding is real, splash/sound are guarded

@@ -40,7 +40,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java (:33): no initializer beyond the unported icon.
-	PotionOfFrost() = default;
+	PotionOfFrost();
 	~PotionOfFrost() override = default;
 
 	// Java (:40-57). PARTIAL: the blob seeding is real, splash/sound are

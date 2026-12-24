@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -34,6 +35,7 @@ const char* const kName =
 
 // Java (:36-39). image is an unported asset id (see the header).
 PhantomMeat::PhantomMeat() {
+	image_ = sprites::ItemSpriteSheet::PHANTOM_MEAT;
 	energy = Food::STARVING;
 }
 

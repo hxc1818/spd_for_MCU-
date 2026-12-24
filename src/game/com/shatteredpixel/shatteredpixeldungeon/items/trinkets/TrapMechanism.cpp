@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -32,6 +33,7 @@ const char* const SHUFFLES = "shuffles";
 }  // namespace
 
 TrapMechanism::TrapMechanism() {
+	image_ = sprites::ItemSpriteSheet::TRAP_MECHANISM;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

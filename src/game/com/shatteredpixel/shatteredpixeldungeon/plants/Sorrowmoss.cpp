@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
@@ -154,6 +155,7 @@ bool Sorrowmoss::isInstanceOf(const char* javaClassName) const {
 
 // Java (:62-67).
 Sorrowmoss::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_SORROWMOSS;
 	// image = ItemSpriteSheet.SEED_SORROWMOSS -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Sorrowmoss::staticMessageClass();

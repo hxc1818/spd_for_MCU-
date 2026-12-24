@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -96,6 +97,7 @@ const spd::Class* requireClass(const char* name, const char* where) {
 
 // Java (:51-55). image is an unported asset id; collisionProperties is real.
 WandOfCorrosion::WandOfCorrosion() {
+	image_ = sprites::ItemSpriteSheet::WAND_CORROSION;
 	collisionProperties_ =
 		mechanics::Ballistica::STOP_TARGET | mechanics::Ballistica::STOP_SOLID;
 }

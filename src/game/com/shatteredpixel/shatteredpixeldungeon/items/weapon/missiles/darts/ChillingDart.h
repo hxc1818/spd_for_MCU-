@@ -29,6 +29,7 @@ namespace darts {
 
 class ChillingDart : public TippedDart {
 public:
+	ChillingDart();
 	~ChillingDart() override = default;
 
 	// Java (:36-49).

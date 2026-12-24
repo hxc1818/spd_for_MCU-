@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMetamorphChoose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
@@ -43,6 +44,7 @@ ScrollOfMetamorphosis::ChooseHook ScrollOfMetamorphosis::chooseHook = nullptr;
 
 // Java's instance initializer (:55-60).
 ScrollOfMetamorphosis::ScrollOfMetamorphosis() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_METAMORPH;
 	// icon = ItemSpriteSheet.Icons.SCROLL_METAMORPH -- unported asset id.
 	talentFactor = 2.0f;
 }

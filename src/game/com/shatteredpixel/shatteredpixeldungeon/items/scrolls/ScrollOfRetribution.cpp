@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -78,6 +79,10 @@ bool heroFovAt(const levels::Level& level, int32_t pos, const char* where) {
 }  // namespace
 
 // Java (:45-82).
+ScrollOfRetribution::ScrollOfRetribution() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_RETRIB;
+}
+
 void ScrollOfRetribution::doRead() {
 	if (curUser == nullptr) {
 		spd::throwJavaException(

@@ -24,6 +24,8 @@ public:
 	HotArea(Button* owner, float px, float py, float w, float h)
 	    : PointerArea(px, py, w, h), owner_(owner) {}
 
+	void invalidate() { owner_ = nullptr; }
+
 protected:
 	void onPointerDown(const spd::Ref<watabou::input::PointerEvent>&) override {
 		if (owner_ == nullptr) return;
@@ -105,6 +107,8 @@ class Button::ButtonKeyListener : public watabou::input::KeyEvent::Listener {
 public:
 	explicit ButtonKeyListener(Button* owner) : owner_(owner) {}
 
+	void invalidate() { owner_ = nullptr; }
+
 	bool onSignal(const spd::Ref<watabou::input::KeyEvent>& event) override {
 		if (owner_ == nullptr || !event) return false;
 		if (!owner_->isActive() || !owner_->isVisible()) return false;
@@ -135,10 +139,15 @@ private:
 };
 
 Button::~Button() {
+	if (hotArea) {
+		static_cast<HotArea*>(hotArea.get())->invalidate();
+	}
 	if (keyListener_) {
+		static_cast<ButtonKeyListener*>(keyListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(keyListener_);
 		keyListener_ = nullptr;
 	}
+	killTooltip();
 }
 
 void Button::createChildren() {
@@ -185,7 +194,11 @@ void Button::update() {
 }
 
 void Button::destroy() {
+	if (hotArea) {
+		static_cast<HotArea*>(hotArea.get())->invalidate();
+	}
 	if (keyListener_) {
+		static_cast<ButtonKeyListener*>(keyListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(keyListener_);
 		keyListener_ = nullptr;
 	}

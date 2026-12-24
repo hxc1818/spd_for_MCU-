@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Stamina.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -52,6 +53,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch, const char* where) {
 }  // namespace
 
 // Java (:37-42).
+PotionOfStamina::PotionOfStamina() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_STAMINA;
+}
+
 void PotionOfStamina::apply(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(

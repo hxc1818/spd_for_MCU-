@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -39,6 +40,7 @@ bool isHero(const actors::Char* ch) {
 
 // Java (:33-39). image_ and hitSound are unported asset ids (see the header).
 Dirk::Dirk() {
+	image_ = sprites::ItemSpriteSheet::DIRK;
 	hitSoundPitch = 1.0f;
 	tier = 2;
 }

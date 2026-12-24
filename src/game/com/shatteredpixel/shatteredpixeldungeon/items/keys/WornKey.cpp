@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -23,7 +24,9 @@ const char* const kName =
 
 // Java (:35-42): `image = ItemSpriteSheet.WORN_KEY` is an unported asset id;
 // the no-arg constructor delegates with depth 0.
-WornKey::WornKey() : WornKey(0) {}
+WornKey::WornKey() : WornKey(0) {
+	image_ = sprites::ItemSpriteSheet::WORN_KEY;
+}
 
 WornKey::WornKey(int32_t depth) {
 	this->depth = depth;

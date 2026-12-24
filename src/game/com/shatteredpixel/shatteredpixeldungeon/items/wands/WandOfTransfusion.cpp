@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PointF.h"
@@ -98,6 +99,7 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 // Java's instance initializer (:55-59). image is an unported asset id; the
 // collision property is real.
 WandOfTransfusion::WandOfTransfusion() {
+	image_ = sprites::ItemSpriteSheet::WAND_TRANSFUSION;
 	collisionProperties_ = mechanics::Ballistica::PROJECTILE;
 }
 

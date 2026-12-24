@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
@@ -78,6 +79,7 @@ spd::Ref<Item> instantiate(const char* javaName) {
 
 // Java's instance initializer (:39-45).
 Recycle::Recycle() {
+	image_ = sprites::ItemSpriteSheet::RECYCLE;
 	talentFactor = 2.0f;
 	// Recipe.OUT_QUANTITY -- the nested Recipe is unported; its constant is
 	// 12.

@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -61,6 +62,10 @@ bool heroFovAt(levels::Level& level, int32_t cell, const char* where) {
 }  // namespace
 
 // Java (:39-50).
+PotionOfToxicGas::PotionOfToxicGas() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_TOXICGAS;
+}
+
 void PotionOfToxicGas::shatter(int32_t cell) {
 	splash(cell);
 	levels::Level& level = requireLevel("PotionOfToxicGas::shatter");

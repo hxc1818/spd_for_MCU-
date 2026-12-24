@@ -44,6 +44,7 @@ namespace exotic {
 
 class PotionOfDragonsBreath : public ExoticPotion {
 public:
+	PotionOfDragonsBreath();
 	const char* javaClassName() const override;
 
 	// Java (:110-190): the cell selector's onSelect body, minus the VFX/UI

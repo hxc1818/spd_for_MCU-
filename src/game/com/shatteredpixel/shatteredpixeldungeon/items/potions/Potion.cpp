@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
@@ -181,12 +182,21 @@ spd::ArrayList<spd::String> potionClasses() {
 	return classes;
 }
 
-// The handler's label -> sprite image map, in Java's insertion order.
+// The handler's label -> sprite image map, in Java's insertion order (:91-106).
 spd::HashMap<ItemStatusKey, int32_t> colourImages() {
 	spd::HashMap<ItemStatusKey, int32_t> images;
-	for (const char* const colour : kColors) {
-		images.put(std::string(colour), 0);
-	}
+	images.put(std::string("crimson"), sprites::ItemSpriteSheet::POTION_CRIMSON);
+	images.put(std::string("amber"), sprites::ItemSpriteSheet::POTION_AMBER);
+	images.put(std::string("golden"), sprites::ItemSpriteSheet::POTION_GOLDEN);
+	images.put(std::string("jade"), sprites::ItemSpriteSheet::POTION_JADE);
+	images.put(std::string("turquoise"), sprites::ItemSpriteSheet::POTION_TURQUOISE);
+	images.put(std::string("azure"), sprites::ItemSpriteSheet::POTION_AZURE);
+	images.put(std::string("indigo"), sprites::ItemSpriteSheet::POTION_INDIGO);
+	images.put(std::string("magenta"), sprites::ItemSpriteSheet::POTION_MAGENTA);
+	images.put(std::string("bistre"), sprites::ItemSpriteSheet::POTION_BISTRE);
+	images.put(std::string("charcoal"), sprites::ItemSpriteSheet::POTION_CHARCOAL);
+	images.put(std::string("silver"), sprites::ItemSpriteSheet::POTION_SILVER);
+	images.put(std::string("ivory"), sprites::ItemSpriteSheet::POTION_IVORY);
 	return images;
 }
 
@@ -229,9 +239,24 @@ Potion::Potion() {
 // Java (:193-196).
 void Potion::anonymize() {
 	if (!isKnown()) {
-		// image = ItemSpriteSheet.POTION_HOLDER -- unported asset id.
+		image_ = sprites::ItemSpriteSheet::POTION_HOLDER;
 	}
 	anonymous = true;
+}
+
+ItemStatusHandler<Potion>* Potion::statusHandler() {
+	return handlerSlot().get();
+}
+
+int32_t Potion::image() const {
+	if (image_ != 0) {
+		return image_;
+	}
+	ItemStatusHandler<Potion>* const handler = handlerSlot().get();
+	if (handler != nullptr && handler->contains(*this)) {
+		return handler->image(*this);
+	}
+	return sprites::ItemSpriteSheet::POTION_CRIMSON;
 }
 
 // Java (:198-208).
@@ -239,12 +264,12 @@ void Potion::reset() {
 	Item::reset();
 	ItemStatusHandler<Potion>* const handler = handlerSlot().get();
 	if (handler != nullptr && handler->contains(*this)) {
+		image_ = handler->image(*this);
 		color = handler->label(*this);
 	} else {
+		image_ = 0;
 		color = spd::String("crimson");
 	}
-	// image = handler != null ? handler.image(this) : ItemSpriteSheet.
-	// POTION_CRIMSON -- unported asset ids; image_ keeps its base default.
 }
 
 // Java (:150-182): the global handler's lifecycle and save block.
@@ -735,7 +760,7 @@ void Potion::splash(int32_t cell) {
 
 // Java (:452-455): `{ image = ItemSpriteSheet.POTION_HOLDER; }`.
 Potion::PlaceHolder::PlaceHolder() {
-	// image = ItemSpriteSheet.POTION_HOLDER -- unported asset id.
+	image_ = sprites::ItemSpriteSheet::POTION_HOLDER;
 }
 
 // Java (:457-460).

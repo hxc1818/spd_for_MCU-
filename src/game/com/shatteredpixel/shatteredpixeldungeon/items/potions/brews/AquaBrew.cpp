@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GeyserTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -35,6 +36,7 @@ constexpr int32_t kOutQuantity = 8;
 // Java (:31-35): image = ItemSpriteSheet.BREW_AQUA (unported asset id) and
 // talentChance = 1/(float)Recipe.OUT_QUANTITY.
 AquaBrew::AquaBrew() {
+	image_ = sprites::ItemSpriteSheet::BREW_AQUA;
 	talentChance = 1.0f / static_cast<float>(kOutQuantity);
 }
 

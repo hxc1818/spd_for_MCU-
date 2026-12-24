@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -635,7 +636,7 @@ bool Plant::Seed::isInstanceOf(const char* javaClassName) const {
 
 // Java (:238-240): `{ image = ItemSpriteSheet.SEED_HOLDER; }`.
 Plant::Seed::PlaceHolder::PlaceHolder() {
-	// image = ItemSpriteSheet.SEED_HOLDER -- unported asset id.
+	image_ = sprites::ItemSpriteSheet::SEED_HOLDER;
 }
 
 // Java (:242-245).

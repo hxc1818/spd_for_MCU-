@@ -648,6 +648,80 @@ void testAssetRuntime(const std::string& sandbox) {
 		check(loadPng(name, image) == Status::DecodeError,
 		      "a corrupt PNG reports DecodeError");
 		checkEq(image.width, 0, "the failed decode left no image");
+
+		// 1-bit grayscale + tRNS: sample 1 is transparent, sample 0 is opaque
+		// black (matches environment/wall_blocking.png).
+		{
+			const uint8_t rawGray[2] = { 0, 0x40 };  // row 0: [0, 1]
+			mz_ulong gLen = mz_compressBound(sizeof(rawGray));
+			std::vector<uint8_t> gPack(gLen);
+			check(mz_compress(gPack.data(), &gLen, rawGray, sizeof(rawGray)) ==
+			          MZ_OK,
+			      "gray1 tRNS compress");
+			gPack.resize(gLen);
+			std::vector<uint8_t> gPng = { 0x89, 0x50, 0x4E, 0x47,
+				                          0x0D, 0x0A, 0x1A, 0x0A };
+			std::vector<uint8_t> ihdr;
+			putBe32(ihdr, 2);
+			putBe32(ihdr, 1);
+			ihdr.push_back(1);  // bit depth 1
+			ihdr.push_back(0);  // grayscale
+			ihdr.push_back(0);
+			ihdr.push_back(0);
+			ihdr.push_back(0);
+			putChunk(gPng, "IHDR", ihdr);
+			putChunk(gPng, "tRNS", { 0x00, 0x01 });
+			putChunk(gPng, "IDAT", gPack);
+			putChunk(gPng, "IEND", {});
+			Image gImg;
+			check(pngDecode(gPng.data(), gPng.size(), gImg),
+			      "1-bit gray + tRNS decodes");
+			checkEq(gImg.width, 2, "gray1 width");
+			checkEq(gImg.height, 1, "gray1 height");
+			if (gImg.pixels.size() == 2) {
+				check(gImg.pixels[0] == 0xFF000000u,
+				      "gray1 sample 0 is opaque black");
+				check(gImg.pixels[1] == 0x00000000u,
+				      "gray1 sample 1 matches tRNS and is transparent");
+			}
+		}
+
+		// 8-bit RGB + tRNS: (0,0,0) is transparent, (1,2,3) is opaque (matches
+		// environment/custom_tiles/prison_quest.png).
+		{
+			const uint8_t rawRgb[7] = { 0, 0, 0, 0, 1, 2, 3 };
+			mz_ulong rLen = mz_compressBound(sizeof(rawRgb));
+			std::vector<uint8_t> rPack(rLen);
+			check(mz_compress(rPack.data(), &rLen, rawRgb, sizeof(rawRgb)) ==
+			          MZ_OK,
+			      "rgb8 tRNS compress");
+			rPack.resize(rLen);
+			std::vector<uint8_t> rPng = { 0x89, 0x50, 0x4E, 0x47,
+				                          0x0D, 0x0A, 0x1A, 0x0A };
+			std::vector<uint8_t> ihdr;
+			putBe32(ihdr, 2);
+			putBe32(ihdr, 1);
+			ihdr.push_back(8);  // bit depth 8
+			ihdr.push_back(2);  // RGB
+			ihdr.push_back(0);
+			ihdr.push_back(0);
+			ihdr.push_back(0);
+			putChunk(rPng, "IHDR", ihdr);
+			putChunk(rPng, "tRNS", { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 });
+			putChunk(rPng, "IDAT", rPack);
+			putChunk(rPng, "IEND", {});
+			Image rImg;
+			check(pngDecode(rPng.data(), rPng.size(), rImg),
+			      "8-bit RGB + tRNS decodes");
+			checkEq(rImg.width, 2, "rgb8 width");
+			checkEq(rImg.height, 1, "rgb8 height");
+			if (rImg.pixels.size() == 2) {
+				check(rImg.pixels[0] == 0x00000000u,
+				      "rgb8 color key is transparent");
+				check(rImg.pixels[1] == 0xFF010203u,
+				      "rgb8 non-key pixel is opaque");
+			}
+		}
 	}
 	hal_files_shutdown();
 }

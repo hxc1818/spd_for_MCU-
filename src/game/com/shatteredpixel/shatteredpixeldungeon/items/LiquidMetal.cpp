@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -59,6 +60,7 @@ void requireHero(const char* where) {
 // Java's instance initialiser (:50-58). `image = ItemSpriteSheet.LIQUID_METAL`
 // is an unported asset id (the Dagger policy).
 LiquidMetal::LiquidMetal() {
+	image_ = sprites::ItemSpriteSheet::LIQUID_METAL;
 	stackable = true;
 	defaultAction_ = spd::String(AC_APPLY);
 	bones = true;

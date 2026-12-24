@@ -36,6 +36,7 @@ namespace darts {
 
 class CleansingDart : public TippedDart {
 public:
+	CleansingDart();
 	~CleansingDart() override = default;
 
 	// Java (:41-49).

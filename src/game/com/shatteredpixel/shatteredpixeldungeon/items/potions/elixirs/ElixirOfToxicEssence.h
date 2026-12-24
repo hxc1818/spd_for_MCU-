@@ -29,7 +29,7 @@ namespace elixirs {
 
 class ElixirOfToxicEssence : public Elixir {
 public:
-	ElixirOfToxicEssence() = default;
+	ElixirOfToxicEssence();
 	~ElixirOfToxicEssence() override = default;
 
 	// Java (:37-41).

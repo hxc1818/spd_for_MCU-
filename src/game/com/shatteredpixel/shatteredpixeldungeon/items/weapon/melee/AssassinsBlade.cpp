@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -40,6 +41,7 @@ bool isHero(const actors::Char* ch) {
 
 // Java (:33-39). image_ and hitSound are unported asset ids (see the header).
 AssassinsBlade::AssassinsBlade() {
+	image_ = sprites::ItemSpriteSheet::ASSASSINS_BLADE;
 	hitSoundPitch = 0.9f;
 	tier = 4;
 }

@@ -34,6 +34,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/generated_plants.generated.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -190,7 +191,9 @@ void plantSeedAt(int32_t cell, plants::Plant::Seed& seed) {
 }  // namespace
 
 // Java's instance initializer (:46-48) only assigns the sprite image.
-RegrowthBomb::RegrowthBomb() = default;
+RegrowthBomb::RegrowthBomb() {
+	image_ = sprites::ItemSpriteSheet::REGROWTH_BOMB;
+}
 
 // Java (:51).
 bool RegrowthBomb::explodesDestructively() {

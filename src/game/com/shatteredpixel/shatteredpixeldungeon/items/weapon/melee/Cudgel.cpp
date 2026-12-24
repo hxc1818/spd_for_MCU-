@@ -8,6 +8,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Mace.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -27,6 +28,7 @@ const char* const kName =
 
 // Java (:31-40). image_ and hitSound are unported asset ids (see the header).
 Cudgel::Cudgel() {
+	image_ = sprites::ItemSpriteSheet::CUDGEL;
 	hitSoundPitch = 1.2f;
 	tier = 1;
 	ACC = 1.40f;  // 40% boost to accuracy

@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/Holiday.h"
 
@@ -54,11 +55,42 @@ Pasty::Pasty() {
 	bones = true;
 }
 
-// Java (:55-90). The switch is over Holiday.getCurrentHoliday() and every
-// branch assigns an image id. Holiday and the sprite ids are unported, so the
-// port keeps Food's base behaviour (the Dagger asset policy).
+// Java (:55-90).
 void Pasty::reset() {
 	Food::reset();
+	switch (utils::Holiday::getCurrentHoliday()) {
+		case utils::Holiday::Type::NONE:
+		default:
+			image_ = sprites::ItemSpriteSheet::PASTY;
+			break;
+		case utils::Holiday::Type::LUNAR_NEW_YEAR:
+			image_ = sprites::ItemSpriteSheet::STEAMED_FISH;
+			break;
+		case utils::Holiday::Type::APRIL_FOOLS:
+			image_ = sprites::ItemSpriteSheet::CHOC_AMULET;
+			break;
+		case utils::Holiday::Type::EASTER:
+			image_ = sprites::ItemSpriteSheet::EASTER_EGG;
+			break;
+		case utils::Holiday::Type::PRIDE:
+			image_ = sprites::ItemSpriteSheet::RAINBOW_POTION;
+			break;
+		case utils::Holiday::Type::SHATTEREDPD_BIRTHDAY:
+			image_ = sprites::ItemSpriteSheet::SHATTERED_CAKE;
+			break;
+		case utils::Holiday::Type::HALLOWEEN:
+			image_ = sprites::ItemSpriteSheet::PUMPKIN_PIE;
+			break;
+		case utils::Holiday::Type::PD_BIRTHDAY:
+			image_ = sprites::ItemSpriteSheet::VANILLA_CAKE;
+			break;
+		case utils::Holiday::Type::WINTER_HOLIDAYS:
+			image_ = sprites::ItemSpriteSheet::CANDY_CANE;
+			break;
+		case utils::Holiday::Type::NEW_YEARS:
+			image_ = sprites::ItemSpriteSheet::SPARKLING_POTION;
+			break;
+	}
 }
 
 // Java (:92-101). PRIDE/NEW_YEARS play Assets.Sounds.DRINK, otherwise super.
@@ -269,6 +301,7 @@ int Pasty::value() {
 
 // Java (:233-236). image is an unported asset id (see the header).
 Pasty::FishLeftover::FishLeftover() {
+	image_ = sprites::ItemSpriteSheet::FISH_LEFTOVER;
 	energy = Food::HUNGRY / 2.0f;
 }
 

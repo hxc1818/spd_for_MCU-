@@ -29,7 +29,7 @@ namespace elixirs {
 
 class ElixirOfDragonsBlood : public Elixir {
 public:
-	ElixirOfDragonsBlood() = default;
+	ElixirOfDragonsBlood();
 	~ElixirOfDragonsBlood() override = default;
 
 	// Java (:39-44).

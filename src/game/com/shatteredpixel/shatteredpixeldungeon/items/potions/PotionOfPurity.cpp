@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -60,7 +61,9 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 // asset id, so image_ keeps its base default (the Dagger policy). Java's
 // static affectedBlobs list is built from BlobImmunity.immunities() in
 // shatter(), where it is used.
-PotionOfPurity::PotionOfPurity() = default;
+PotionOfPurity::PotionOfPurity() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_PURITY;
+}
 
 // Java (:54-90). The blob sweep (:57-79) is real; the Speck DISCOVER burst is
 // rendering-only. The splash, shatter sound, identify and freshness message

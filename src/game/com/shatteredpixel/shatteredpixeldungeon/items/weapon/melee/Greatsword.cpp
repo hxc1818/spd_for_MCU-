@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -34,6 +35,7 @@ const char* const kCleaveTrackerName =
 
 // Java (:32-38). image_ and hitSound are unported asset ids (see the header).
 Greatsword::Greatsword() {
+	image_ = sprites::ItemSpriteSheet::GREATSWORD;
 	hitSoundPitch = 1.0f;
 	tier = 5;
 }

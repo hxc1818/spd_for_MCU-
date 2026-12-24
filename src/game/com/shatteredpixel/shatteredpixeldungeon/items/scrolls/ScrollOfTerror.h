@@ -33,6 +33,7 @@ namespace scrolls {
 
 class ScrollOfTerror : public Scroll {
 public:
+	ScrollOfTerror();
 	const char* javaClassName() const override;
 
 	// Java (:43-75).

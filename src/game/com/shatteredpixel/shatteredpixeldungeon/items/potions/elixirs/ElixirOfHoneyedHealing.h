@@ -39,7 +39,7 @@ namespace elixirs {
 
 class ElixirOfHoneyedHealing : public Elixir {
 public:
-	ElixirOfHoneyedHealing() = default;
+	ElixirOfHoneyedHealing();
 	~ElixirOfHoneyedHealing() override = default;
 
 	// Java (:44-50).

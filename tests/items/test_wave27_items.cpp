@@ -35,6 +35,7 @@
 #include "compat/java_map.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
@@ -172,7 +173,7 @@ void testTengusMask() {
 	check(!mask->stackable, "TengusMask is not stackable");
 	check(mask->unique, "TengusMask is unique");
 	checkStr(mask->defaultAction(), "WEAR", "TengusMask default action");
-	checkEq(mask->image(), 0, "unported asset id keeps image 0");
+	checkEq(mask->image(), spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::MASK, "image is MASK");
 	check(!mask->isUpgradable(), "TengusMask is not upgradable");
 	check(mask->isIdentified(), "TengusMask is always identified");
 

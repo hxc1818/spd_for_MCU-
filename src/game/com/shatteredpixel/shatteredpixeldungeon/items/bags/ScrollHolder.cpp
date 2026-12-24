@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -26,7 +27,9 @@ const char* const kScrollName =
 
 // Java's instance initializer only sets `image` (see ScrollHolder.h); Bag's
 // constructor already supplies AC_OPEN and unique = true.
-ScrollHolder::ScrollHolder() = default;
+ScrollHolder::ScrollHolder() {
+	image_ = sprites::ItemSpriteSheet::HOLDER;
+}
 
 // Java (:49-51).
 int32_t ScrollHolder::capacity() {

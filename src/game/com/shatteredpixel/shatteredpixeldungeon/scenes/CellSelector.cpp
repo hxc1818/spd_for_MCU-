@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/InventoryPane.h"
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/noosa/Camera.h"
@@ -46,11 +47,13 @@ int javaRound(float value) {
 }
 
 // Java: GameScene.interfaceBlockingHero() (GameScene.java:1450-1460).
-// The window check is the representable part; the inventory pane is not
-// ported, so its isSelecting() branch is omitted.
 bool interfaceBlockingHero() {
 	if (GameScene::scene == nullptr) return false;
 	if (GameScene::showingWindow()) return true;
+	if (GameScene::scene->inventoryPane() != nullptr &&
+	    GameScene::scene->inventoryPane()->isSelecting()) {
+		return true;
+	}
 	return false;
 }
 

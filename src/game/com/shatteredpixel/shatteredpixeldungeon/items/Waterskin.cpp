@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -47,6 +48,7 @@ const char* const VOLUME = "volume";
 
 // Java (:49-55). `image` is an unported asset id (the Dagger policy).
 Waterskin::Waterskin() {
+	image_ = sprites::ItemSpriteSheet::WATERSKIN;
 	defaultAction_ = spd::String(AC_DRINK);
 	unique = true;
 }

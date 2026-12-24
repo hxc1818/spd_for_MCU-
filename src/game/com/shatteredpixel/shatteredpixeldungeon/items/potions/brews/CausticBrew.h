@@ -51,7 +51,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java's instance initializer only assigns the unported sprite.
-	CausticBrew() = default;
+	CausticBrew();
 	~CausticBrew() override = default;
 
 	// Java (:48-67). PARTIAL: the ooze application is real, splash/sound/VFX

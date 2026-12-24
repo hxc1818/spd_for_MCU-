@@ -35,6 +35,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -209,7 +210,7 @@ void testConstruction() {
     checkEq(w.curCharges, 2, "curCharges = maxCharges");
     checkEq(w.chargesPerCast(), 1, "chargesPerCast() inherited 1");
     checkEq(w.initialCharges(), 2, "initialCharges() inherited 2");
-    checkEq(w.image_, 0, "image is an unported asset id and stays 0");
+    checkEq(w.image_, spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::WAND_LIGHTNING, "image is WAND_LIGHTNING");
     check(w.defaultAction().equals(wands::Wand::AC_ZAP),
           "default action is ZAP");
     check(w.usesTargeting, "uses targeting");

@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -79,6 +80,7 @@ ScrollOfSirensSong::SelectCellHook ScrollOfSirensSong::selectCellHook =
 	nullptr;
 
 ScrollOfSirensSong::ScrollOfSirensSong() {
+	icon = sprites::ItemSpriteSheet::Icons::SCROLL_SIREN;
 	// icon = ItemSpriteSheet.Icons.SCROLL_SIREN -- unported asset id.
 }
 

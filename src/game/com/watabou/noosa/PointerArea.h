@@ -77,6 +77,8 @@ private:
 	class Proxy : public input::PointerEvent::Listener {
 	public:
 		explicit Proxy(PointerArea* owner) : owner_(owner) {}
+		void invalidate() { owner_ = nullptr; }
+		bool isAlive() const { return owner_ != nullptr; }
 		bool onSignal(const spd::Ref<input::PointerEvent>& event) override;
 	private:
 		PointerArea* owner_;

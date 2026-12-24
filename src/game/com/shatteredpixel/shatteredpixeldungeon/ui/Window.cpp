@@ -55,9 +55,11 @@ public:
 	WindowBlocker(Window* owner, float px, float py, float pw, float ph)
 	    : PointerArea(px, py, pw, ph), owner_(owner) {}
 
+	void invalidate() { owner_ = nullptr; }
+
 protected:
 	void onClick(const spd::Ref<watabou::input::PointerEvent>& event) override {
-		if (owner_ == nullptr || !event) return;
+		if (owner_ == nullptr || !event || !owner_->chrome) return;
 
 		if (!owner_->chrome->overlapsScreenPoint(
 		        static_cast<int>(event->current.x),
@@ -77,6 +79,8 @@ private:
 class Window::WindowKeyListener : public watabou::input::KeyEvent::Listener {
 public:
 	explicit WindowKeyListener(Window* owner) : owner_(owner) {}
+
+	void invalidate() { owner_ = nullptr; }
 
 	bool onSignal(const spd::Ref<watabou::input::KeyEvent>& event) override {
 		if (owner_ == nullptr || !event) return true;
@@ -159,7 +163,11 @@ Window::~Window() {
 	// destroy() normally did this already. Repeat defensively for windows
 	// dropped without an explicit destroy(): the key listener holds a raw
 	// Window pointer, so it must never outlive the window.
+	if (blocker) {
+		static_cast<WindowBlocker*>(blocker.get())->invalidate();
+	}
 	if (keyListener_) {
+		static_cast<WindowKeyListener*>(keyListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(keyListener_);
 		keyListener_ = nullptr;
 	}
@@ -331,7 +339,11 @@ void Window::onBackPressed() {
 }
 
 void Window::destroy() {
+	if (blocker) {
+		static_cast<WindowBlocker*>(blocker.get())->invalidate();
+	}
 	if (keyListener_) {
+		static_cast<WindowKeyListener*>(keyListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(keyListener_);
 		keyListener_ = nullptr;
 	}

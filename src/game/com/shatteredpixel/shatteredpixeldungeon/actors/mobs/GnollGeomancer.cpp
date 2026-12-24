@@ -35,6 +35,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
@@ -1331,6 +1332,10 @@ void GnollGeomancer::restoreFromBundle(spd::Bundle& bundle) {
 // ---------------------------------------------------------------------------
 
 // Java: public static class Boulder extends Item (:764-768)
+GnollGeomancer::Boulder::Boulder() {
+	image_ = sprites::ItemSpriteSheet::GEO_BOULDER;
+}
+
 const char* GnollGeomancer::Boulder::javaClassName() const {
 	return kBoulderName;
 }

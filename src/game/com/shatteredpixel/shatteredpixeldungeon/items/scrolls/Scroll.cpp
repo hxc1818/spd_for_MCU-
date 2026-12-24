@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -91,12 +92,21 @@ spd::ArrayList<spd::String> scrollClasses() {
 	return classes;
 }
 
-// The handler's label -> sprite image map, in Java's insertion order.
+// The handler's label -> sprite image map, in Java's insertion order (:73-88).
 spd::HashMap<ItemStatusKey, int32_t> runeImages() {
 	spd::HashMap<ItemStatusKey, int32_t> images;
-	for (const char* const rune : kRunes) {
-		images.put(std::string(rune), 0);
-	}
+	images.put(std::string("KAUNAN"), sprites::ItemSpriteSheet::SCROLL_KAUNAN);
+	images.put(std::string("SOWILO"), sprites::ItemSpriteSheet::SCROLL_SOWILO);
+	images.put(std::string("LAGUZ"), sprites::ItemSpriteSheet::SCROLL_LAGUZ);
+	images.put(std::string("YNGVI"), sprites::ItemSpriteSheet::SCROLL_YNGVI);
+	images.put(std::string("GYFU"), sprites::ItemSpriteSheet::SCROLL_GYFU);
+	images.put(std::string("RAIDO"), sprites::ItemSpriteSheet::SCROLL_RAIDO);
+	images.put(std::string("ISAZ"), sprites::ItemSpriteSheet::SCROLL_ISAZ);
+	images.put(std::string("MANNAZ"), sprites::ItemSpriteSheet::SCROLL_MANNAZ);
+	images.put(std::string("NAUDIZ"), sprites::ItemSpriteSheet::SCROLL_NAUDIZ);
+	images.put(std::string("BERKANAN"), sprites::ItemSpriteSheet::SCROLL_BERKANAN);
+	images.put(std::string("ODAL"), sprites::ItemSpriteSheet::SCROLL_ODAL);
+	images.put(std::string("TIWAZ"), sprites::ItemSpriteSheet::SCROLL_TIWAZ);
 	return images;
 }
 
@@ -153,9 +163,24 @@ Scroll::Scroll() {
 // Java (:147-150).
 void Scroll::anonymize() {
 	if (!isKnown()) {
-		// image = ItemSpriteSheet.SCROLL_HOLDER -- unported asset id.
+		image_ = sprites::ItemSpriteSheet::SCROLL_HOLDER;
 	}
 	anonymous = true;
+}
+
+ItemStatusHandler<Scroll>* Scroll::statusHandler() {
+	return handlerSlot().get();
+}
+
+int32_t Scroll::image() const {
+	if (image_ != 0) {
+		return image_;
+	}
+	ItemStatusHandler<Scroll>* const handler = handlerSlot().get();
+	if (handler != nullptr && handler->contains(*this)) {
+		return handler->image(*this);
+	}
+	return sprites::ItemSpriteSheet::SCROLL_KAUNAN;
 }
 
 // Java (:153-163).
@@ -163,12 +188,12 @@ void Scroll::reset() {
 	Item::reset();
 	ItemStatusHandler<Scroll>* const handler = handlerSlot().get();
 	if (handler != nullptr && handler->contains(*this)) {
+		image_ = handler->image(*this);
 		rune = handler->label(*this);
 	} else {
+		image_ = 0;
 		rune = spd::String("KAUNAN");
 	}
-	// image = handler != null ? handler.image(this) : ItemSpriteSheet.
-	// SCROLL_KAUNAN -- unported asset ids; image_ keeps its base default.
 }
 
 // Java (:104-136): the global handler's lifecycle and save block.
@@ -435,7 +460,7 @@ int Scroll::energyVal() {
 
 // Java (:289-292): `{ image = ItemSpriteSheet.SCROLL_HOLDER; }`.
 Scroll::PlaceHolder::PlaceHolder() {
-	// image = ItemSpriteSheet.SCROLL_HOLDER -- unported asset id.
+	image_ = sprites::ItemSpriteSheet::SCROLL_HOLDER;
 }
 
 // Java (:293-297).

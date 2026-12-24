@@ -40,7 +40,7 @@ namespace stones {
 
 class StoneOfDeepSleep : public Runestone {
 public:
-	StoneOfDeepSleep() = default;
+	StoneOfDeepSleep();
 	~StoneOfDeepSleep() override = default;
 
 	// Java (:41-58).

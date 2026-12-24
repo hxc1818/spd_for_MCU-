@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/ColorMath.h"
@@ -105,7 +106,9 @@ levels::Level& levelOrThrow(const char* method) {
 
 }  // namespace
 
-WandOfLivingEarth::WandOfLivingEarth() = default;
+WandOfLivingEarth::WandOfLivingEarth() {
+	image_ = sprites::ItemSpriteSheet::WAND_LIVING_EARTH;
+}
 
 // Java (:63-65).
 int WandOfLivingEarth::min(int32_t lvl) {

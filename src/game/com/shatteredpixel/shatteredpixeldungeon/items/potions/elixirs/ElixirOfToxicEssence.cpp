@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ToxicImbue.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -44,6 +45,10 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 }  // namespace
 
 // Java (:37-41).
+ElixirOfToxicEssence::ElixirOfToxicEssence() {
+	image_ = sprites::ItemSpriteSheet::ELIXIR_TOXIC;
+}
+
 void ElixirOfToxicEssence::apply(actors::hero::Hero* hero) {
 	if (hero == nullptr) {
 		spd::throwJavaException(

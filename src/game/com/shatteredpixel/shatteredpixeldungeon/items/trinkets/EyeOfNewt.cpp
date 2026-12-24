@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -22,6 +23,7 @@ const char* const kName =
 }  // namespace
 
 EyeOfNewt::EyeOfNewt() {
+	image_ = sprites::ItemSpriteSheet::EYE_OF_NEWT;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

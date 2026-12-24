@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -85,7 +86,9 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 }  // namespace
 
 // Java's instance initializer (:49-51) only assigns the sprite image.
-FlashBangBomb::FlashBangBomb() = default;
+FlashBangBomb::FlashBangBomb() {
+	image_ = sprites::ItemSpriteSheet::FLASHBANG;
+}
 
 // Java (:54).
 int32_t FlashBangBomb::explosionRange() {

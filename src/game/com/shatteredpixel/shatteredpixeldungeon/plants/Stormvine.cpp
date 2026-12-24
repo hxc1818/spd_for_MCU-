@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -120,6 +121,7 @@ bool Stormvine::isInstanceOf(const char* javaClassName) const {
 
 // Java (:56-61).
 Stormvine::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_STORMVINE;
 	// image = ItemSpriteSheet.SEED_STORMVINE -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Stormvine::staticMessageClass();

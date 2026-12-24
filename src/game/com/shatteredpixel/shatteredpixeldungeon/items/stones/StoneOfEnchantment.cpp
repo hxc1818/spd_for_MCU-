@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
@@ -41,6 +42,7 @@ const char* const kArmorName =
 // Java (:39-44). image = ItemSpriteSheet.STONE_ENCHANT is an unported asset
 // id.
 StoneOfEnchantment::StoneOfEnchantment() {
+	image_ = sprites::ItemSpriteSheet::STONE_ENCHANT;
 	preferredBag = spd::findClass(kBackpackName);
 	unique = true;
 }

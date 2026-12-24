@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -31,6 +32,7 @@ const char* const SHUFFLES = "shuffles";
 }  // namespace
 
 MossyClump::MossyClump() {
+	image_ = sprites::ItemSpriteSheet::MOSSY_CLUMP;
 	// Java's initializer only sets the sprite image, which is unported.
 }
 

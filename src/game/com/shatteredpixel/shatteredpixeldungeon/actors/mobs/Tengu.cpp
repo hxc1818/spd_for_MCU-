@@ -49,6 +49,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonBossLevel.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
@@ -1411,7 +1412,7 @@ const messages::MessageClass* Tengu::BombAbility::messageClass() const {
 Tengu::BombAbility::BombItem::BombItem() {
 	dropsDownHeap = true;
 	unique = true;
-	// Java: image = ItemSpriteSheet.TENGU_BOMB; -- unported sprite id.
+	image_ = sprites::ItemSpriteSheet::TENGU_BOMB;
 }
 
 // Java: @Override public boolean doPickUp(Hero hero, int pos) (:717-721)
@@ -1932,7 +1933,7 @@ bool Tengu::ShockerAbility::ShockerBlob::isInstanceOf(
 Tengu::ShockerAbility::ShockerItem::ShockerItem() {
 	dropsDownHeap = true;
 	unique = true;
-	// Java: image = ItemSpriteSheet.TENGU_SHOCKER; -- unported sprite id.
+	image_ = sprites::ItemSpriteSheet::TENGU_SHOCKER;
 }
 
 // Java: @Override public boolean doPickUp(Hero hero, int pos) (:1112-1115)

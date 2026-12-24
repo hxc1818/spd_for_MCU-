@@ -36,7 +36,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java (:32): no initializer beyond the unported icon.
-	PotionOfHaste() = default;
+	PotionOfHaste();
 	~PotionOfHaste() override = default;
 
 	// Java (:39-45).

@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -27,7 +28,9 @@ const char* const kSeedName =
 
 // Java's instance initializer only sets `image` (see VelvetPouch.h); Bag's
 // constructor already supplies AC_OPEN and unique = true.
-VelvetPouch::VelvetPouch() = default;
+VelvetPouch::VelvetPouch() {
+	image_ = sprites::ItemSpriteSheet::POUCH;
+}
 
 // Java (:47-49).
 int32_t VelvetPouch::capacity() {

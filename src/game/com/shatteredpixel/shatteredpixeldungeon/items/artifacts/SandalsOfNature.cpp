@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -310,7 +311,7 @@ private:
 
 // Java (:71-80).
 SandalsOfNature::SandalsOfNature() {
-	// image = ItemSpriteSheet.ARTIFACT_SANDALS -- an asset id, omitted.
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_SANDALS;
 	exp = 0;
 	levelCap = 3;
 
@@ -480,8 +481,12 @@ spd::String SandalsOfNature::desc() {
 	return result;
 }
 
-// Java (:223-230): only the four artifact image ids change (asset ids).
+// Java (:223-230).
 Item& SandalsOfNature::upgrade() {
+	if (level() < 0) image_ = sprites::ItemSpriteSheet::ARTIFACT_SANDALS;
+	else if (level() == 0) image_ = sprites::ItemSpriteSheet::ARTIFACT_SHOES;
+	else if (level() == 1) image_ = sprites::ItemSpriteSheet::ARTIFACT_BOOTS;
+	else if (level() >= 2) image_ = sprites::ItemSpriteSheet::ARTIFACT_GREAVES;
 	return Item::upgrade();
 }
 
@@ -527,7 +532,9 @@ void SandalsOfNature::restoreFromBundle(spd::Bundle& bundle) {
 	}
 	curSeedEffect = bundle.getClass(CUR_SEED_EFFECT);
 
-	// The three artifact image ids (:265-267) -- asset ids, omitted.
+	if (level() == 1) image_ = sprites::ItemSpriteSheet::ARTIFACT_SHOES;
+	else if (level() == 2) image_ = sprites::ItemSpriteSheet::ARTIFACT_BOOTS;
+	else if (level() >= 3) image_ = sprites::ItemSpriteSheet::ARTIFACT_GREAVES;
 }
 
 // ---------------------------------------------------------------------------

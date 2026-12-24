@@ -241,6 +241,7 @@ public:
 // Java (:500-542): public static class sandBag extends Item.
 class TimekeepersHourglass::sandBag : public items::Item {
 public:
+	sandBag();
 	// Java (:506-526).
 	bool doPickUp(actors::hero::Hero* hero, int32_t pos) override;
 

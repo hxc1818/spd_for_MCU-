@@ -24,6 +24,7 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -111,7 +112,7 @@ void testConstruction() {
     check(!bow.bones, "bones = false");
     check(bow.usesTargeting, "usesTargeting = true");
     checkStr(bow.defaultAction(), "SHOOT", "default action is SHOOT");
-    checkEq(bow.image(), 0, "image stays 0 (asset id unported)");
+    checkEq(bow.image(), spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::SPIRIT_BOW, "image is SPIRIT_BOW");
     check(!bow.sniperSpecial, "sniperSpecial starts false");
     checkNear(bow.sniperSpecialBonusDamage, 0.0f,
               "sniperSpecialBonusDamage starts 0");

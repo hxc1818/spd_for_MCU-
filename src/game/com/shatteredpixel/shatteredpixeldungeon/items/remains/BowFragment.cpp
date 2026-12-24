@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -35,7 +36,9 @@ namespace wutils = spd::game::com::watabou::utils;
 
 // Java's instance initialiser (:41-43): image = ItemSpriteSheet.BOW_FRAGMENT,
 // an unported asset id (see the header).
-BowFragment::BowFragment() {}
+BowFragment::BowFragment() {
+	image_ = sprites::ItemSpriteSheet::BOW_FRAGMENT;
+}
 
 // Java (:45-77).
 void BowFragment::doEffect(actors::hero::Hero* hero) {

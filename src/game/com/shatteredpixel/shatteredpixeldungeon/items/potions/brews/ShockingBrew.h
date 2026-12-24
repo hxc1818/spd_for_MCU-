@@ -49,7 +49,7 @@ public:
 	const char* javaClassName() const override;
 
 	// Java's instance initializer only assigns the unported sprite.
-	ShockingBrew() = default;
+	ShockingBrew();
 	~ShockingBrew() override = default;
 
 	// Java (:41-54). PARTIAL: the seeding is real, splash/sound are guarded

@@ -37,6 +37,7 @@ namespace scrolls {
 
 class ScrollOfRetribution : public Scroll {
 public:
+	ScrollOfRetribution();
 	const char* javaClassName() const override;
 
 	// Java (:45-82).

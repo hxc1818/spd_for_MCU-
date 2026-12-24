@@ -32,6 +32,7 @@ namespace darts {
 
 class AdrenalineDart : public TippedDart {
 public:
+	AdrenalineDart();
 	~AdrenalineDart() override = default;
 
 	// Java (:37-45).

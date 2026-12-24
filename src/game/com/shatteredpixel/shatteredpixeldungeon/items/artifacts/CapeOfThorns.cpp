@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
@@ -55,6 +56,7 @@ levels::Level& dungeonLevelOrThrow(const char* where) {
 
 // Java (:36-46).
 CapeOfThorns::CapeOfThorns() {
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_CAPE;
 	// image = ItemSpriteSheet.ARTIFACT_CAPE -- an asset id, omitted like every
 	// other image in the headless port.
 	levelCap = 10;

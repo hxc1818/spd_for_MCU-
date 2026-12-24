@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndJournal.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 
@@ -32,7 +33,9 @@ const char* const PAGE = "page";
 
 // Java's instance initialiser (:36-38): image = ItemSpriteSheet.MASTERY, an
 // unported asset id (see the header).
-DocumentPage::DocumentPage() {}
+DocumentPage::DocumentPage() {
+	image_ = sprites::ItemSpriteSheet::MASTERY;
+}
 
 // Java (:44-46).
 void DocumentPage::page(const spd::String& pageValue) {

@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPsionicBlast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfSirensSong.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -238,14 +239,29 @@ void ExoticScroll::setKnown() {
 	}
 }
 
+int32_t ExoticScroll::image() const {
+	if (image_ != 0) {
+		return image_;
+	}
+	ItemStatusHandler<Scroll>* const handler = Scroll::statusHandler();
+	const char* const regular = ExoticScroll::regularFor(javaClassName());
+	if (handler != nullptr && regular != nullptr &&
+	    handler->contains(spd::String(regular))) {
+		return handler->image(spd::String(regular)) + 16;
+	}
+	return sprites::ItemSpriteSheet::SCROLL_KAUNAN + 16;
+}
+
 // Java (:100-107).
 void ExoticScroll::reset() {
 	Scroll::reset();
-	// handler != null && handler.contains(regular):
-	//   image = handler.image(regular) + 16; rune = handler.label(regular);
-	// The random label/sprite assignment is the unported ItemStatusHandler
-	// seam (see Scroll.h), so rune keeps Scroll's "KAUNAN" and image_ its
-	// base default.
+	ItemStatusHandler<Scroll>* const handler = Scroll::statusHandler();
+	const char* const regular = ExoticScroll::regularFor(javaClassName());
+	if (handler != nullptr && regular != nullptr &&
+	    handler->contains(spd::String(regular))) {
+		image_ = handler->image(spd::String(regular)) + 16;
+		rune = handler->label(spd::String(regular));
+	}
 
 	// Linker anchors, not calls: see kLinkScrollOfAntiMagic. reset() actually
 	// runs (tests call it; every concrete scroll's own reset chain reaches

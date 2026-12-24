@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
@@ -39,6 +40,7 @@ Alchemize::SelectItemHook selectItemHook = nullptr;
 
 // Java's instance initializer (:47-52).
 Alchemize::Alchemize() {
+	image_ = sprites::ItemSpriteSheet::ALCHEMIZE;
 	talentChance = 1.0f / static_cast<float>(OUT_QUANTITY);
 }
 

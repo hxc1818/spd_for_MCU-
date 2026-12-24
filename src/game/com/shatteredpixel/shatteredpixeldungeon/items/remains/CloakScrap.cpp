@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -26,7 +27,9 @@ const char* const kName =
 
 // Java's instance initialiser (:33-35): image = ItemSpriteSheet.CLOAK_SCRAP,
 // an unported asset id (see the header).
-CloakScrap::CloakScrap() {}
+CloakScrap::CloakScrap() {
+	image_ = sprites::ItemSpriteSheet::CLOAK_SCRAP;
+}
 
 // Java (:37-42).
 void CloakScrap::doEffect(actors::hero::Hero* hero) {

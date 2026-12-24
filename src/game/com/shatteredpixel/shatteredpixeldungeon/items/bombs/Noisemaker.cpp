@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -61,7 +62,9 @@ bool heapHolds(Heap& heap, const Item& item) {
 }  // namespace
 
 // Java's instance initializer (:38-40) only assigns the sprite image.
-Noisemaker::Noisemaker() = default;
+Noisemaker::Noisemaker() {
+	image_ = sprites::ItemSpriteSheet::NOISEMAKER;
+}
 
 // Java (:43).
 int32_t Noisemaker::explosionRange() {

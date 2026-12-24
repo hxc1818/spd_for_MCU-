@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
@@ -127,6 +128,7 @@ bool Swiftthistle::isInstanceOf(const char* javaClassName) const {
 
 // Java (:58-65).
 Swiftthistle::Seed::Seed() {
+	image_ = sprites::ItemSpriteSheet::SEED_SWIFTTHISTLE;
 	// image = ItemSpriteSheet.SEED_SWIFTTHISTLE -- unported asset id.
 	plantClassName = kName;
 	plantMessageClass = Swiftthistle::staticMessageClass();

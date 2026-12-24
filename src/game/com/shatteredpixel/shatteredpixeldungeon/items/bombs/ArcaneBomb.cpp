@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -63,7 +64,9 @@ bool isDungeonHero(actors::Char& ch) {
 }  // namespace
 
 // Java's instance initializer (:42-44) only assigns the sprite image.
-ArcaneBomb::ArcaneBomb() = default;
+ArcaneBomb::ArcaneBomb() {
+	image_ = sprites::ItemSpriteSheet::ARCANE_BOMB;
+}
 
 // Java (:47).
 bool ArcaneBomb::explodesDestructively() {

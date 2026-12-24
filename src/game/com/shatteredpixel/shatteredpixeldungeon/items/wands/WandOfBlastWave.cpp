@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -123,6 +124,7 @@ bool isTenguDartTrap(levels::Level& level, int cell) {
 // Java's instance initializer (:58-62). image is an unported asset id; the
 // collision property is real.
 WandOfBlastWave::WandOfBlastWave() {
+	image_ = sprites::ItemSpriteSheet::WAND_BLAST_WAVE;
 	collisionProperties_ = mechanics::Ballistica::PROJECTILE;
 }
 

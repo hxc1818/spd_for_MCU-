@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
 namespace game {
@@ -23,7 +24,9 @@ const char* const kName =
 
 // Java (:28-30): the image initializer is an unported asset id; the implicit
 // constructor only calls ClassArmor().
-HuntressArmor::HuntressArmor() = default;
+HuntressArmor::HuntressArmor() {
+	image_ = sprites::ItemSpriteSheet::ARMOR_HUNTRESS;
+}
 
 const char* HuntressArmor::javaClassName() const {
 	return kName;

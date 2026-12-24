@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -54,7 +55,9 @@ bool isDungeonHero(actors::Char& ch) {
 }  // namespace
 
 // Java's instance initializer (:38-40) only assigns the sprite image.
-ShrapnelBomb::ShrapnelBomb() = default;
+ShrapnelBomb::ShrapnelBomb() {
+	image_ = sprites::ItemSpriteSheet::SHRAPNEL_BOMB;
+}
 
 // Java (:43).
 bool ShrapnelBomb::explodesDestructively() {

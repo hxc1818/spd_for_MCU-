@@ -40,7 +40,7 @@ namespace elixirs {
 
 class ElixirOfAquaticRejuvenation : public Elixir {
 public:
-	ElixirOfAquaticRejuvenation() = default;
+	ElixirOfAquaticRejuvenation();
 	~ElixirOfAquaticRejuvenation() override = default;
 
 	// Java (:50-57).
