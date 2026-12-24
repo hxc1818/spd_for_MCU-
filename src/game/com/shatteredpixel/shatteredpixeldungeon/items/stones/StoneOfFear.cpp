@@ -47,10 +47,6 @@ spd::Ref<actors::Char> refOf(actors::Char* ch) {
 	if (ch->weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-StoneOfFear::StoneOfFear() {
-	image_ = sprites::ItemSpriteSheet::STONE_FEAR;
-}
-
 			"StoneOfFear::activate: %s has no shared owner, so Buff::affect "
 			"cannot take a Ref<Char> (StoneOfFear.java:47)",
 			ch->javaClassName());
@@ -59,6 +55,10 @@ StoneOfFear::StoneOfFear() {
 }
 
 }  // namespace
+
+StoneOfFear::StoneOfFear() {
+	image_ = sprites::ItemSpriteSheet::STONE_FEAR;
+}
 
 // Java (:42-53).
 void StoneOfFear::activate(int32_t cell) {

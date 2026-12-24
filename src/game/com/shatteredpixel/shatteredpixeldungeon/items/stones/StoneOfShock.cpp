@@ -65,10 +65,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-StoneOfShock::StoneOfShock() {
-	image_ = sprites::ItemSpriteSheet::STONE_SHOCK;
-}
-
 			"StoneOfShock::activate: %s has no shared owner, so "
 			"Buff::prolong cannot take a Ref<Char> (StoneOfShock.java:61)",
 			ch.javaClassName());
@@ -77,6 +73,10 @@ StoneOfShock::StoneOfShock() {
 }
 
 }  // namespace
+
+StoneOfShock::StoneOfShock() {
+	image_ = sprites::ItemSpriteSheet::STONE_SHOCK;
+}
 
 // Java (:48-77).
 void StoneOfShock::activate(int32_t cell) {

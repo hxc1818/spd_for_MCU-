@@ -42,10 +42,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-PotionOfInvisibility::PotionOfInvisibility() {
-	icon = sprites::ItemSpriteSheet::Icons::POTION_INVIS;
-}
-
 			"PotionOfInvisibility::apply: %s has no shared owner, so "
 			"Buff::prolong cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -54,6 +50,10 @@ PotionOfInvisibility::PotionOfInvisibility() {
 }
 
 }  // namespace
+
+PotionOfInvisibility::PotionOfInvisibility() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_INVIS;
+}
 
 // Java (:40-45).
 void PotionOfInvisibility::apply(actors::hero::Hero* hero) {

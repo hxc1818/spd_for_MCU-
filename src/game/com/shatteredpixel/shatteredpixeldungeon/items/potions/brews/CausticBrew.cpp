@@ -71,10 +71,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-CausticBrew::CausticBrew() {
-	image_ = sprites::ItemSpriteSheet::BREW_CAUSTIC;
-}
-
 			"CausticBrew::shatter: %s has no shared owner, so Buff::affect "
 			"cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -83,6 +79,10 @@ CausticBrew::CausticBrew() {
 }
 
 }  // namespace
+
+CausticBrew::CausticBrew() {
+	image_ = sprites::ItemSpriteSheet::BREW_CAUSTIC;
+}
 
 // Java (:48-67).
 void CausticBrew::shatter(int32_t cell) {

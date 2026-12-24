@@ -36,10 +36,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-ParalyticDart::ParalyticDart() {
-	image_ = sprites::ItemSpriteSheet::PARALYTIC_DART;
-}
-
 			"ParalyticDart::proc: %s has no shared owner, so Buff::prolong "
 			"cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -55,6 +51,10 @@ spd::Ref<actors::buffs::Paralysis> (*volatile const kLinkParalysis)() = []() {
 };
 
 }  // namespace
+
+ParalyticDart::ParalyticDart() {
+	image_ = sprites::ItemSpriteSheet::PARALYTIC_DART;
+}
 
 // Java (:35-42).
 int ParalyticDart::proc(actors::Char* attacker, actors::Char* defender,

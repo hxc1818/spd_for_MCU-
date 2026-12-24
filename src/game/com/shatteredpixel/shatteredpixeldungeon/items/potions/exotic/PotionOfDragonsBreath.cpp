@@ -151,10 +151,6 @@ public:
 
 	std::string prompt() override {
 		return messages::Messages::get(
-PotionOfDragonsBreath::PotionOfDragonsBreath() {
-	icon = sprites::ItemSpriteSheet::Icons::POTION_DRGBREATH;
-}
-
 		           PotionOfDragonsBreath::staticMessageClass(), "prompt")
 		    .str();
 	}
@@ -188,6 +184,10 @@ private:
 };
 
 }  // namespace
+
+PotionOfDragonsBreath::PotionOfDragonsBreath() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_DRGBREATH;
+}
 
 // Java (:60).
 bool PotionOfDragonsBreath::identifiedByUse = false;

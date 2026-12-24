@@ -38,10 +38,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-ChillingDart::ChillingDart() {
-	image_ = sprites::ItemSpriteSheet::CHILLING_DART;
-}
-
 			"ChillingDart::proc: %s has no shared owner, so Buff::prolong "
 			"cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -56,6 +52,10 @@ spd::Ref<actors::buffs::Chill> (*volatile const kLinkChill)() = []() {
 };
 
 }  // namespace
+
+ChillingDart::ChillingDart() {
+	image_ = sprites::ItemSpriteSheet::CHILLING_DART;
+}
 
 // Java (:36-49).
 int ChillingDart::proc(actors::Char* attacker, actors::Char* defender,

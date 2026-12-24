@@ -37,10 +37,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-RotDart::RotDart() {
-	image_ = sprites::ItemSpriteSheet::ROT_DART;
-}
-
 			"RotDart::proc: %s has no shared owner, so Buff::affect cannot "
 			"take a Ref<Char>",
 			ch.javaClassName());
@@ -56,6 +52,10 @@ spd::Ref<actors::buffs::Corrosion> (*volatile const kLinkCorrosion)() = []() {
 };
 
 }  // namespace
+
+RotDart::RotDart() {
+	image_ = sprites::ItemSpriteSheet::ROT_DART;
+}
 
 // Java (:37-51).
 int RotDart::proc(actors::Char* attacker, actors::Char* defender,

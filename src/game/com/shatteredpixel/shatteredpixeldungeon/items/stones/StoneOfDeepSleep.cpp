@@ -50,10 +50,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-StoneOfDeepSleep::StoneOfDeepSleep() {
-	image_ = sprites::ItemSpriteSheet::STONE_SLEEP;
-}
-
 			"StoneOfDeepSleep::activate: %s has no shared owner, so "
 			"Buff::affect cannot take a Ref<Char> (StoneOfDeepSleep.java:49)",
 			ch.javaClassName());
@@ -62,6 +58,10 @@ StoneOfDeepSleep::StoneOfDeepSleep() {
 }
 
 }  // namespace
+
+StoneOfDeepSleep::StoneOfDeepSleep() {
+	image_ = sprites::ItemSpriteSheet::STONE_SLEEP;
+}
 
 // Java (:41-58).
 void StoneOfDeepSleep::activate(int32_t cell) {

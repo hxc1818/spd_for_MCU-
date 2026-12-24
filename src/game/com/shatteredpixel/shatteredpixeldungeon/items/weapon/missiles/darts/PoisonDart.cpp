@@ -37,10 +37,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-PoisonDart::PoisonDart() {
-	image_ = sprites::ItemSpriteSheet::POISON_DART;
-}
-
 			"PoisonDart::proc: %s has no shared owner, so Buff::affect "
 			"cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -55,6 +51,10 @@ spd::Ref<actors::buffs::Poison> (*volatile const kLinkPoison)() = []() {
 };
 
 }  // namespace
+
+PoisonDart::PoisonDart() {
+	image_ = sprites::ItemSpriteSheet::POISON_DART;
+}
 
 // Java (:36-45).
 int PoisonDart::proc(actors::Char* attacker, actors::Char* defender,

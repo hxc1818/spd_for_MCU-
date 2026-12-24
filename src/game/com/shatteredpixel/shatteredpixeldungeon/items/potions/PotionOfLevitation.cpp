@@ -73,10 +73,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-PotionOfLevitation::PotionOfLevitation() {
-	icon = sprites::ItemSpriteSheet::Icons::POTION_LEVITATE;
-}
-
 			"PotionOfLevitation::apply: %s has no shared owner, so "
 			"Buff::prolong cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -85,6 +81,10 @@ PotionOfLevitation::PotionOfLevitation() {
 }
 
 }  // namespace
+
+PotionOfLevitation::PotionOfLevitation() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_LEVITATE;
+}
 
 // Java (:44-55).
 void PotionOfLevitation::shatter(int32_t cell) {

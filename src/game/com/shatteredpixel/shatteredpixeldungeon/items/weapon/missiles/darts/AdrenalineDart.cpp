@@ -49,10 +49,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-AdrenalineDart::AdrenalineDart() {
-	image_ = sprites::ItemSpriteSheet::ADRENALINE_DART;
-}
-
 			"AdrenalineDart::proc: %s has no shared owner, so "
 			"Buff::prolong cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -70,6 +66,10 @@ spd::Ref<actors::buffs::Cripple> (*volatile const kLinkCripple)() = []() {
 };
 
 }  // namespace
+
+AdrenalineDart::AdrenalineDart() {
+	image_ = sprites::ItemSpriteSheet::ADRENALINE_DART;
+}
 
 // Java (:37-45).
 int AdrenalineDart::damageRoll(actors::Char* owner) {

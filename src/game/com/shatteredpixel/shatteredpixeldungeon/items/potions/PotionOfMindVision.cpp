@@ -43,10 +43,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-PotionOfMindVision::PotionOfMindVision() {
-	icon = sprites::ItemSpriteSheet::Icons::POTION_MINDVIS;
-}
-
 			"PotionOfMindVision::apply: %s has no shared owner, so "
 			"Buff::prolong cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -55,6 +51,10 @@ PotionOfMindVision::PotionOfMindVision() {
 }
 
 }  // namespace
+
+PotionOfMindVision::PotionOfMindVision() {
+	icon = sprites::ItemSpriteSheet::Icons::POTION_MINDVIS;
+}
 
 // Java (:40-51).
 void PotionOfMindVision::apply(actors::hero::Hero* hero) {

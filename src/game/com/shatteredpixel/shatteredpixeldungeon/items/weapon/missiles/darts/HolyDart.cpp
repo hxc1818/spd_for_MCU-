@@ -49,10 +49,6 @@ spd::Ref<actors::Char> refOf(actors::Char& ch) {
 	if (ch.weak_from_this().expired()) {
 		spd::throwJavaException(
 			"IllegalStateException",
-HolyDart::HolyDart() {
-	image_ = sprites::ItemSpriteSheet::HOLY_DART;
-}
-
 			"HolyDart::proc: %s has no shared owner, so Buff::affect "
 			"cannot take a Ref<Char>",
 			ch.javaClassName());
@@ -67,6 +63,10 @@ spd::Ref<actors::buffs::Bless> (*volatile const kLinkBless)() = []() {
 };
 
 }  // namespace
+
+HolyDart::HolyDart() {
+	image_ = sprites::ItemSpriteSheet::HOLY_DART;
+}
 
 // Java (:41-49).
 int HolyDart::damageRoll(actors::Char* owner) {
