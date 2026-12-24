@@ -110,9 +110,7 @@ Runestone::Runestone() {
 
 // Java (:43-46).
 void Runestone::anonymize() {
-	if (!isKnown()) {
-		image_ = sprites::ItemSpriteSheet::STONE_HOLDER;
-	}
+	image_ = sprites::ItemSpriteSheet::STONE_HOLDER;
 	anonymous = true;
 }
 
