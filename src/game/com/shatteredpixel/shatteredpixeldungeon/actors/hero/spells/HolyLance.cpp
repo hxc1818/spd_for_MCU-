@@ -97,7 +97,7 @@ HolyLance& HolyLance::INSTANCE = holyLanceInstance();
 // ---------------------------------------------------------------------------
 
 HolyLance::HolyLanceVFX::HolyLanceVFX() {
-	image_ = sprites::ItemSpriteSheet::THROWING_SPIKE;
+	image_ = spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::THROWING_SPIKE;
 }
 
 // Java (:162-165): a white glow with a 0.1 period. The port keeps Java's fresh

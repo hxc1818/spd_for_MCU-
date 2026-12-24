@@ -1333,7 +1333,7 @@ void GnollGeomancer::restoreFromBundle(spd::Bundle& bundle) {
 
 // Java: public static class Boulder extends Item (:764-768)
 GnollGeomancer::Boulder::Boulder() {
-	image_ = sprites::ItemSpriteSheet::GEO_BOULDER;
+	image_ = spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::GEO_BOULDER;
 }
 
 const char* GnollGeomancer::Boulder::javaClassName() const {

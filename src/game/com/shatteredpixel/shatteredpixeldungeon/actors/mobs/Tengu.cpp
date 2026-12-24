@@ -1412,7 +1412,7 @@ const messages::MessageClass* Tengu::BombAbility::messageClass() const {
 Tengu::BombAbility::BombItem::BombItem() {
 	dropsDownHeap = true;
 	unique = true;
-	image_ = sprites::ItemSpriteSheet::TENGU_BOMB;
+	image_ = spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::TENGU_BOMB;
 }
 
 // Java: @Override public boolean doPickUp(Hero hero, int pos) (:717-721)
@@ -1933,7 +1933,7 @@ bool Tengu::ShockerAbility::ShockerBlob::isInstanceOf(
 Tengu::ShockerAbility::ShockerItem::ShockerItem() {
 	dropsDownHeap = true;
 	unique = true;
-	image_ = sprites::ItemSpriteSheet::TENGU_SHOCKER;
+	image_ = spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::TENGU_SHOCKER;
 }
 
 // Java: @Override public boolean doPickUp(Hero hero, int pos) (:1112-1115)

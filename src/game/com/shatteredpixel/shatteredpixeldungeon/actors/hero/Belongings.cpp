@@ -61,7 +61,7 @@ Belongings::Belongings(Hero* owner) : owner_(owner) {
 }
 
 Belongings::Backpack::Backpack() {
-	image_ = sprites::ItemSpriteSheet::BACKPACK;
+	image_ = spd::game::com::shatteredpixel::shatteredpixeldungeon::sprites::ItemSpriteSheet::BACKPACK;
 }
 
 // Java (:58-70): the base capacity, one extra slot per contained bag, one
