@@ -145,7 +145,7 @@ bool ShadowAlly::act() {
 	const bool result = mobs::npcs::NPC::act();
 	if (pos == target || oldPos == pos) {
 		actors::sprites::CharSprite* const spr =
-			static_cast<Char&>(*this).sprite.get();
+			static_cast<Char&>(*this).sprite;
 		if (spr != nullptr && spr->looping()) {
 			spr->idle();
 		}
