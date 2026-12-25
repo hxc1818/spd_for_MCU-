@@ -41,6 +41,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGeomancerSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/Callback.h"
@@ -424,7 +425,11 @@ bool GnollGeomancer::interact(Char* c) {
 
 				geomancer_.state = geomancer_.HUNTING;
 				geomancer_.enemy = Dungeon::hero.get();
-				// SEAM: BossHealthBar.assignBoss(geomancer_); -- unported UI.
+				if (!geomancer_.weak_from_this().expired()) {
+					ui::BossHealthBar::assignBoss(
+						std::static_pointer_cast<Mob>(
+							geomancer_.shared_from_this()));
+				}
 
 				levels::Level& level = levelOrThrow(
 					"GnollGeomancer::interact(attack callback)");
@@ -509,7 +514,7 @@ void GnollGeomancer::damage(int32_t dmg, const Char::DamageSource& src) {
 			HP = (curbracket - 1) * hpBracket + 1;
 		}
 
-		// SEAM: BossHealthBar.bleed(newBracket <= 0); -- unported UI.
+		ui::BossHealthBar::bleed(newBracket <= 0);
 
 		carveRockAndDash();
 		buffs::Buff::affect<RockArmor>(charRef(*this, "GnollGeomancer::damage()"),
@@ -1323,7 +1328,10 @@ void GnollGeomancer::restoreFromBundle(spd::Bundle& bundle) {
 	}
 
 	if (hits >= 3) {
-		// SEAM: BossHealthBar.assignBoss(this); -- unported UI.
+		if (!weak_from_this().expired()) {
+			ui::BossHealthBar::assignBoss(
+				std::static_pointer_cast<Mob>(shared_from_this()));
+		}
 	}
 }
 

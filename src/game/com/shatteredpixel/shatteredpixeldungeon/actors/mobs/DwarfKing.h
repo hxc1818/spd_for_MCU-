@@ -132,7 +132,7 @@ public:
 
 	// Java: @Override public void notice() (:432-444). C++ SHADOW of Mob's
 	// non-virtual notice() (the Goo.h divergence note).
-	void notice();
+	void notice() override;
 
 	// Java: @Override public boolean isInvulnerable(Class effect)
 	// (:446-453). The port's parameter is the dotted class name.

@@ -68,6 +68,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ActionIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Banner.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CharHealthIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/GameLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Icons.h"
@@ -2003,6 +2004,11 @@ void GameScene::create() {
 	statusPane_->camera_ = uiCamera.get();
 	statusPane_->setRect(0, 0, uiW, 0);
 	uiGroup->add(statusPane_);
+	bossHealthBar_ = ui::BossHealthBar::create();
+	bossHealthBar_->camera_ = uiCamera.get();
+	bossHealthBar_->setPos((uiW - bossHealthBar_->width()) / 2.0f,
+	                       landscape() ? 7.0f : 26.0f);
+	uiGroup->add(bossHealthBar_);
 	hudText_->visible = false;
 
 	toolbar_ = ui::Toolbar::create();
@@ -2494,6 +2500,7 @@ void GameScene::destroy() {
 	heroMarker_ = nullptr;
 	hudText_ = nullptr;
 	statusPane_ = nullptr;
+	bossHealthBar_ = nullptr;
 	toolbar_ = nullptr;
 	gameLog_ = nullptr;
 	attackIndicator_ = nullptr;

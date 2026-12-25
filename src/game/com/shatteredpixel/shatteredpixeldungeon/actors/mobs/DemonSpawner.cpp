@@ -180,18 +180,7 @@ bool DemonSpawner::act() {
 			//       Actor.addDelayed(spawn, delay);
 			//       spawn.spendToWhole();
 			//   }
-			level.mobs.add(spawn);
-			const float delay =
-				static_cast<float>(std::ceil(static_cast<double>(
-					Actor::now() + 1.0f))) -
-				Actor::now();
-			if (scenes::GameScene::scene != nullptr) {
-				// Java: scene.addMobSprite(spawn) -- rendering only (the
-				// sprite package is unported); the scheduler half below is
-				// what the game logic needs.
-				Actor::addDelayed(spawn, delay);
-				spawn->spendToWhole();
-			}
+			scenes::GameScene::add(spawn, 1.0f);
 
 			// Java: Dungeon.level.occupyCell(spawn); (:116)
 			level.occupyCell(*spawn);

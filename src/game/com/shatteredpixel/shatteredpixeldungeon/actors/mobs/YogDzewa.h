@@ -164,7 +164,7 @@ public:
 
 	// Java: @Override public void notice() (:552-574). C++ SHADOW of Mob's
 	// non-virtual notice().
-	void notice();
+	void notice() override;
 
 	// Java: @Override public String description() (:576-585)
 	spd::String description() override;

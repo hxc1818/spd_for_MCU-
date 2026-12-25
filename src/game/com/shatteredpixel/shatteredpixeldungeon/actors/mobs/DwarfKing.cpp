@@ -36,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -663,11 +664,11 @@ bool DwarfKing::teleportSubject() {
 // non-virtual notice().
 void DwarfKing::notice() {
 	Mob::notice();
-	// Java: if (!BossHealthBar.isAssigned()) { BossHealthBar.assignBoss(this);
-	//           yell(...); for (Char ch : Actor.chars())
-	//               if (ch instanceof DriedRose.GhostHero) ... }
-	// BossHealthBar/yell are unported UI and DriedRose is unported, so no
-	// GhostHero can exist in this build. Nothing representable is left.
+	if (!ui::BossHealthBar::isAssigned()) {
+		if (!weak_from_this().expired()) {
+			ui::BossHealthBar::assignBoss(selfRef());
+		}
+	}
 }
 
 // Java: @Override public boolean isInvulnerable(Class effect) (:446-453)
@@ -800,6 +801,7 @@ void DwarfKing::damage(int32_t dmg, const Char::DamageSource& src) {
 		properties_.remove(Char::Property::IMMOVABLE);
 		phase = 3;
 		summonsMade = 1;  // monk/warlock on 3rd summon
+		ui::BossHealthBar::bleed(true);
 		// The scream emitter, Sample, yell, BossHealthBar.bleed(true) and the
 		// music fade/play are VFX/audio/UI.
 	} else if (phase == 3 && preHP > 20 && HP < 20 && isAlive()) {
@@ -908,8 +910,12 @@ void DwarfKing::restoreFromBundle(spd::Bundle& bundle) {
 
 	if (phase == 2) properties_.add(Char::Property::IMMOVABLE);
 
-	// BossHealthBar.assignBoss(this); if (phase == 3) bleed(true);
-	// Unported UI: both only update the health bar.
+	if (!weak_from_this().expired()) {
+		ui::BossHealthBar::assignBoss(selfRef());
+	}
+	if (phase == 3) {
+		ui::BossHealthBar::bleed(true);
+	}
 }
 
 // ---------------------------------------------------------------------------

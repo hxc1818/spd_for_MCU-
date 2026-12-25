@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -679,20 +680,7 @@ bool YogDzewa::act() {
 
 		if (spawnPos != -1) {
 			summon->pos = spawnPos;
-			// Java: GameScene.add(summon); -- GameScene::add(Mob) is not in
-			// the M1 GameScene port, so its body is reproduced here:
-			//   Dungeon.level.mobs.add(summon);
-			//   delay = (float)Math.ceil(Actor.now() + delay) - Actor.now();
-			//   if (scene != null) { scene.addMobSprite(summon);
-			//                       Actor.addDelayed(summon, delay);
-			//                       summon.spendToWhole(); }
-			level.mobs.add(summon);
-			const float delay = static_cast<float>(std::ceil(
-				static_cast<double>(Actor::now()))) - Actor::now();
-			if (scenes::GameScene::scene != nullptr) {
-				Actor::addDelayed(summon, delay);
-				summon->spendToWhole();
-			}
+			scenes::GameScene::add(summon);
 			// Java: Actor.add(new Pushing(summon, pos, summon.pos));
 			// Pushing is visual-only (it moves the sprite); skipped headless.
 			summon->beckon(heroOrThrow("YogDzewa::act()")->pos);
@@ -738,6 +726,7 @@ void YogDzewa::processFistDeath() {
 		// music are UI/audio. The gameplay state below is real.
 		summonCooldown = -15.0f;  // summon a burst of minions!
 		phase = 5;
+		ui::BossHealthBar::bleed(true);
 	}
 }
 
@@ -983,20 +972,21 @@ void YogDzewa::die() {
 // Java: @Override public void notice() (:552-574)
 // C++ SHADOW of the non-virtual Mob::notice.
 void YogDzewa::notice() {
-	// Java: if (!BossHealthBar.isAssigned()) { BossHealthBar.assignBoss(this);
-	//       yell(...); GhostHero loop; Music...; if (phase == 0) {...} }
-	// BossHealthBar is unported UI, so isAssigned() is always false and the
-	// assignment cannot stick. Everything in the block except the phase start
-	// is message/sprite/audio; the phase start is idempotent, so running it
-	// on every notice is equivalent to Java's first-time gate.
-	if (phase == 0) {
-		phase = 1;
-		summonCooldown =
-			Random::NormalFloat(static_cast<float>(MIN_SUMMON_CD),
-			                    static_cast<float>(MAX_SUMMON_CD));
-		abilityCooldown =
-			Random::NormalFloat(static_cast<float>(MIN_ABILITY_CD),
-			                    static_cast<float>(MAX_ABILITY_CD));
+	Mob::notice();
+	if (!ui::BossHealthBar::isAssigned()) {
+		if (!weak_from_this().expired()) {
+			ui::BossHealthBar::assignBoss(
+				std::static_pointer_cast<Mob>(shared_from_this()));
+		}
+		if (phase == 0) {
+			phase = 1;
+			summonCooldown =
+				Random::NormalFloat(static_cast<float>(MIN_SUMMON_CD),
+				                    static_cast<float>(MAX_SUMMON_CD));
+			abilityCooldown =
+				Random::NormalFloat(static_cast<float>(MIN_ABILITY_CD),
+				                    static_cast<float>(MAX_ABILITY_CD));
+		}
 	}
 }
 
@@ -1031,8 +1021,13 @@ void YogDzewa::storeInBundle(spd::Bundle& bundle) const {
 void YogDzewa::restoreFromBundle(spd::Bundle& bundle) {
 	Mob::restoreFromBundle(bundle);
 	phase = bundle.getInt(PHASE);
-	// Java: if (phase != 0) BossHealthBar.assignBoss(this);
-	//       if (phase == 5) BossHealthBar.bleed(true); -- unported UI.
+	if (phase != 0 && !weak_from_this().expired()) {
+		ui::BossHealthBar::assignBoss(
+			std::static_pointer_cast<Mob>(shared_from_this()));
+	}
+	if (phase == 5) {
+		ui::BossHealthBar::bleed(true);
+	}
 
 	abilityCooldown = bundle.getFloat(ABILITY_CD);
 	summonCooldown = bundle.getFloat(SUMMON_CD);

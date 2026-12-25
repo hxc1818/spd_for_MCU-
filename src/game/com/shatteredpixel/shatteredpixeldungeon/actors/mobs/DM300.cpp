@@ -43,6 +43,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesBossLevel.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM300Sprite.h"
@@ -763,9 +764,11 @@ void DM300::notice() {
 	Mob::notice();
 
 	if (!bossBarAssigned) {
-		// Java: BossHealthBar.assignBoss(this); -- the bar is unported UI;
-		// the stand-in records the assignment its gate depends on.
 		bossBarAssigned = true;
+		if (!weak_from_this().expired()) {
+			ui::BossHealthBar::assignBoss(
+				std::static_pointer_cast<Mob>(shared_from_this()));
+		}
 		turnsSinceLastAbility = 0;
 		// Java: yell(Messages.get(this, "notice")); -- GLog is unported UI.
 		// Java: for (Char ch : Actor.chars())
@@ -1024,7 +1027,7 @@ void DM300::loseSupercharge() {
 	} else {
 		// Java: yell(Messages.get(this, "pylons_destroyed"));
 		yell(messages::Messages::get(dm300MessageClass(), "pylons_destroyed"));
-		// Java: BossHealthBar.bleed(true); -- unported UI.
+		ui::BossHealthBar::bleed(true);
 		// Java: Music fade/CAVES_BOSS_FINALE -- unported audio.
 	}
 }
@@ -1194,11 +1197,13 @@ void DM300::restoreFromBundle(spd::Bundle& bundle) {
 	lastAbility = bundle.getInt(LAST_ABILITY);
 
 	if (turnsSinceLastAbility != -1) {
-		// Java: BossHealthBar.assignBoss(this); -- the unported bar; the
-		// stand-in records the assignment.
 		bossBarAssigned = true;
+		if (!weak_from_this().expired()) {
+			ui::BossHealthBar::assignBoss(
+				std::static_pointer_cast<Mob>(shared_from_this()));
+		}
 		if (!supercharged && pylonsActivated == totalPylonsToActivate()) {
-			// Java: BossHealthBar.bleed(true); -- unported UI.
+			ui::BossHealthBar::bleed(true);
 		}
 	}
 }

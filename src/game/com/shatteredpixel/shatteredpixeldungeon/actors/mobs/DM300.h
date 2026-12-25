@@ -151,7 +151,7 @@ public:
 
 	// Java: @Override public void notice() (:354-366). C++ SHADOW of Mob's
 	// non-virtual notice(), same divergence as Goo::notice.
-	void notice();
+	void notice() override;
 
 	// Java: public void onZapComplete() (:368-371)
 	void onZapComplete();

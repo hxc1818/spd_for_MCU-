@@ -124,7 +124,7 @@ public:
 
 	// Java: @Override public void notice() (:312-324). C++ SHADOW of Mob's
 	// non-virtual notice(), same divergence as doAttack.
-	void notice();
+	void notice() override;
 
 	// Java: @Override public void storeInBundle(Bundle bundle) (:330-336)
 	void storeInBundle(spd::Bundle& bundle) const override;

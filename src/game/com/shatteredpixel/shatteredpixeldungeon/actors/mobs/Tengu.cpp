@@ -43,6 +43,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/TengusMask.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
@@ -653,7 +654,7 @@ void Tengu::damage(int32_t dmg, const Char::DamageSource& src) {
 		// Java: yell(Messages.get(this, "interesting")); -- GLog is UI.
 		// Java: ((PrisonBossLevel)Dungeon.level).progress(); -- recorded.
 		progressCalls++;
-		// Java: BossHealthBar.bleed(true); -- unported UI.
+		ui::BossHealthBar::bleed(true);
 	} else if (newBracket != curbracket) {
 		// Java: let the full attack action complete first, then jump().
 		Actor::add(spd::makeRef<TenguJumpActor>(selfRef()));
@@ -713,10 +714,13 @@ void Tengu::die() {
 void Tengu::notice() {
 	Mob::notice();
 	if (!bossBarAssigned) {
-		// Java: BossHealthBar.assignBoss(this); -- unported UI; the stand-in
-		// records the assignment the same way DM300 does.
 		bossBarAssigned = true;
-		// Java: if (HP <= HT/2) BossHealthBar.bleed(true); -- unported UI.
+		if (!weak_from_this().expired()) {
+			ui::BossHealthBar::assignBoss(selfRef());
+		}
+		if (HP <= HT / 2) {
+			ui::BossHealthBar::bleed(true);
+		}
 		// Java: if (HP == HT) yell(notice_gotcha) and every
 		// DriedRose.GhostHero says its boss line, else yell(notice_have).
 		// GLog and DriedRose are unported.
@@ -1215,6 +1219,12 @@ void Tengu::restoreFromBundle(spd::Bundle& bundle) {
 
 	// Java: BossHealthBar.assignBoss(this); if (HP <= HT/2) bleed(true);
 	bossBarAssigned = true;
+	if (!weak_from_this().expired()) {
+		ui::BossHealthBar::assignBoss(selfRef());
+	}
+	if (HP <= HT / 2) {
+		ui::BossHealthBar::bleed(true);
+	}
 }
 
 // ---------------------------------------------------------------------------

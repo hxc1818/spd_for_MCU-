@@ -40,6 +40,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CrystalSpireSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -595,7 +596,7 @@ bool CrystalSpire::interact(Char* c) {
 				static_cast<Char&>(spire_).sprite->flash();
 			}
 
-			// SEAM: BossHealthBar.bleed(HP <= HT/3); -- unported UI.
+			ui::BossHealthBar::bleed(spire_.HP <= spire_.HT / 3);
 
 			if (spire_.isAlive()) {
 				// Java: Sample.INSTANCE.play(Assets.Sounds.SHATTER, ...);
@@ -680,7 +681,11 @@ bool CrystalSpire::interact(Char* c) {
 					scenes::PixelScene::shake(3.0f, 0.7f);
 					utils::GLog::n(messages::Messages::get(
 						spire_.messageClass(), "alert"));
-					// SEAM: BossHealthBar.assignBoss(spire_); -- UI.
+					if (!spire_.weak_from_this().expired()) {
+						ui::BossHealthBar::assignBoss(
+							std::static_pointer_cast<Mob>(
+								spire_.shared_from_this()));
+					}
 
 					// delay first attack by 1 turn
 					spire_.abilityCooldown = 1.0f;
@@ -857,7 +862,10 @@ void CrystalSpire::restoreFromBundle(spd::Bundle& bundle) {
 	hits = bundle.getInt(HITS);
 
 	if (hits >= 3) {
-		// SEAM: BossHealthBar.assignBoss(this); -- unported UI.
+		if (!weak_from_this().expired()) {
+			ui::BossHealthBar::assignBoss(
+				std::static_pointer_cast<Mob>(shared_from_this()));
+		}
 	}
 
 	abilityCooldown = bundle.getFloat(ABILITY_COOLDOWN);

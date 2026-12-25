@@ -125,17 +125,7 @@ mobs::Mob& mobOf(Char& ch) {
 // M1 GameScene has no add(Mob), so its level and scheduler halves are
 // reproduced here -- the same seam Wraith.cpp/GuardianTrap.cpp document.
 void gameSceneAdd(const spd::Ref<AfterImage>& mob) {
-	requireLevel("Feint::activate(add)").mobs.add(mob);
-
-	// Java: delay = (float)Math.ceil(Actor.now() + delay) - Actor.now();
-	const float delay = Math::ceil(Actor::now()) - Actor::now();
-
-	if (scenes::GameScene::scene != nullptr) {
-		// Java: scene.addMobSprite(mob); -- rendering only (the sprite
-		// package is unported); the scheduler half is what game logic needs.
-		Actor::addDelayed(mob, delay);
-		mob->spendToWhole();
-	}
+	scenes::GameScene::add(std::static_pointer_cast<mobs::Mob>(mob));
 }
 
 }  // namespace

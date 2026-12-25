@@ -128,7 +128,7 @@ public:
 
 	// Java: @Override public void notice() (:330-347). C++ SHADOW of Mob's
 	// non-virtual notice() (the Goo/DM300 divergence note).
-	void notice();
+	void notice() override;
 
 	// Java: private void jump() (:240-328). Public for the unit test.
 	void jump();

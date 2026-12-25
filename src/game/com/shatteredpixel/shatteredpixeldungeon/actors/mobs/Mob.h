@@ -410,7 +410,7 @@ public:
 	virtual spd::String info();
 
 	// Java: public void notice() (:1201-1203)
-	void notice();
+	virtual void notice();
 
 	// Java: public void yell(String str) (:1205-1208)
 	void yell(const spd::String& str);

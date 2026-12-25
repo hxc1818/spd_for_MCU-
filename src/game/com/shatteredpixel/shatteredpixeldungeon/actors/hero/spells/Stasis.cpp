@@ -203,13 +203,7 @@ bool Stasis::StasisBuff::act() {
 	// Java: GameScene.add(stasisAlly) (:164). Headless: the mob joins the
 	// level's set; with a real scene it is also scheduled and aligned to the
 	// next whole turn (GameScene.java:1176-1185).
-	level.mobs.add(stasisAlly);
-	const float delay = std::ceil(Actor::now()) - Actor::now();
-	if (scenes::GameScene::scene != nullptr) {
-		// scene.addMobSprite(stasisAlly) -- the sprite layer.
-		Actor::addDelayed(stasisAlly, delay);
-		stasisAlly->spendToWhole();
-	}
+	scenes::GameScene::add(stasisAlly);
 
 	// Java (:166-168): DirectableAlly.clearDefensingPos(). DirectableAlly is
 	// unported, so there is no leader state to clear yet.

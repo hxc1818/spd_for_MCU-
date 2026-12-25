@@ -94,6 +94,7 @@ namespace ui {
 class ActionIndicator;
 class AttackIndicator;
 class Banner;
+class BossHealthBar;
 class CharHealthIndicator;
 class GameLog;
 class InventoryPane;
@@ -620,6 +621,7 @@ private:
 
 	// Real HUD panes (Java GameScene fields status/log/toolbar/attack).
 	spd::Ref<ui::StatusPane> statusPane_;
+	spd::Ref<ui::BossHealthBar> bossHealthBar_;
 	spd::Ref<ui::Toolbar> toolbar_;
 	spd::Ref<ui::GameLog> gameLog_;
 	spd::Ref<ui::AttackIndicator> attackIndicator_;

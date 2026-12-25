@@ -171,26 +171,7 @@ int32_t pathDistanceAt(int32_t cell, const char* where) {
 // M1 GameScene port has no add(Mob), so its level and scheduler halves are
 // reproduced here -- the same seam Ghoul.cpp and Swarm.cpp document.
 void gameSceneAdd(const spd::Ref<Mob>& mob, float delay) {
-	if (!Dungeon::level) {
-		spd::throwJavaException(
-			"NullPointerException",
-			"GameScene::add(): Dungeon.level is null (Java NPEs at "
-			"Dungeon.level.mobs, GameScene.java:1177)");
-	}
-	Dungeon::level->mobs.add(mob);
-
-	// Java: delay = (float)Math.ceil(Actor.now() + delay) - Actor.now();
-	delay = static_cast<float>(
-	            std::ceil(static_cast<double>(Actor::now() + delay))) -
-	        Actor::now();
-
-	if (scenes::GameScene::scene != nullptr) {
-		// Java: scene.addMobSprite(mob); -- rendering only (the sprite
-		// package is unported); the scheduler half below is what the game
-		// logic needs.
-		Actor::addDelayed(mob, delay);
-		mob->spendToWhole();
-	}
+	scenes::GameScene::add(mob, delay);
 }
 
 // Registered by hand, so the generated registry drops their stubs. The

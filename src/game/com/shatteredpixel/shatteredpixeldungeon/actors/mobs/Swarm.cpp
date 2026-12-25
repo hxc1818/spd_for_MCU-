@@ -151,18 +151,7 @@ int32_t Swarm::defenseProc(Char* enemy, int32_t damage) {
 			//       Actor.addDelayed(mob, delay);
 			//       mob.spendToWhole();
 			//   }
-			level.mobs.add(clone);
-			const float delay =
-				static_cast<float>(std::ceil(
-					static_cast<double>(Actor::now() + SPLIT_DELAY))) -
-				Actor::now();
-			if (scenes::GameScene::scene != nullptr) {
-				// Java: scene.addMobSprite(clone) -- rendering only (the
-				// sprite package is unported); the scheduler half below is
-				// what the game logic needs.
-				Actor::addDelayed(clone, delay);
-				clone->spendToWhole();
-			}
+			scenes::GameScene::add(clone, SPLIT_DELAY);
 
 			// Java: clone.HP = (HP - damage) / 2; (:110) -- after the level add,
 			// as Java's comment explains (ascension reads HP on add).
