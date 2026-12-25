@@ -25,48 +25,44 @@ constexpr float kTileSize = static_cast<float>(
 }  // namespace
 
 Emitter* CellEmitter::floor(int cell) {
-	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
-
 	Emitter* emitter = scenes::GameScene::floorEmitter();
 	if (emitter == nullptr) {
 		return nullptr;
 	}
+	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
 	emitter->pos(p.x, p.y, kTileSize, kTileSize);
 
 	return emitter;
 }
 
 Emitter* CellEmitter::get(int cell) {
-	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
-
 	Emitter* emitter = scenes::GameScene::emitter();
 	if (emitter == nullptr) {
 		return nullptr;
 	}
+	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
 	emitter->pos(p.x, p.y, kTileSize, kTileSize);
 
 	return emitter;
 }
 
 Emitter* CellEmitter::center(int cell) {
-	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
-
 	Emitter* emitter = scenes::GameScene::emitter();
 	if (emitter == nullptr) {
 		return nullptr;
 	}
+	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
 	emitter->pos(p.x + kTileSize / 2.0f, p.y + kTileSize / 2.0f);
 
 	return emitter;
 }
 
 Emitter* CellEmitter::bottom(int cell) {
-	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
-
 	Emitter* emitter = scenes::GameScene::emitter();
 	if (emitter == nullptr) {
 		return nullptr;
 	}
+	const PointF p = tiles::DungeonTilemap::tileToWorld(cell);
 	emitter->pos(p.x, p.y + kTileSize, kTileSize, 0.0f);
 
 	return emitter;

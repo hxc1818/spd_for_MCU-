@@ -411,6 +411,7 @@ void testCorruptionResistance() {
 	const spd::Ref<TestMob> plain = spd::makeRef<TestMob>();
 	plain->HT = 100;
 	plain->HP = 100;
+	plain->EXP = 0;
 	// 1 + 0 (no ascension), times 1+4*1^2.
 	checkNear(probe.enemyResist(*plain), 5.0f, "full health is 5x resist");
 
@@ -469,6 +470,7 @@ void testCorruptionResistance() {
 	const spd::Ref<NamedMob> swarm = spd::makeRef<NamedMob>(kSwarm);
 	swarm->HT = 100;
 	swarm->HP = 100;
+	swarm->EXP = 0;
 	// 1 -> forced to 4, times 5.
 	checkNear(probe.enemyResist(*swarm), 20.0f,
 	          "a Swarm is forced to at least 4");
