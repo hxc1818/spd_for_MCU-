@@ -2,6 +2,8 @@
 // Regrowth (SPN v4.0.3), implementation. Regrowth.h owns the scope and the
 // guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Regrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/LeafParticle.h"
 
 #include <cstdint>
 #include <cstring>
@@ -132,11 +134,7 @@ void Regrowth::use(effects::BlobEmitter* emitter) {
 			"Regrowth.java:79)");
 	}
 	// Java: emitter.start( LeafParticle.LEVEL_SPECIFIC, 0.2f, 0 );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Regrowth::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::start and effects.particles.LeafParticle are not ported "
-		"(Regrowth.java:79)");
+	emitter->start(effects::particles::LeafParticle::LEVEL_SPECIFIC, 0.2f, 0);
 }
 
 const char* Regrowth::javaClassName() const {

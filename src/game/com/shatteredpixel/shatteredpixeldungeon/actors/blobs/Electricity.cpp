@@ -2,6 +2,8 @@
 // Electricity (SPN v4.0.3), implementation. Electricity.h owns the scope and
 // the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SparkParticle.h"
 
 #include <cstdint>
 #include <cstring>
@@ -242,11 +244,7 @@ void Electricity::use(effects::BlobEmitter* emitter) {
 			"Electricity.java:121)");
 	}
 	// Java: emitter.start( SparkParticle.FACTORY, 0.05f, 0 );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Electricity::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::start and effects.particles.SparkParticle are not "
-		"ported (Electricity.java:121)");
+	emitter->start(effects::particles::SparkParticle::FACTORY, 0.05f, 0);
 }
 
 // Java: @Override public String tileDesc() (:124-127).

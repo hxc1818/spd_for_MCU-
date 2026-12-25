@@ -2,6 +2,8 @@
 // SmokeScreen (SPN v4.0.3), implementation. SmokeScreen.h owns the scope and
 // the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SmokeScreen.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -45,11 +47,7 @@ void SmokeScreen::use(effects::BlobEmitter* emitter) {
 			"SmokeScreen.java:33)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.SMOKE ), 0.1f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"SmokeScreen::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported (SmokeScreen."
-		"java:33)");
+	emitter->pour(effects::Speck::factory(effects::Speck::SMOKE), 0.1f);
 }
 
 // Java: @Override public String tileDesc() (:36-39).

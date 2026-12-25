@@ -1,6 +1,8 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.actors.blobs.
 // Alchemy (SPN v4.0.3), implementation. Alchemy.h owns the scope and guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Alchemy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstring>
 #include <vector>
@@ -104,11 +106,8 @@ void Alchemy::use(effects::BlobEmitter* emitter) {
 			"Alchemy::use: emitter is null (Java NPE'd at emitter.start, "
 			"Alchemy.java:60)");
 	}
-	// effects.Speck / SpeckParticle are not ported.
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Alchemy::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::start and effects.Speck are not ported (Alchemy.java:60)");
+	// Java: emitter.start( Speck.factory( Speck.BUBBLE ), 0.33f, 0 );
+	emitter->start(effects::Speck::factory(effects::Speck::BUBBLE), 0.33f, 0);
 }
 
 const char* Alchemy::javaClassName() const {

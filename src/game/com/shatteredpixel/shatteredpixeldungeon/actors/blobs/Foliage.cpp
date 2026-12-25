@@ -1,6 +1,8 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.actors.blobs.
 // Foliage (SPN v4.0.3), implementation. Foliage.h owns the scope and guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Foliage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShaftParticle.h"
 
 #include <cstdint>
 #include <cstring>
@@ -196,11 +198,7 @@ void Foliage::use(effects::BlobEmitter* emitter) {
 			"Foliage.java:98)");
 	}
 	// Java: emitter.start( ShaftParticle.FACTORY, 0.9f, 0 );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Foliage::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::start and effects.particles.ShaftParticle are not "
-		"ported (Foliage.java:98)");
+	emitter->start(effects::particles::ShaftParticle::FACTORY, 0.9f, 0);
 }
 
 // Java: @Override public String tileDesc() (:101-104).

@@ -2,6 +2,9 @@
 // Freezing (SPN v4.0.3), implementation. Freezing.h owns the scope and the
 // guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SnowParticle.h"
 
 #include <cstdint>
 #include <cstring>
@@ -266,11 +269,10 @@ bool Freezing::affect(int32_t cell) {
 
 	if (boolAt(level.heroFOV, cell, "Freezing::affect")) {
 		// Java: CellEmitter.get( cell ).start( SnowParticle.FACTORY, 0.2f, 6 );
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Freezing::affect: com.shatteredpixel.shatteredpixeldungeon."
-			"effects.CellEmitter and effects.particles.SnowParticle are not "
-			"ported (Freezing.java:135)");
+		if (watabou::noosa::particles::Emitter* const e =
+		        effects::CellEmitter::get(cell)) {
+			e->start(effects::particles::SnowParticle::FACTORY, 0.2f, 6);
+		}
 	}
 	return false;
 }
@@ -286,11 +288,7 @@ void Freezing::use(effects::BlobEmitter* emitter) {
 			"Freezing.java:99)");
 	}
 	// Java: emitter.start( SnowParticle.FACTORY, 0.05f, 0 );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Freezing::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::start and effects.particles.SnowParticle are not "
-		"ported (Freezing.java:99)");
+	emitter->start(effects::particles::SnowParticle::FACTORY, 0.05f, 0);
 }
 
 // Java: @Override public String tileDesc() (:102-105).

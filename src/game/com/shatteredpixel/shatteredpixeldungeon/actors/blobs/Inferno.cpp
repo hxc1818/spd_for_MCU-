@@ -2,6 +2,8 @@
 // Inferno (SPN v4.0.3), implementation. Inferno.h owns the scope and the
 // guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Inferno.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -212,11 +214,8 @@ void Inferno::use(effects::BlobEmitter* emitter) {
 			"Inferno.java:90)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.INFERNO, true ), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Inferno::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported "
-		"(Inferno.java:90)");
+	emitter->pour(effects::Speck::factory(effects::Speck::INFERNO, true),
+	              0.4f);
 }
 
 // Java: @Override public String tileDesc() (:93-96).

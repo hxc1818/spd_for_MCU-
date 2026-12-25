@@ -2,6 +2,8 @@
 // StormCloud (SPN v4.0.3), implementation. StormCloud.h owns the scope and
 // the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StormCloud.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -127,11 +129,7 @@ void StormCloud::use(effects::BlobEmitter* emitter) {
 			"StormCloud.java:64)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.STORM ), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"StormCloud::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported (StormCloud.java:"
-		"64)");
+	emitter->pour(effects::Speck::factory(effects::Speck::STORM), 0.4f);
 }
 
 // Java: @Override public String tileDesc() (:67-70).

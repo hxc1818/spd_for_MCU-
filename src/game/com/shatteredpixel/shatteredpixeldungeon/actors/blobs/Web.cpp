@@ -1,6 +1,8 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.actors.blobs.
 // Web (SPN v4.0.3), implementation. Web.h owns the scope and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/WebParticle.h"
 
 #include <cstdint>
 #include <cstring>
@@ -209,11 +211,7 @@ void Web::use(effects::BlobEmitter* emitter) {
 			"Web.java:76)");
 	}
 	// Java: emitter.pour( WebParticle.FACTORY, 0.25f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Web::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.particles.WebParticle are not ported "
-		"(Web.java:76)");
+	emitter->pour(effects::particles::WebParticle::FACTORY, 0.25f);
 }
 
 // Java: @Override public String tileDesc() (:110-113).

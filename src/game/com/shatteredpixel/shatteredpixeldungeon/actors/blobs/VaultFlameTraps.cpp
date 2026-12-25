@@ -2,6 +2,8 @@
 // VaultFlameTraps (SPN v4.0.3), implementation. VaultFlameTraps.h owns the
 // scope, the representation decisions and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -265,10 +267,8 @@ void VaultFlameTraps::use(effects::BlobEmitter* emitter) {
 	}
 	// Java: emitter.bound.set(0.4f, 0.4f, 0.6f, 0.6f);
 	//       emitter.pour( ElmoParticle.FACTORY, 0.3f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"VaultFlameTraps::use: effects.BlobEmitter::bound/pour and "
-		"ElmoParticle are not ported (VaultFlameTraps.java:176-177)");
+	emitter->bound.set(0.4f, 0.4f, 0.6f, 0.6f);
+	emitter->pour(effects::particles::ElmoParticle::FACTORY, 0.3f);
 }
 
 // Java: @Override public String tileDesc() (:180-183).

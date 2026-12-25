@@ -2,6 +2,8 @@
 // ConfusionGas (SPN v4.0.3), implementation. ConfusionGas.h owns the scope
 // and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ConfusionGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -117,11 +119,8 @@ void ConfusionGas::use(effects::BlobEmitter* emitter) {
 			"ConfusionGas.java:58)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.CONFUSION, true ), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ConfusionGas::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported (ConfusionGas."
-		"java:58)");
+	emitter->pour(effects::Speck::factory(effects::Speck::CONFUSION, true),
+	              0.4f);
 }
 
 // Java: @Override public String tileDesc() (:61-64).

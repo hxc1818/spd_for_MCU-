@@ -2,6 +2,8 @@
 // ParalyticGas (SPN v4.0.3), implementation. ParalyticGas.h owns the scope
 // and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ParalyticGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -110,11 +112,7 @@ void ParalyticGas::use(effects::BlobEmitter* emitter) {
 			"ParalyticGas.java:62)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.PARALYSIS ), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ParalyticGas::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported (ParalyticGas."
-		"java:62)");
+	emitter->pour(effects::Speck::factory(effects::Speck::PARALYSIS), 0.4f);
 }
 
 // Java: @Override public String tileDesc() (:65-68).

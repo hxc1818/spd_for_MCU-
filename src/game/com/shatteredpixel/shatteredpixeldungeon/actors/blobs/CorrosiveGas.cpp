@@ -2,6 +2,8 @@
 // CorrosiveGas (SPN v4.0.3), implementation. CorrosiveGas.h owns the scope
 // and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/CorrosiveGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -158,11 +160,7 @@ void CorrosiveGas::use(effects::BlobEmitter* emitter) {
 			"CorrosiveGas.java:98)");
 	}
 	// Java: emitter.pour( Speck.factory(Speck.CORROSION), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"CorrosiveGas::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported (CorrosiveGas."
-		"java:98)");
+	emitter->pour(effects::Speck::factory(effects::Speck::CORROSION), 0.4f);
 }
 
 // Java: @Override public String tileDesc() (:101-104).

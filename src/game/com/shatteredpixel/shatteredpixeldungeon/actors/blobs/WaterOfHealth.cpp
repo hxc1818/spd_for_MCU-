@@ -2,6 +2,8 @@
 // WaterOfHealth (SPN v4.0.3), implementation. WaterOfHealth.h owns the scope
 // and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfHealth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstring>
 
@@ -233,10 +235,7 @@ void WaterOfHealth::use(effects::BlobEmitter* emitter) {
 			"WaterOfHealth.java:109)");
 	}
 	// Java: emitter.start( Speck.factory( Speck.HEALING ), 0.5f, 0 );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"WaterOfHealth::use: effects.BlobEmitter and effects.Speck are not "
-		"ported (WaterOfHealth.java:109)");
+	emitter->start(effects::Speck::factory(effects::Speck::HEALING), 0.5f, 0);
 }
 
 // Java: @Override public String tileDesc() (:112-115)

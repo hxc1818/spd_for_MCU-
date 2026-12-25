@@ -570,10 +570,23 @@ void BitmapText::buildTexture() {
 						const uint32_t texel =
 						    sheet->get(glyph.left + col, row);
 						if ((texel >> 24) != 0) {
-							const uint32_t tinted =
-							    isHl ? ((texel & 0xFF000000u) |
-							            (highlightColor_ & 0x00FFFFFFu))
-							         : texel;
+							uint32_t tinted = texel;
+							if (isHl) {
+								const uint32_t a = texel & 0xFF000000u;
+								const uint32_t r =
+								    (((texel >> 16) & 0xFFu) *
+								     ((highlightColor_ >> 16) & 0xFFu)) /
+								    255u;
+								const uint32_t g =
+								    (((texel >> 8) & 0xFFu) *
+								     ((highlightColor_ >> 8) & 0xFFu)) /
+								    255u;
+								const uint32_t b =
+								    ((texel & 0xFFu) *
+								     (highlightColor_ & 0xFFu)) /
+								    255u;
+								tinted = a | (r << 16) | (g << 8) | b;
+							}
 							bitmap_->set(pen + col, gy + row, tinted);
 						}
 					}

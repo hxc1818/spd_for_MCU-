@@ -138,7 +138,8 @@ int main() {
 		content->setSize(250, 300);
 		auto pane = spd::makeRef<ProbePane>(content);
 
-		checkEq(pane->length, 1, "the constructor adds only the content");
+		checkEq(pane->length, 3,
+		        "the constructor adds content, controller, and thumb");
 		check(pane->get(0) == content, "the content is added to the back");
 
 		pane->init();

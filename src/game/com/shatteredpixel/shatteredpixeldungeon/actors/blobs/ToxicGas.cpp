@@ -2,6 +2,8 @@
 // ToxicGas (SPN v4.0.3), implementation. ToxicGas.h owns the scope and the
 // guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -98,11 +100,7 @@ void ToxicGas::use(effects::BlobEmitter* emitter) {
 			"ToxicGas.java:62)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.TOXIC ), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ToxicGas::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported (ToxicGas.java:"
-		"62)");
+	emitter->pour(effects::Speck::factory(effects::Speck::TOXIC), 0.4f);
 }
 
 // Java: @Override public String tileDesc() (:65-68).

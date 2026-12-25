@@ -2,6 +2,8 @@
 // StenchGas (SPN v4.0.3), implementation. StenchGas.h owns the scope and the
 // guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StenchGas.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -142,11 +144,7 @@ void StenchGas::use(effects::BlobEmitter* emitter) {
 			"StenchGas.java:72)");
 	}
 	// Java: emitter.pour( Speck.factory(Speck.STENCH), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"StenchGas::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported (StenchGas.java:"
-		"72)");
+	emitter->pour(effects::Speck::factory(effects::Speck::STENCH), 0.4f);
 }
 
 // Java: @Override public String tileDesc() (:75-78).

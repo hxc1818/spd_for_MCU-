@@ -2,6 +2,8 @@
 // Blizzard (SPN v4.0.3), implementation. Blizzard.h owns the scope and the
 // guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blizzard.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -165,11 +167,8 @@ void Blizzard::use(effects::BlobEmitter* emitter) {
 			"Blizzard.java:67)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.BLIZZARD, true ), 0.4f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Blizzard::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.Speck are not ported "
-		"(Blizzard.java:67)");
+	emitter->pour(effects::Speck::factory(effects::Speck::BLIZZARD, true),
+	              0.4f);
 }
 
 // Java: @Override public String tileDesc() (:70-73).

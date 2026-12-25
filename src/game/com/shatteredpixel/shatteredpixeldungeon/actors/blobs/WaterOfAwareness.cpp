@@ -2,6 +2,8 @@
 // WaterOfAwareness (SPN v4.0.3), implementation. WaterOfAwareness.h owns the
 // scope and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfAwareness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Speck.h"
 
 #include <cstdint>
 #include <cstring>
@@ -220,10 +222,7 @@ void WaterOfAwareness::use(effects::BlobEmitter* emitter) {
 			"WaterOfAwareness.java:97)");
 	}
 	// Java: emitter.pour( Speck.factory( Speck.QUESTION ), 0.3f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"WaterOfAwareness::use: effects.BlobEmitter and effects.Speck are not "
-		"ported (WaterOfAwareness.java:97)");
+	emitter->pour(effects::Speck::factory(effects::Speck::QUESTION), 0.3f);
 }
 
 // Java: @Override public String tileDesc() (:100-103)

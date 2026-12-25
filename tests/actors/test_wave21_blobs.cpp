@@ -637,12 +637,13 @@ void fatalSmokeScreenUseNull() {
 	smoke->use(nullptr);
 }
 
-void fatalFreezingAffectHeroFov() {
+void testFreezingAffectHeroFovHeadless() {
 	const spd::Ref<TestLevel> level = spd::makeRef<TestLevel>();
 	level->setSize(5, 5);
 	spdn::Dungeon::level = level;
 	level->heroFOV[12] = 1;
-	blobs::Freezing::affect(12);
+	check(!blobs::Freezing::affect(12),
+	      "Freezing::affect succeeds headless on a heroFOV cell");
 }
 
 void fatalFreezingEvolveOutOfBounds() {
@@ -665,7 +666,6 @@ const Case kFatalCases[] = {
 	{"confusiongas-use-null", fatalConfusionGasUseNull},
 	{"freezing-use-null", fatalFreezingUseNull},
 	{"smokescreen-use-null", fatalSmokeScreenUseNull},
-	{"freezing-affect-herofov", fatalFreezingAffectHeroFov},
 	{"freezing-evolve-oob", fatalFreezingEvolveOutOfBounds},
 };
 
@@ -740,6 +740,7 @@ int main(int argc, char** argv) {
 	testFreezingAffect();
 	testFreezingAffectClearsFire();
 	testFreezingAffectClearsEternalFire();
+	testFreezingAffectHeroFovHeadless();
 
 	const std::string exe = selfExePath();
 	if (exe.empty()) {

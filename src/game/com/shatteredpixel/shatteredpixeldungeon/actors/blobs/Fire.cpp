@@ -1,6 +1,10 @@
 // SPD-MCU -- port of com.shatteredpixel.shatteredpixeldungeon.actors.blobs.
 // Fire (SPN v4.0.3), implementation. Fire.h owns the scope and the guards.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
 
 #include <cstdint>
 #include <cstring>
@@ -33,6 +37,8 @@ const char* const kName =
 // the interaction is looked up by this exact registry name (see Fire.h).
 const char* const kFreezingName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Freezing";
+const char* const kBurningName =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning";
 
 // Freezing is named here only as a string, so this TU would otherwise
 // reference no out-of-line Freezing symbol. A static library then drops
@@ -185,11 +191,15 @@ void Fire::burn(int32_t pos) {
 	// (Char.cpp documents that).
 	if (ch != nullptr && !ch->isImmune(Char::DamageSource(kName))) {
 		// Java: Buff.affect( ch, Burning.class ).reignite( ch );
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Fire::burn: com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
-			"Burning is not ported (Java: Buff.affect(ch, Burning.class)."
-			"reignite(ch), Fire.java:102)");
+		if (ch->weak_from_this().expired()) {
+			spd::throwJavaException(
+				"IllegalStateException",
+				"Fire::burn: target char has no shared owner");
+		}
+		const spd::Ref<Char> target =
+			std::static_pointer_cast<Char>(ch->shared_from_this());
+		buffs::Buff::affect<buffs::Burning>(target, kBurningName)
+			->reignite(*ch);
 	}
 
 	const spd::Ref<items::Heap> heap = level.heaps.get(pos);
@@ -214,11 +224,7 @@ void Fire::use(effects::BlobEmitter* emitter) {
 			"Fire.java:119)");
 	}
 	// Java: emitter.pour( FlameParticle.FACTORY, 0.03f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Fire::use: com.shatteredpixel.shatteredpixeldungeon.effects."
-		"BlobEmitter::pour and effects.particles.FlameParticle are not ported "
-		"(Fire.java:119)");
+	emitter->pour(effects::particles::FlameParticle::FACTORY, 0.03f);
 }
 
 // Java: @Override public String tileDesc() (:122-125).
