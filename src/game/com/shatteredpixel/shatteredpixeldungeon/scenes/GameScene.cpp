@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/GamesInProgress.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.h"
@@ -38,7 +39,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Journal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
@@ -46,6 +49,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DiscardedItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
@@ -93,6 +97,7 @@
 #include "game/com/watabou/input/ControllerHandler.h"
 #include "game/com/watabou/input/KeyBindings.h"
 #include "game/com/watabou/input/PointerEvent.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/Bitmap.h"
 #include "game/com/watabou/noosa/Camera.h"
 #include "game/com/watabou/noosa/SkinnedBlock.h"
@@ -2076,6 +2081,123 @@ void GameScene::create() {
 
 	// Java updates the fog once the level is in place (:1369/:1384).
 	updateFog();
+
+	// Java (:608-728): arrival log lines, unspent talent reminder, floor
+	// feeling/landmark notes, and champion enemy warning.
+	if (InterlevelScene::mode != InterlevelScene::Mode::NONE) {
+		if (Dungeon::depth == Statistics::deepestFloor &&
+		    (InterlevelScene::mode == InterlevelScene::Mode::DESCEND ||
+		     InterlevelScene::mode == InterlevelScene::Mode::FALL)) {
+			utils::GLog::h(messages::Messages::get(&kGameSceneMessages,
+			                                      "descend", Dungeon::depth));
+			watabou::noosa::Sample::instance().play(Assets::Sounds::DESCEND);
+		} else if (InterlevelScene::mode == InterlevelScene::Mode::RESET) {
+			utils::GLog::h(
+			    messages::Messages::get(&kGameSceneMessages, "warp"));
+		} else if (InterlevelScene::mode == InterlevelScene::Mode::RESURRECT) {
+			utils::GLog::h(messages::Messages::get(&kGameSceneMessages,
+			                                      "resurrect", Dungeon::depth));
+		} else {
+			utils::GLog::h(messages::Messages::get(&kGameSceneMessages,
+			                                      "return", Dungeon::depth));
+		}
+
+		if (Dungeon::hero != nullptr) {
+			bool unspentTalents = false;
+			for (int32_t i = 1;
+			     i <= static_cast<int32_t>(Dungeon::hero->talents.size());
+			     ++i) {
+				if (Dungeon::hero->talentPointsAvailable(i) > 0) {
+					unspentTalents = true;
+					break;
+				}
+			}
+			if (unspentTalents) {
+				utils::GLog::newLine();
+				utils::GLog::w(messages::Messages::get(
+				    Dungeon::hero->messageClass(), "unspent"));
+				ui::StatusPane::talentBlink = 10.0f;
+				windows::WndHero::lastIdx = 1;
+			}
+		}
+
+		if (Dungeon::level != nullptr) {
+			const levels::Level::Feeling feeling = Dungeon::level->feeling;
+			if (feeling != levels::Level::Feeling::NONE) {
+				utils::GLog::w(levels::Level::feelingDesc(feeling));
+			}
+			if (journal::Notes::recordsLoaded) {
+				switch (feeling) {
+					case levels::Level::Feeling::CHASM:
+						journal::Notes::add(
+						    journal::Notes::Landmark::CHASM_FLOOR);
+						break;
+					case levels::Level::Feeling::WATER:
+						journal::Notes::add(
+						    journal::Notes::Landmark::WATER_FLOOR);
+						break;
+					case levels::Level::Feeling::GRASS:
+						journal::Notes::add(
+						    journal::Notes::Landmark::GRASS_FLOOR);
+						break;
+					case levels::Level::Feeling::DARK:
+						journal::Notes::add(
+						    journal::Notes::Landmark::DARK_FLOOR);
+						break;
+					case levels::Level::Feeling::LARGE:
+						journal::Notes::add(
+						    journal::Notes::Landmark::LARGE_FLOOR);
+						break;
+					case levels::Level::Feeling::TRAPS:
+						journal::Notes::add(
+						    journal::Notes::Landmark::TRAPS_FLOOR);
+						break;
+					case levels::Level::Feeling::SECRETS:
+						journal::Notes::add(
+						    journal::Notes::Landmark::SECRETS_FLOOR);
+						break;
+					default:
+						break;
+				}
+			}
+
+			static const messages::MessageClass kChampionEnemyMessages{
+				"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+				"ChampionEnemy",
+				nullptr};
+			for (const spd::Ref<actors::mobs::Mob>& mob :
+			     Dungeon::level->mobs) {
+				if (mob != nullptr &&
+				    mob->buff("com.shatteredpixel.shatteredpixeldungeon.actors."
+				              "buffs.ChampionEnemy") != nullptr) {
+					utils::GLog::w(messages::Messages::get(
+					    &kChampionEnemyMessages, "warn"));
+				}
+			}
+		}
+
+		InterlevelScene::mode = InterlevelScene::Mode::NONE;
+	}
+
+	// Java (:730-746): tutorial hint on a fresh intro run. Deliberately leaves
+	// toolbar_, statusPane_, and inventory visible so the HUD remains usable
+	// immediately.
+	if (SPDSettings::intro()) {
+		if (journal::Document::isPageFound(
+		        journal::Document::ADVENTURERS_GUIDE,
+		        spd::String(journal::Document::GUIDE_INTRO))) {
+			GameScene::flashForDocument(journal::Document::ADVENTURERS_GUIDE,
+			                            journal::Document::GUIDE_INTRO);
+		} else if (SPDSettings::interfaceSize() == 0) {
+			ui::GameLog::wipe();
+			utils::GLog::p(messages::Messages::get(&kGameSceneMessages,
+			                                      "tutorial_move_mobile"));
+		} else {
+			ui::GameLog::wipe();
+			utils::GLog::p(messages::Messages::get(&kGameSceneMessages,
+			                                      "tutorial_move_desktop"));
+		}
+	}
 
 	// Java (:760): the inventory pane remembers whether it was shown.
 	if (!invVisible) toggleInvPane();

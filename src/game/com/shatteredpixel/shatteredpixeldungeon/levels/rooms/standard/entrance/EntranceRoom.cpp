@@ -8,6 +8,10 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/GuidePage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/journal/Guidebook.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Document.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
@@ -35,6 +39,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/StatuesEntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/WaterBridgeEntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleWallEntranceRoom.h"
+#include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -121,17 +126,54 @@ void EntranceRoom::paint(Level& level) {
 }
 
 // Java: public static void placeEarlyGuidePages(Level level, Room r)
-// (:102-133)
-//
-// TODO: port Document (ADVENTURERS_GUIDE, GUIDE_INTRO, GUIDE_SEARCHING),
-// Guidebook, GuidePage, SPDSettings.intro() and Level::drop(). Until then the
-// guide pages cannot be placed, and the method is a no-op: it draws no random
-// numbers, so the generator stack stays balanced and level generation is not
-// perturbed. The Java body pushes a separate generator around its two
-// placements; restore that push/pop together with the page code.
+// (:102-133). Uses a separate generator so meta progression does not affect
+// level generation.
 void EntranceRoom::placeEarlyGuidePages(Level& level, Room& r) {
-	(void)level;
-	(void)r;
+	using watabou::utils::Point;
+	using watabou::utils::Random;
+
+	Random::pushGenerator();
+
+	// places the first guidebook page on floor 1
+	if (Dungeon::depth == 1 &&
+	    (!journal::Document::isPageRead(
+	         journal::Document::ADVENTURERS_GUIDE,
+	         spd::String(journal::Document::GUIDE_INTRO)) ||
+	     SPDSettings::intro())) {
+		int pos;
+		do {
+			// can't be on bottom row of tiles
+			const int32_t x = Random::IntRange(r.left + 1, r.right - 1);
+			const int32_t y = Random::IntRange(r.top + 1, r.bottom - 2);
+			pos = level.pointToCell(Point(x, y));
+		} while (pos == level.entrance() ||
+		         level.map[static_cast<size_t>(pos)] == Terrain::REGION_DECO);
+		level.drop(spd::makeRef<items::journal::Guidebook>(), pos);
+		journal::Document::deletePage(
+		    journal::Document::ADVENTURERS_GUIDE,
+		    spd::String(journal::Document::GUIDE_INTRO));
+	}
+
+	// places the third guidebook page on floor 2
+	if (Dungeon::depth == 2 &&
+	    !journal::Document::isPageFound(
+	        journal::Document::ADVENTURERS_GUIDE,
+	        spd::String(journal::Document::GUIDE_SEARCHING))) {
+		int pos;
+		do {
+			// can't be on bottom row of tiles
+			const int32_t x = Random::IntRange(r.left + 1, r.right - 1);
+			const int32_t y = Random::IntRange(r.top + 1, r.bottom - 2);
+			pos = level.pointToCell(Point(x, y));
+		} while (pos == level.entrance() ||
+		         level.map[static_cast<size_t>(pos)] == Terrain::REGION_DECO);
+		spd::Ref<items::journal::GuidePage> p =
+		    spd::makeRef<items::journal::GuidePage>();
+		p->page(spd::String(journal::Document::GUIDE_SEARCHING));
+		level.drop(p, pos);
+	}
+
+	Random::popGenerator();
 }
 
 // Java: public static StandardRoom createEntrance() (:184-186)

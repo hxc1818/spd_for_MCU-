@@ -109,6 +109,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/AttackIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AlchemyScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
@@ -852,9 +853,9 @@ void Hero::ready() {
 	ready_ = true;
 	canSelfTrample_ = true;
 
-	// Java: AttackIndicator.updateState(); GameScene.ready(); -- UI-only,
-	// no headless state.
-	//
+	ui::AttackIndicator::updateState();
+	scenes::GameScene::ready();
+
 	// Java (:961-993): the VaultLevel injury warning. VaultLevel,
 	// SPDSettings and Statistics are ported, but the warning itself is a
 	// WndOptions/ImpSprite window shown through ShatteredPixelDungeon's
@@ -2728,7 +2729,7 @@ void Hero::onAttackComplete() {
 	// stays alive by scope.
 	const spd::Ref<Char> targetRef = attackTarget_->weak_from_this().lock();
 
-	// Java: AttackIndicator.target(attackTarget); -- UI-only.
+	ui::AttackIndicator::target(attackTarget_);
 
 	const bool wasEnemy =
 		attackTarget_->alignment == Alignment::ENEMY ||

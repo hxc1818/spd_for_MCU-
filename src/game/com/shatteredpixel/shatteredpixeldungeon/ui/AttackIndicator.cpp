@@ -33,7 +33,6 @@ AttackIndicator::AttackIndicator() : Tag(DangerIndicator::COLOR) {
 	lastTarget = nullptr;
 
 	setSize(SIZE, SIZE);
-	visible = false;
 	enable(false);
 }
 
@@ -49,7 +48,10 @@ watabou::input::GameAction AttackIndicator::keyAction() {
 }
 
 // Java: @Override protected void createChildren() (:72-75)
-void AttackIndicator::createChildren() { Tag::createChildren(); }
+void AttackIndicator::createChildren() {
+	Tag::createChildren();
+	tagVisible(false);
+}
 
 // Java: @Override protected synchronized void layout() (:77-87)
 void AttackIndicator::layout() {
