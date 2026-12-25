@@ -4,19 +4,25 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.h"
 
 #include <cstring>
+#include <vector>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/generated_food.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -100,10 +106,10 @@ spd::Ref<Char> requireCharRef(Char& ch, const char* where) {
 	return ref;
 }
 
-// Java (:63-85): the hero-inventory freeze. The scan is ported; the freeze
-// itself is the guarded tail below.
-void freezeHeroItems(hero::Hero& heroChar) {
-	spd::ArrayList<spd::Ref<items::Item>> freezable;
+// Java (:63-85): the hero-inventory freeze.
+void freezeHeroItems(hero::Hero& heroChar,
+                     const messages::MessageClass* msgClass) {
+	std::vector<spd::Ref<items::Item>> freezable;
 	// does not reach inside of containers
 	if (!heroChar.belongings.lostInventory()) {
 		for (const spd::Ref<items::Item>& i :
@@ -112,24 +118,35 @@ void freezeHeroItems(hero::Hero& heroChar) {
 			if (!i->unique &&
 			    (i->isInstanceOf(kPotion) ||
 			     i->isInstanceOf(kMysteryMeat))) {
-				freezable.add(i);
+				freezable.push_back(i);
 			}
 		}
 	}
 
-	if (!freezable.isEmpty()) {
-		// Java: Item toFreeze = Random.element(freezable).detach(backpack);
-		//       GLog.w(Messages.capitalize(Messages.get(this, "freezes",
-		//                                         toFreeze.title())));
-		//       Potion -> ((Potion) toFreeze).shatter(hero.pos);
-		//       MysteryMeat -> new FrozenCarpaccio() and collect(backpack)
-		//                       or Dungeon.level.drop(...).sprite.drop();
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Frost::attachTo: freezing a hero item needs Item::detachAll "
-			"(quickslot and Bag::grabItems), GLog, Potion::shatter "
-			"(Splash/GLog/Sample) and the meat replacement's Item::collect "
-			"/ Dungeon::level.drop (Frost.java:75-84)");
+	if (!freezable.empty()) {
+		const spd::Ref<items::Item>* const picked =
+			watabou::utils::Random::element(freezable);
+		const spd::Ref<items::Item> toFreeze =
+			(*picked)->detach(&heroChar.belongings.backpack);
+		if (toFreeze != nullptr) {
+			utils::GLog::w(messages::Messages::capitalize(
+				messages::Messages::get(msgClass, "freezes",
+				                        toFreeze->title())));
+			if (toFreeze->isInstanceOf(kPotion)) {
+				static_cast<items::potions::Potion*>(toFreeze.get())
+					->shatter(heroChar.pos);
+			} else if (toFreeze->isInstanceOf(kMysteryMeat)) {
+				const spd::Ref<items::food::FrozenCarpaccio> carpaccio =
+					spd::makeRef<items::food::FrozenCarpaccio>();
+				if (!carpaccio->collect(&heroChar.belongings.backpack)) {
+					const spd::Ref<items::Heap> dropped =
+						Dungeon::level->drop(carpaccio, heroChar.pos);
+					if (dropped != nullptr && dropped->sprite != nullptr) {
+						dropped->sprite->drop();
+					}
+				}
+			}
+		}
 	}
 }
 
@@ -160,7 +177,7 @@ bool Frost::attachTo(Char& target) {
 		// the bandolier there
 		if (!isVaultLevel(level)) {
 			hero::Hero& heroChar = static_cast<hero::Hero&>(target);
-			freezeHeroItems(heroChar);
+			freezeHeroItems(heroChar, messageClass());
 		}
 	} else if (hasJavaClass(target, kThief)) {
 		mobs::Thief& thief = static_cast<mobs::Thief&>(target);

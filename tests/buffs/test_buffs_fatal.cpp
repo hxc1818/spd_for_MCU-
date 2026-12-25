@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Healing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invulnerability.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.h"
@@ -101,13 +102,6 @@ void caseSwarmMobPosOutOfBounds() {
     b->act();
 }
 
-void caseInvisibilityAssassin() {
-    auto hero = spd::makeRef<actors::hero::Hero>();
-    hero->subClass = actors::hero::HeroSubClass::ASSASSIN;
-    auto b = std::make_shared<buffs::Invisibility>();
-    b->attachTo(*hero);
-}
-
 void caseParalysisProcessDamageNullLevel() {
     Dungeon::level = nullptr;
     auto ch = std::make_shared<actors::BuffTestChar>();
@@ -125,30 +119,6 @@ void caseChillDetachNeedsSharedChar() {
     b->attachTo(ch);
 }
 
-// The exact HoldFast name, so Barrier::act's guard sees it.
-class HoldFastLikeBuff : public buffs::Buff {
-public:
-    const char* javaClassName() const override {
-        return "com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast";
-    }
-};
-
-void caseBarrierHoldFast() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::Barrier>();
-    b->attachTo(*ch);
-    auto hf = std::make_shared<HoldFastLikeBuff>();
-    hf->attachTo(*ch);
-    b->act();
-}
-
-void caseHealingVial() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::Healing>();
-    b->attachTo(*ch);
-    b->setHeal(5, 0.0f, 1, true);
-}
-
 struct Case {
     const char* name;
     void (*fn)();
@@ -158,12 +128,9 @@ const Case kCases[] = {
     {"lockedfloor-null-level", caseLockedFloorNullLevel},
     {"swarm-null-level", caseSwarmNullLevel},
     {"swarm-mob-pos-oob", caseSwarmMobPosOutOfBounds},
-    {"invisibility-assassin", caseInvisibilityAssassin},
     {"paralysis-processdamage-null-level",
      caseParalysisProcessDamageNullLevel},
     {"chill-unmanaged-char", caseChillDetachNeedsSharedChar},
-    {"barrier-holdfast", caseBarrierHoldFast},
-    {"healing-vial", caseHealingVial},
 };
 
 // -- parity checks for cases that used to be fatal ---------------------------
@@ -342,6 +309,39 @@ int runParityChecks() {
             std::fprintf(stderr, "FAIL: Poison::attachTo returns true with sprite\n");
             ++failures;
         }
+    }
+
+    // Invisibility::attachTo(ASSASSIN) attaches Preparation
+    {
+        auto hero = spd::makeRef<actors::hero::Hero>();
+        hero->subClass = actors::hero::HeroSubClass::ASSASSIN;
+        auto b = std::make_shared<buffs::Invisibility>();
+        b->attachTo(*hero);
+        if (hero->buff("com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+                       "Preparation") == nullptr) {
+            std::fprintf(stderr,
+                         "FAIL: Invisibility::attachTo(ASSASSIN) attaches "
+                         "Preparation\n");
+            ++failures;
+        }
+    }
+
+    // Barrier::act() with a real HoldFast buff
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        auto b = std::make_shared<buffs::Barrier>();
+        b->attachTo(*ch);
+        auto hf = spd::makeRef<buffs::HoldFast>();
+        hf->attachTo(*ch);
+        b->act();
+    }
+
+    // Healing::setHeal(..., applyVialEffect=true) with VialOfBlood
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        auto b = std::make_shared<buffs::Healing>();
+        b->attachTo(*ch);
+        b->setHeal(5, 0.0f, 1, true);
     }
 
     return failures;

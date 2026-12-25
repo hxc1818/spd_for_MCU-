@@ -125,11 +125,7 @@ bool Berserk::act() {
 				if (!target->isAlive()) {
 					target->die();
 					if (!target->isAlive()) {
-						// Java: Dungeon.fail(this);
-						spd::throwJavaException(
-							"UnsupportedOperationException",
-							"Berserk::act: Dungeon::fail is not ported "
-							"(Berserk.java:129/143)");
+						Dungeon::fail(spd::findClass(javaClassName()));
 					}
 				}
 			}
@@ -140,11 +136,7 @@ bool Berserk::act() {
 			if (!target->isAlive()) {
 				target->die();
 				if (!target->isAlive()) {
-					// Java: Dungeon.fail(this);
-					spd::throwJavaException(
-						"UnsupportedOperationException",
-						"Berserk::act: Dungeon::fail is not ported "
-						"(Berserk.java:143)");
+					Dungeon::fail(spd::findClass(javaClassName()));
 				}
 			}
 		}

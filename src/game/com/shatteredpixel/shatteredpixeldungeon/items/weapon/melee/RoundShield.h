@@ -72,6 +72,10 @@ public:
 	// lives there; `guard` is the hero's attached GuardTracker buff.
 	static spd::String guardDefenseVerb(actors::buffs::Buff& guard);
 
+	// Java Invisibility.dispel (:116-119): detach the hero's GuardTracker if
+	// it has already blocked an attack.
+	static void dispelGuard(actors::buffs::Buff& guard);
+
 protected:
 	// Java (:74-77).
 	void duelistAbility(actors::hero::Hero* hero, int32_t target) override;

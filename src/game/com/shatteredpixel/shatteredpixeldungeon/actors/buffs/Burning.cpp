@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include <vector>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
@@ -17,14 +18,19 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/ChargrilledMeat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -153,10 +159,10 @@ spd::Ref<Barrier> (*volatile const kLinkBarrier)() = []() {
 	return spd::makeRef<Barrier>();
 };
 
-// Java (:125-146): the hero-inventory burn. The scan is ported; the burn
-// itself is the guarded tail below.
-void burnHeroItems(hero::Hero& heroChar) {
-	spd::ArrayList<spd::Ref<items::Item>> burnable;
+// Java (:125-146): the hero-inventory burn.
+void burnHeroItems(hero::Hero& heroChar,
+                   const messages::MessageClass* msgClass) {
+	std::vector<spd::Ref<items::Item>> burnable;
 	// does not reach inside of containers
 	if (!heroChar.belongings.lostInventory()) {
 		for (const spd::Ref<items::Item>& i :
@@ -166,24 +172,32 @@ void burnHeroItems(hero::Hero& heroChar) {
 			    (i->isInstanceOf(kScroll) ||
 			     i->isInstanceOf(kMysteryMeat) ||
 			     i->isInstanceOf(kFrozenCarpaccio))) {
-				burnable.add(i);
+				burnable.push_back(i);
 			}
 		}
 	}
 
-	if (!burnable.isEmpty()) {
-		// Java: Item toBurn = Random.element(burnable).detach(backpack);
-		//       GLog.w(Messages.capitalize(Messages.get(this, "burnsup",
-		//                                          toBurn.title())));
-		//       MysteryMeat/FrozenCarpaccio -> new ChargrilledMeat() and
-		//       steak.collect(backpack) or Dungeon.level.drop(...).sprite.drop();
-		//       Heap.burnFX(hero.pos);
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Burning::act: burning a hero item needs Item::detachAll "
-			"(quickslot and Bag::grabItems), GLog, the meat replacement's "
-			"Item::collect / Dungeon::level.drop and Heap::burnFX "
-			"(Burning.java:136-145)");
+	if (!burnable.empty()) {
+		const spd::Ref<items::Item>* const picked = Random::element(burnable);
+		const spd::Ref<items::Item> toBurn =
+			(*picked)->detach(&heroChar.belongings.backpack);
+		if (toBurn != nullptr) {
+			utils::GLog::w(messages::Messages::capitalize(
+				messages::Messages::get(msgClass, "burnsup", toBurn->title())));
+			if (toBurn->isInstanceOf(kMysteryMeat) ||
+			    toBurn->isInstanceOf(kFrozenCarpaccio)) {
+				const spd::Ref<items::food::ChargrilledMeat> steak =
+					spd::makeRef<items::food::ChargrilledMeat>();
+				if (!steak->collect(&heroChar.belongings.backpack)) {
+					const spd::Ref<items::Heap> dropped =
+						Dungeon::level->drop(steak, heroChar.pos);
+					if (dropped != nullptr && dropped->sprite != nullptr) {
+						dropped->sprite->drop();
+					}
+				}
+			}
+		}
+		items::Heap::burnFX(heroChar.pos);
 	}
 }
 
@@ -257,7 +271,7 @@ bool Burning::act() {
 			if (Random::Int(3) < (burnIncrement - 3) &&
 			    !isVaultLevel(level)) {
 				burnIncrement = 0;
-				burnHeroItems(heroChar);
+				burnHeroItems(heroChar, messageClass());
 			}
 		} else {
 			target->damage(damage, *this);
@@ -268,23 +282,23 @@ bool Burning::act() {
 			if (thief.item != nullptr) {
 				if (!thief.item->unique &&
 				    thief.item->isInstanceOf(kScroll)) {
-					// Java: target.sprite.emitter().burst(
-					//           ElmoParticle.FACTORY, 6);
-					//       ((Thief)target).item = null;
-					spd::throwJavaException(
-						"UnsupportedOperationException",
-						"Burning::act: burning a Thief's scroll needs "
-						"CharSprite::emitter and ElmoParticle, neither "
-						"of which is ported (Burning.java:157-158)");
+					if (target->sprite != nullptr) {
+						if (watabou::noosa::particles::Emitter* const e =
+						        target->sprite->emitter()) {
+							e->burst(effects::particles::ElmoParticle::FACTORY,
+							         6);
+						}
+					}
+					thief.item = nullptr;
 				} else if (thief.item->isInstanceOf(kMysteryMeat)) {
-					// Java: the same burst, then
-					//       ((Thief)target).item = new ChargrilledMeat();
-					spd::throwJavaException(
-						"UnsupportedOperationException",
-						"Burning::act: burning a Thief's MysteryMeat "
-						"needs CharSprite::emitter and ElmoParticle "
-						"(Burning.java:159-161); MysteryMeat itself is "
-						"unported");
+					if (target->sprite != nullptr) {
+						if (watabou::noosa::particles::Emitter* const e =
+						        target->sprite->emitter()) {
+							e->burst(effects::particles::ElmoParticle::FACTORY,
+							         6);
+						}
+					}
+					thief.item = spd::makeRef<items::food::ChargrilledMeat>();
 				}
 			}
 		}

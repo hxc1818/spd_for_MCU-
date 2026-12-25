@@ -6,8 +6,12 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -27,6 +31,11 @@ const char* const kName =
 const char* const kSickleHarvestBleedTracker =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Sickle$"
 	"HarvestBleedTracker";
+const char* const kChasm =
+	"com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm";
+const char* const kSacrificial =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
+	"Sacrificial";
 const char* const LEVEL = "level";
 const char* const SOURCE = "source";
 
@@ -99,20 +108,22 @@ bool Bleeding::act() {
 			// Java splashes blood when the sprite is visible (:111-114):
 			// sprite-only, guarded by the null sprite.
 			if (target == Dungeon::heroChar() && !target->isAlive()) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Bleeding::act(): the hero died to bleeding; Badges, "
-					"Dungeon.fail and GLog (Bleeding.java:116-123) are not "
-					"ported");
+				if (source != nullptr &&
+				    std::strcmp(source->name, kChasm) == 0) {
+					Badges::validateDeathFromFalling();
+				} else if (source != nullptr &&
+				           std::strcmp(source->name, kSacrificial) == 0) {
+					Badges::validateDeathFromFriendlyMagic();
+				}
+				Dungeon::fail(spd::findClass(javaClassName()));
+				utils::GLog::n(
+					messages::Messages::get(messageClass(), "ondeath"));
 			}
 			if (source != nullptr &&
 			    std::strcmp(source->name, kSickleHarvestBleedTracker) == 0 &&
 			    !target->isAlive()) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Bleeding::act(): Sickle's ability kill; "
-					"MeleeWeapon.onAbilityKill and the hero "
-					"(Bleeding.java:125-127) are not ported");
+				items::weapon::melee::MeleeWeapon::onAbilityKill(
+					Dungeon::hero.get(), target);
 			}
 
 			spend(TICK);

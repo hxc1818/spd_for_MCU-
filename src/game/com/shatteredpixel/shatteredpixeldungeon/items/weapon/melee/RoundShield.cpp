@@ -236,6 +236,13 @@ spd::String RoundShield::guardDefenseVerb(actors::buffs::Buff& guard) {
 	return messages::Messages::get(tracker->messageClass(), "guarded");
 }
 
+void RoundShield::dispelGuard(actors::buffs::Buff& guard) {
+	GuardTracker* const tracker = static_cast<GuardTracker*>(&guard);
+	if (tracker->hasBlocked) {
+		tracker->detach();
+	}
+}
+
 // The registry drops its unportedClass() stub for this name when this
 // registration exists (tools/gen_class_registry.py).
 namespace {

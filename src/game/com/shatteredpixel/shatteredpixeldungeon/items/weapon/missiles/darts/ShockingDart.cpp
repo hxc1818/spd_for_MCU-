@@ -4,12 +4,20 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ShockingDart.h"
 
 #include <cstring>
+#include <utility>
+#include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Lightning.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/watabou/noosa/Group.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/utils/PointF.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -55,14 +63,20 @@ int ShockingDart::proc(actors::Char* attacker, actors::Char* defender,
 				10 + Dungeon::scalingDepth() / 4),
 			actors::Char::DamageSource(kElectricity));
 
-		// Java draws a Lightning arc over the defender's sprite and plays
-		// the LIGHTNING sound. Both are unported; the sprite is null in
-		// the headless port, which is exactly Java's `s != null` guard.
-		if (defender->sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"ShockingDart::proc: the lightning VFX needs CharSprite, "
-				"Lightning and Sample, which are not ported");
+		actors::sprites::CharSprite* const s = defender->sprite;
+		if (s != nullptr && s->parent != nullptr) {
+			std::vector<spd::Ref<effects::Lightning::Arc>> arcs;
+			arcs.push_back(spd::makeRef<effects::Lightning::Arc>(
+				watabou::utils::PointF(s->x, s->y + s->height / 2.0f),
+				watabou::utils::PointF(s->x + s->width,
+				                       s->y + s->height / 2.0f)));
+			arcs.push_back(spd::makeRef<effects::Lightning::Arc>(
+				watabou::utils::PointF(s->x + s->width / 2.0f, s->y),
+				watabou::utils::PointF(s->x + s->width / 2.0f,
+				                       s->y + s->height)));
+			s->parent->add(
+				spd::makeRef<effects::Lightning>(std::move(arcs), nullptr));
+			watabou::noosa::Sample::instance().play(Assets::Sounds::LIGHTNING);
 		}
 	}
 

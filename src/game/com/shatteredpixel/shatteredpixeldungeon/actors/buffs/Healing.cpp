@@ -7,6 +7,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/VialOfBlood.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -72,10 +73,12 @@ int Healing::healingThisTick() {
 			static_cast<float>(flatHealPerTick),
 		static_cast<float>(healingLeft)));
 	if (bloodVialLimitingLevel != -1) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Healing::healingThisTick(): VialOfBlood::maxHealPerTurn is not "
-			"ported (Healing.java:84-86)");
+		const int32_t maxHeal =
+			items::trinkets::VialOfBlood::maxHealPerTurn(
+				bloodVialLimitingLevel);
+		if (heal > maxHeal) {
+			heal = maxHeal;
+		}
 	}
 	return heal;
 }
@@ -88,15 +91,16 @@ void Healing::setHeal(int amount, float percentPerTick, int flatPerTick) {
 // Java (:95-109).
 void Healing::setHeal(int amount, float percentPerTick, int flatPerTick,
                       bool applyVialEffect) {
-	if (applyVialEffect) {
-		// Java reads VialOfBlood.delayBurstHealing()/totalHealMultiplier()/
-		// bloodVialLevel() here (:96-99); the trinket is unported.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Healing::setHeal(applyVialEffect=true): VialOfBlood is not "
-			"ported (Healing.java:96-99)");
+	if (applyVialEffect &&
+	    items::trinkets::VialOfBlood::delayBurstHealing()) {
+		amount = spd::Math::round(
+			static_cast<float>(amount) *
+			items::trinkets::VialOfBlood::totalHealMultiplier());
+		bloodVialLimitingLevel =
+			items::trinkets::VialOfBlood::bloodVialLevel();
+	} else {
+		bloodVialLimitingLevel = -1;
 	}
-	bloodVialLimitingLevel = -1;
 	// multiple sources of healing do not overlap, but do combine the best of
 	// their properties
 	healingLeft = spd::Math::max(healingLeft, amount);

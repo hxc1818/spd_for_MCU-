@@ -9,7 +9,9 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -103,10 +105,9 @@ bool Ooze::act() {
 		}
 
 		if (!target->isAlive() && target == Dungeon::heroChar()) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Ooze::act(): the hero died to ooze; Dungeon.fail and GLog "
-				"(Ooze.java:95-98) are not ported");
+			Dungeon::fail(spd::findClass(javaClassName()));
+			utils::GLog::n(
+				messages::Messages::get(messageClass(), "ondeath"));
 		}
 		spend(TICK);
 		left -= TICK;

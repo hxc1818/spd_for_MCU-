@@ -401,42 +401,49 @@ void caseBlindnessDetach() {
 	b->detach();  // Dungeon.hero is null -> NPE, then observe() is a stub
 }
 
-void caseBurningBurnsHeroItem() {
-	resetWorld();
-	const auto level = makeLevel();
-	Dungeon::level = level;
+void testHeroItemEffects() {
+	// Burning::act() burns a scroll in the hero's backpack.
+	{
+		resetWorld();
+		const auto level = makeLevel();
+		Dungeon::level = level;
 
-	const auto hero = spd::makeRef<actors::hero::Hero>();
-	hero->HP = 1000;
-	hero->HT = 1000;
-	hero->pos = 0;
-	hero->damageInterrupt = false;
-	hero->belongings.backpack.items.add(
-		spd::makeRef<items::scrolls::Scroll>());
+		const auto hero = spd::makeRef<actors::hero::Hero>();
+		hero->HP = 1000;
+		hero->HT = 1000;
+		hero->pos = 0;
+		hero->damageInterrupt = false;
+		hero->belongings.backpack.items.add(
+			spd::makeRef<items::scrolls::Scroll>());
 
-	const auto b = std::make_shared<buffs::Burning>();
-	b->attachTo(*hero);
+		const auto b = std::make_shared<buffs::Burning>();
+		b->attachTo(*hero);
 
-	// burnIncrement grows by one per act; by the sixth act
-	// Random.Int(3) < (burnIncrement - 3) is certain, so the item guard runs.
-	for (int i = 0; i < 6; ++i) {
-		b->reignite(*hero);
-		b->act();
+		for (int i = 0; i < 6 && !hero->belongings.backpack.items.isEmpty();
+		     ++i) {
+			b->reignite(*hero);
+			b->act();
+		}
+		check(hero->belongings.backpack.items.isEmpty(),
+		      "Burning::act() burns a scroll from hero backpack");
 	}
-}
 
-void caseFrostFreezesHeroItem() {
-	resetWorld();
-	const auto level = makeLevel();
-	Dungeon::level = level;
+	// Frost::attachTo() shatters a potion in the hero's backpack.
+	{
+		resetWorld();
+		const auto level = makeLevel();
+		Dungeon::level = level;
 
-	const auto hero = spd::makeRef<actors::hero::Hero>();
-	hero->pos = 0;
-	hero->belongings.backpack.items.add(
-		spd::makeRef<items::potions::Potion>());
+		const auto hero = spd::makeRef<actors::hero::Hero>();
+		hero->pos = 0;
+		hero->belongings.backpack.items.add(
+			spd::makeRef<items::potions::Potion>());
 
-	const auto b = std::make_shared<buffs::Frost>();
-	b->attachTo(*hero);  // the freezable Potion reaches the item guard
+		const auto b = std::make_shared<buffs::Frost>();
+		b->attachTo(*hero);
+		check(hero->belongings.backpack.items.isEmpty(),
+		      "Frost::attachTo() shatters a potion from hero backpack");
+	}
 }
 
 struct Case {
@@ -446,8 +453,6 @@ struct Case {
 
 const Case kCases[] = {
 	{"blindness-detach", caseBlindnessDetach},
-	{"burning-burns-hero-item", caseBurningBurnsHeroItem},
-	{"frost-freezes-hero-item", caseFrostFreezesHeroItem},
 };
 
 // -- re-exec plumbing --------------------------------------------------------
@@ -509,6 +514,7 @@ int main(int argc, char** argv) {
 	testBurningSeedsFire();
 	testFrost();
 	testElementalFx();
+	testHeroItemEffects();
 
 	const std::string exe = selfExePath();
 	if (exe.empty()) {

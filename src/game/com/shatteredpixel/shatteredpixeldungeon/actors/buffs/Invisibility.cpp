@@ -6,9 +6,12 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
@@ -44,6 +47,11 @@ const char* const kTimeBubble = "com.shatteredpixel.shatteredpixeldungeon."
 const char* const kGuardTracker = "com.shatteredpixel.shatteredpixeldungeon."
                                  "items.weapon.melee.RoundShield$GuardTracker";
 
+// Static-archive linkage anchor for Preparation (referenced via Buff::affect).
+spd::Ref<Preparation> (*volatile const kLinkPreparation)() = []() {
+	return spd::makeRef<Preparation>();
+};
+
 // Java's `target instanceof Hero`, through the -fno-rtti class-name seam.
 bool isHero(const Char& ch) {
 	return std::strcmp(ch.javaClassName(), kHero) == 0;
@@ -66,11 +74,14 @@ bool Invisibility::attachTo(Char& target) {
 	if (isHero(target)) {
 		hero::Hero& hero = static_cast<hero::Hero&>(target);
 		if (hero.subClass == hero::HeroSubClass::ASSASSIN) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Invisibility::attachTo(ASSASSIN): %s is not ported (Java: "
-				"Buff.affect(target, Preparation.class), Invisibility.java:50)",
-				kPreparation);
+			if (target.weak_from_this().expired()) {
+				spd::throwJavaException(
+					"IllegalStateException",
+					"Invisibility::attachTo(ASSASSIN): the target is not "
+					"Ref-owned");
+			}
+			Buff::affect<Preparation>(target.shared_from_this(), kPreparation);
+			(void)kLinkPreparation;
 		}
 		if (hero.hasTalent(hero::Talent::PROTECTIVE_SHADOWS)) {
 			// Java (:52-54): Buff.affect(target, Talent.ProtectiveShadows
@@ -135,40 +146,26 @@ void Invisibility::dispel(Char& ch) {
 		invis->detach();
 	}
 
-	if (ch.buff(kCloakStealth) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Invisibility::dispel: %s is not ported (Java: cloakBuff.dispel(), "
-			"Invisibility.java:97)",
-			kCloakStealth);
+	if (const spd::Ref<Buff> cloak = ch.buff(kCloakStealth)) {
+		static_cast<items::artifacts::CloakOfShadows::cloakStealth*>(
+			cloak.get())
+			->dispel();
 	}
 
-	if (ch.buff(kTimeFreeze) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Invisibility::dispel: %s is not ported (Java: timeFreeze.detach(), "
-			"Invisibility.java:103)",
-			kTimeFreeze);
+	if (const spd::Ref<Buff> tf = ch.buff(kTimeFreeze)) {
+		tf->detach();
 	}
 
 	if (const spd::Ref<Buff> prep = ch.buff(kPreparation)) {
 		prep->detach();
 	}
 
-	if (ch.buff(kTimeBubble) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Invisibility::dispel: %s is not ported (Java: bubble.detach(), "
-			"Invisibility.java:113)",
-			kTimeBubble);
+	if (const spd::Ref<Buff> bubble = ch.buff(kTimeBubble)) {
+		bubble->detach();
 	}
 
-	if (ch.buff(kGuardTracker) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Invisibility::dispel: %s.hasBlocked is not ported (Java, "
-			"Invisibility.java:117-118)",
-			kGuardTracker);
+	if (const spd::Ref<Buff> guard = ch.buff(kGuardTracker)) {
+		items::weapon::melee::RoundShield::dispelGuard(*guard);
 	}
 }
 

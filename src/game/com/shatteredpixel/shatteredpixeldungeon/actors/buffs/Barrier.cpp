@@ -8,6 +8,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
@@ -23,8 +24,6 @@ namespace {
 
 const char* const kName =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier";
-const char* const kHoldFast =
-	"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast";
 const char* const kBlockBuff =
 	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments."
 	"Blocking$BlockBuff";
@@ -53,16 +52,10 @@ void Barrier::setShield(int shield) {
 
 // Java (:51-68).
 bool Barrier::act() {
-	// Java: HoldFast.buffDecayFactor(target) -- HoldFast is unported; with no
-	// instance the factor is exactly 1f.
-	if (target != nullptr && target->buff(kHoldFast) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Barrier::act(): HoldFast::buffDecayFactor is not ported "
-			"(Barrier.java:54)");
-	}
+	const float decay =
+		target != nullptr ? HoldFast::buffDecayFactor(*target) : 1.0f;
 	partialLostShield +=
-		spd::Math::min(1.0f, static_cast<float>(shielding()) / 20.0f) * 1.0f;
+		spd::Math::min(1.0f, static_cast<float>(shielding()) / 20.0f) * decay;
 
 	if (partialLostShield >= 1.0f) {
 		absorbDamage(1);

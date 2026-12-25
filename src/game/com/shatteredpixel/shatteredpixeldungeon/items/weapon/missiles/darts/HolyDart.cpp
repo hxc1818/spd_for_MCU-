@@ -7,13 +7,18 @@
 
 #include "compat/compat.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ShadowParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -114,16 +119,13 @@ int HolyDart::proc(actors::Char* attacker, actors::Char* defender,
 
 	if (actors::Char::hasProp(defender, actors::Char::Property::UNDEAD) ||
 	    actors::Char::hasProp(defender, actors::Char::Property::DEMONIC)) {
-		// Java: defender.sprite.emitter().start(ShadowParticle.UP, 0.05f,
-		//     10+buffedLvl()); Sample.INSTANCE.play(BURNING);
-		// Pure VFX/audio; the headless sprite is null, which is Java's
-		// `sprite` object existing but the effects layer being unported.
 		if (defender->sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"HolyDart::proc: the shadow-particle burst and the BURNING "
-				"sound need CharSprite, ShadowParticle and Sample, which "
-				"are not ported");
+			if (watabou::noosa::particles::Emitter* const e =
+			        defender->sprite->emitter()) {
+				e->start(effects::particles::ShadowParticle::UP, 0.05f,
+				         10 + buffedLvl());
+			}
+			watabou::noosa::Sample::instance().play(Assets::Sounds::BURNING);
 		}
 		// Java passes `this` as the damage source; Char::DamageSource only
 		// carries a class name for non-Char, non-Buff sources.
