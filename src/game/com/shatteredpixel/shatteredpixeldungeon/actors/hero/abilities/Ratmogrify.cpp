@@ -110,15 +110,13 @@ spd::Ref<Char> requireCharRef(Char& ch, const char* where) {
 // GameScene.add(Mob) is level.mobs.add + Actor.add + the sprite; the sprite
 // half is guarded when a scene exists (Burning.cpp's rule).
 void addMob(const spd::Ref<mobs::Mob>& mob) {
+	if (scenes::GameScene::scene != nullptr) {
+		scenes::GameScene::add(mob);
+		return;
+	}
 	levels::Level& level = levelFor("Ratmogrify");
 	level.mobs.add(mob);
 	Actor::add(mob);
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Ratmogrify: GameScene::addMobSprite is not ported "
-			"(GameScene.java:1133-1138)");
-	}
 }
 
 }  // namespace

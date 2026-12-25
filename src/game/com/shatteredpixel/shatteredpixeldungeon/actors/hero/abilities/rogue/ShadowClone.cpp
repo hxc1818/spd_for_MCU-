@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -92,15 +93,13 @@ int32_t pathDistanceAt(int32_t pos, const char* where) {
 // GameScene.add(Mob) is level.mobs.add + Actor.add + the sprite; the sprite
 // half is guarded when a scene exists (Burning.cpp's rule).
 void addMob(const spd::Ref<mobs::Mob>& mob) {
+	if (scenes::GameScene::scene != nullptr) {
+		scenes::GameScene::add(mob);
+		return;
+	}
 	levels::Level& level = levelFor("ShadowClone::activate");
 	level.mobs.add(mob);
 	Actor::add(mob);
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ShadowClone::activate: GameScene::addMobSprite is not ported "
-			"(GameScene.java:1133-1138)");
-	}
 }
 
 }  // namespace
@@ -145,12 +144,10 @@ bool ShadowAlly::act() {
 	const int32_t oldPos = pos;
 	const bool result = mobs::npcs::NPC::act();
 	if (pos == target || oldPos == pos) {
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"ShadowAlly::act: com.shatteredpixel.shatteredpixeldungeon."
-				"sprites.MobSprite is not ported (Java: sprite.looping()/"
-				"idle(), ShadowClone.java:176-178)");
+		actors::sprites::CharSprite* const spr =
+			static_cast<Char&>(*this).sprite.get();
+		if (spr != nullptr && spr->looping()) {
+			spr->idle();
 		}
 	}
 	return result;

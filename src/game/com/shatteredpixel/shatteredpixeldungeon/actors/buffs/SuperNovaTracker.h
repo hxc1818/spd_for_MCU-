@@ -37,6 +37,11 @@
 namespace spd {
 namespace game {
 namespace com {
+namespace watabou {
+namespace noosa {
+class Halo;
+}  // namespace noosa
+}  // namespace watabou
 namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 namespace actors {
@@ -90,6 +95,8 @@ private:
 	int32_t turnsLeft = 10;
 	// Java: private boolean[] fieldOfView; (:52) -- empty is Java's null.
 	spd::game::com::watabou::utils::BoolArray fieldOfView;
+	// Java: private NovaVFX halo; (:53)
+	spd::Ref<watabou::noosa::Halo> halo_;
 
 	// Java: private static final int DIST = 8; (:54)
 	static constexpr int32_t DIST = 8;

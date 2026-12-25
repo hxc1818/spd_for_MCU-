@@ -2,16 +2,26 @@
 // SuperNovaTracker (SPN v4.0.3), implementation. The header owns the scope.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SuperNovaTracker.h"
 
+#include <cmath>
 #include <cstring>
+#include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
+#include "game/com/watabou/noosa/Game.h"
+#include "game/com/watabou/noosa/Halo.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 
 namespace spd {
 namespace game {
@@ -44,6 +54,26 @@ levels::Level& requireLevel() {
 	return *Dungeon::level;
 }
 
+// Java (:180-191): pulsing yellow halo tracking `pos`.
+class NovaVFX final : public watabou::noosa::Halo {
+public:
+	explicit NovaVFX(int32_t cellPos) : cellPos_(cellPos) {}
+
+	void update() override {
+		const float wave = static_cast<float>(
+			std::cos(20.0 * static_cast<double>(watabou::noosa::Game::timeTotal)));
+		am = brightness_ + 0.1f * wave;
+		scale.set((radius_ + wave) / static_cast<float>(RADIUS));
+		const watabou::utils::PointF p =
+			tiles::DungeonTilemap::raisedTileCenterToWorld(cellPos_);
+		point(p.x, p.y);
+		Halo::update();
+	}
+
+private:
+	int32_t cellPos_;
+};
+
 }  // namespace
 
 SuperNovaTracker::SuperNovaTracker() {
@@ -60,18 +90,31 @@ bool SuperNovaTracker::act() {
 
 	levels::Level& level = requireLevel();
 
-	// Java: PointF p = DungeonTilemap.raisedTileCenterToWorld(pos); -- only
-	// the halo/FloatingText visuals use it, so it is not computed here.
+	const watabou::utils::PointF worldPos =
+		tiles::DungeonTilemap::raisedTileCenterToWorld(pos);
 	if (fieldOfView.empty()) {
 		fieldOfView = BoolArray(static_cast<size_t>(level.length()), 0);
 	}
-
-	// Java (:78-85): create the halo on the first turn.
-	// SEAM: NovaVFX (a Halo subclass) is visual-only and not implemented.
+	if (scenes::GameScene::scene != nullptr && halo_ == nullptr) {
+		auto vfx = spd::makeRef<NovaVFX>(pos);
+		vfx->point(worldPos.x, worldPos.y);
+		vfx->hardlight(1.0f, 1.0f, 0.0f);
+		halo_ = vfx;
+		scenes::GameScene::effect(vfx);
+	}
 
 	if (turnsLeft > 0) {
-		// Java (:87-93): FloatingText.show(...); halo.radius(...);
-		// halo.alpha(...); halo.point(...) -- visual only.
+		if (scenes::GameScene::scene != nullptr) {
+			effects::FloatingText::show(
+				worldPos.x, worldPos.y, pos,
+				std::to_string(turnsLeft) + "...",
+				actors::sprites::CharSprite::WARNING);
+			if (halo_ != nullptr) {
+				halo_->radius(5.0f + 2.0f * static_cast<float>(10 - turnsLeft));
+				halo_->alpha(1.25f - 0.075f * static_cast<float>(turnsLeft));
+				halo_->point(worldPos.x, worldPos.y);
+			}
+		}
 	}
 
 	const spd::game::com::watabou::utils::Point c =
@@ -82,7 +125,10 @@ bool SuperNovaTracker::act() {
 
 	if (turnsLeft <= 0) {
 		detach();
-		// Java: halo.killAndErase(); -- SEAM, the halo is unported.
+		if (halo_ != nullptr) {
+			halo_->killAndErase();
+			halo_ = nullptr;
+		}
 
 		// Java (:100-107): if positive only, bombs do not harm allies.
 		if (!harmsAllies) {
@@ -101,8 +147,17 @@ bool SuperNovaTracker::act() {
 			}
 		}
 
-		// Java: three Sample plays and PixelScene.shake(5, 2f); -- audio and
-		// visual only.
+		if (scenes::GameScene::scene != nullptr) {
+			const int blastId =
+				watabou::noosa::Sample::idFor(Assets::Sounds::BLAST);
+			if (blastId >= 0) {
+				auto& sfx = watabou::noosa::Sample::instance();
+				sfx.play(blastId);
+				sfx.playDelayed(blastId, 0.25f);
+				sfx.playDelayed(blastId, 0.5f);
+			}
+			scenes::PixelScene::shake(5.0f, 2.0f);
+		}
 		for (int32_t i = 0; i < level.length(); i++) {
 			if (fieldOfView[static_cast<size_t>(i)] &&
 			    !level.solid[static_cast<size_t>(i)]) {
@@ -136,17 +191,18 @@ bool SuperNovaTracker::act() {
 
 // Java (:158-169).
 void SuperNovaTracker::fx(bool on) {
-	// Java: if (on && depth == Dungeon.depth && branch == Dungeon.branch &&
-	// (halo == null || halo.parent == null)) { ... halo setup ... }
-	// SEAM: with the halo field unrepresented the condition is always true on
-	// the matching floor, so a direct fx(true) call there is the unported
-	// visual branch. Buff::attachTo only calls fx(true) for a non-null sprite,
-	// which the headless port never has.
-	if (on && depth == Dungeon::depth && branch == Dungeon::branch) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"SuperNovaTracker::fx: the NovaVFX halo (com.watabou.noosa.Halo) "
-			"is not ported (SuperNovaTracker.java:159-167)");
+	if (on && depth == Dungeon::depth && branch == Dungeon::branch &&
+	    scenes::GameScene::scene != nullptr &&
+	    (halo_ == nullptr || halo_->parent == nullptr)) {
+		auto vfx = spd::makeRef<NovaVFX>(pos);
+		const watabou::utils::PointF worldPos =
+			tiles::DungeonTilemap::raisedTileCenterToWorld(pos);
+		vfx->hardlight(1.0f, 1.0f, 0.0f);
+		vfx->radius(5.0f + 2.0f * static_cast<float>(10 - turnsLeft));
+		vfx->alpha(1.25f - 0.075f * static_cast<float>(turnsLeft));
+		vfx->point(worldPos.x, worldPos.y);
+		halo_ = vfx;
+		scenes::GameScene::effect(vfx);
 	}
 	Buff::fx(on);
 }

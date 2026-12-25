@@ -121,6 +121,7 @@ class HeroSprite;
 }  // namespace actors
 
 namespace effects {
+class CheckedCell;
 class FloatingText;
 class Ripple;
 class SpellSprite;
@@ -226,6 +227,9 @@ public:
 	// Java: private Group spells; (:197) -- the SpellSprite pool behind
 	// spellSprite(). Appended after healthIndicators for the same reason.
 	spd::Ref<watabou::noosa::Group> spells;
+	// Java: private Group checkedCells; (:201) -- the CheckedCell pool
+	// behind checkedCell().
+	spd::Ref<watabou::noosa::Group> checkedCells;
 	// Java: private Group targetedCells; (:202) -- the TargetedCell pool
 	// behind targetedCell(). Appended after spells so the earlier pinned group
 	// indices stay valid (the same policy emoicons followed).
@@ -422,6 +426,11 @@ public:
 	// Java: public static Ripple ripple( int pos ) (:1244-1250) -- recycle a
 	// Ripple from the ripples group; null without a scene.
 	static effects::Ripple* ripple(int pos);
+
+	// Java: public static CheckedCell checkedCell( int pos, int source )
+	// (:1212-1220) -- recycle a CheckedCell from the checkedCells group; null
+	// without a scene.
+	static effects::CheckedCell* checkedCell(int pos, int source);
 
 	// Java: public static TargetedCell targetedCell( int pos, int color,
 	// float delay ) (:1222-1224) and targetedCell( int pos, float delay )

@@ -104,6 +104,10 @@ public:
 	bool isInstanceOf(const char* javaClassName) const override;
 	const messages::MessageClass* messageClass() const override;
 
+	// Java: private void doAttack(final Char enemy) (:368-523). Public so
+	// ComboListener in Combo.cpp can dispatch it without exposing CellSelector.
+	void doAttack(Char& enemy);
+
 private:
 	// Java (:40-42).
 	int32_t count = 0;
@@ -118,9 +122,6 @@ private:
 	static std::optional<ComboMove> moveBeingUsed;
 	// Java: private static int furyHitsLeft = 0; (:366)
 	static int32_t furyHitsLeft;
-
-	// Java: private void doAttack(final Char enemy) (:368-523).
-	void doAttack(Char& enemy);
 };
 
 // Java (:315-331).

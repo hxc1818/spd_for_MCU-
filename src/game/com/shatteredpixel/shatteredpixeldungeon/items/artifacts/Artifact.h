@@ -177,6 +177,9 @@ public:
 	// Java (:293-295): target.buff(MagicImmune.class) == null && cursed.
 	bool isCursed();
 
+	// Java (:297-299): charge(hero, amount) forwarding to enclosing Artifact.
+	void charge(actors::hero::Hero* heroTarget, float amount);
+
 	const char* javaClassName() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
 	const messages::MessageClass* messageClass() const override;

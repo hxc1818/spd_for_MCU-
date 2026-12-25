@@ -26,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BannerSprites.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CheckedCell.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Ripple.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/SpellSprite.h"
@@ -1546,6 +1547,22 @@ effects::Ripple* GameScene::ripple(int pos) {
 	return ripple.get();
 }
 
+// Java: public static CheckedCell checkedCell( int pos, int source )
+// (:1212-1220)
+effects::CheckedCell* GameScene::checkedCell(int pos, int source) {
+	if (scene == nullptr) {
+		return nullptr;
+	}
+	spd::Ref<effects::CheckedCell> check =
+		acquireTyped<effects::CheckedCell>(scene->checkedCells);
+	if (check == nullptr) {
+		return nullptr;
+	}
+	check->revive();
+	check->reset(pos, source);
+	return check.get();
+}
+
 // Java: public static TargetedCell targetedCell( int pos, int color, float delay )
 // (:1222-1224) -- Java ignores the color too.
 effects::TargetedCell* GameScene::targetedCell(int pos, int color,
@@ -1893,6 +1910,10 @@ void GameScene::create() {
 	// the earlier groups to keep the pinned indices of the scene tests.
 	spells = spd::makeRef<watabou::noosa::Group>();
 	add(spells);
+
+	// Java (:348-349): checkedCells = new Group(); add( checkedCells );
+	checkedCells = spd::makeRef<watabou::noosa::Group>();
+	add(checkedCells);
 
 	// Java (:351-356): targetedCells = new Group(); add( targetedCells );
 	// for (TargetedCell cell : TargetedCell.cells.valueList()){
@@ -2408,6 +2429,7 @@ void GameScene::destroy() {
 			}
 		}
 	}
+	checkedCells = nullptr;
 	targetedCells = nullptr;
 	ripples = nullptr;
 

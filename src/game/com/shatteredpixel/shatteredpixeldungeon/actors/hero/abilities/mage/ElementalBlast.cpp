@@ -270,13 +270,7 @@ const spd::Class* requireRegistered(const char* javaName,
 // ported and the sprite half is guarded when a scene exists (Burning.cpp's
 // rule -- the headless build has none).
 void addBlob(const spd::Ref<blobs::Blob>& gas) {
-	Actor::add(gas);
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ElementalBlast::activate: GameScene::addBlobSprite is not ported "
-			"(GameScene.java:1147-1152)");
-	}
+	scenes::GameScene::add(gas);
 }
 
 // Linker anchors, not calls: this TU names Fire/Freezing/Electricity only

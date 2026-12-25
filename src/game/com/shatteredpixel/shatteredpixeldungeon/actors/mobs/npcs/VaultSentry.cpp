@@ -323,15 +323,7 @@ bool VaultSentry::act() {
 							}
 						}
 						// Java: GameScene.checkedCell(cell, pos); (:155)
-						// checkedCell is not ported. With no scene there is
-						// nothing to mark (skipped); a real scene refuses.
-						if (scenes::GameScene::scene != nullptr) {
-							spd::throwJavaException(
-								"UnsupportedOperationException",
-								"VaultSentry::act() is not implemented yet: "
-								"it needs GameScene::checkedCell, which is "
-								"not ported (VaultSentry.java:155)");
-						}
+						scenes::GameScene::checkedCell(cell, pos);
 					}
 				}
 			}

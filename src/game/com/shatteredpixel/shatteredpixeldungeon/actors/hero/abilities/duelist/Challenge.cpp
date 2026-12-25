@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -607,12 +608,17 @@ void SpectatorFreeze::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"SpectatorFreeze::fx(%s): com.shatteredpixel.shatteredpixeldungeon."
-		"sprites.CharSprite is not ported (Java: sprite.%s(State.DARKENED/"
-		"PARALYSED), Challenge.java:328-333)",
-		on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(actors::sprites::CharSprite::State::DARKENED);
+		target->sprite->add(actors::sprites::CharSprite::State::PARALYSED);
+	} else {
+		if (target->buff("com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom") == nullptr) {
+			target->sprite->remove(actors::sprites::CharSprite::State::DARKENED);
+		}
+		if (target->paralysed == 0) {
+			target->sprite->remove(actors::sprites::CharSprite::State::PARALYSED);
+		}
+	}
 }
 
 // Java (:337-343): refund the frozen time, then the normal detach.

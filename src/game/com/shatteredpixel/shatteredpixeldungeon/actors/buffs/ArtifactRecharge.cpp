@@ -50,17 +50,6 @@ bool isHero(const Char& ch) {
 	return std::strcmp(ch.javaClassName(), kHero) == 0;
 }
 
-// ArtifactBuff::isCursed()/charge() are not in the ported Artifact.h
-// (Artifact.h's "DELIBERATELY NOT PORTED" list). A present ArtifactBuff is
-// therefore a loud refusal; an absent one is Java's exact no-op.
-[[noreturn]] void refuseArtifactCharge() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ArtifactRecharge: Artifact.ArtifactBuff's isCursed()/charge(Hero,"
-		"float) are not ported (Artifact.h); cannot charge the attached "
-		"artifact buff (ArtifactRecharge.java:54-55/130-131)");
-}
-
 }  // namespace
 
 // Java's instance initializer (:36-38).
@@ -85,7 +74,12 @@ bool ArtifactRecharge::act() {
 					    b->isInstanceOf(kHornRecharge)) {
 						continue;
 					}
-					refuseArtifactCharge();
+					items::artifacts::Artifact::ArtifactBuff* const ab =
+						static_cast<items::artifacts::Artifact::ArtifactBuff*>(
+							b.get());
+					if (!ab->isCursed()) {
+						ab->charge(target->asHero(), chargeAmount);
+					}
 				}
 			}
 			(void)kLinkArtifactBuff;
@@ -161,10 +155,14 @@ void ArtifactRecharge::restoreFromBundle(spd::Bundle& bundle) {
 
 // Java (:128-134).
 void ArtifactRecharge::chargeArtifacts(hero::Hero& hero, float turns) {
-	(void)turns;
 	for (const spd::Ref<Buff>& b : hero.buffs()) {
 		if (b->isInstanceOf(kArtifactBuff)) {
-			refuseArtifactCharge();
+			items::artifacts::Artifact::ArtifactBuff* const ab =
+				static_cast<items::artifacts::Artifact::ArtifactBuff*>(
+					b.get());
+			if (!ab->isCursed()) {
+				ab->charge(&hero, turns);
+			}
 		}
 	}
 	(void)kLinkArtifactBuff;

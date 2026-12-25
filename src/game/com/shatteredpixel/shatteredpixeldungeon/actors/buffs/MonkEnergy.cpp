@@ -26,8 +26,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMonkAbilities.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/GameMath.h"
 
@@ -488,10 +490,7 @@ int32_t MonkEnergy::indicatorColor() {
 // Java (:281-284): GameScene.show(new WndMonkAbilities(this)) -- the window is
 // unported UI.
 void MonkEnergy::doAction() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"MonkEnergy::doAction: WndMonkAbilities and GameScene::show are not "
-		"ported (MonkEnergy.java:283)");
+	scenes::GameScene::show(spd::makeRef<windows::WndMonkAbilities>(*this));
 }
 
 const char* MonkEnergy::javaClassName() const {

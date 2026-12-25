@@ -110,15 +110,13 @@ int32_t pathDistanceAt(int32_t pos, const char* where) {
 // GameScene.add(Mob) is level.mobs.add + Actor.add + the sprite; the sprite
 // half is guarded when a scene exists (Burning.cpp's rule).
 void addMob(const spd::Ref<mobs::Mob>& mob) {
+	if (scenes::GameScene::scene != nullptr) {
+		scenes::GameScene::add(mob);
+		return;
+	}
 	levels::Level& level = requireLevel("SmokeBomb::activate");
 	level.mobs.add(mob);
 	Actor::add(mob);
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"SmokeBomb::activate: GameScene::addMobSprite is not ported "
-			"(GameScene.java:1133-1138)");
-	}
 }
 
 }  // namespace

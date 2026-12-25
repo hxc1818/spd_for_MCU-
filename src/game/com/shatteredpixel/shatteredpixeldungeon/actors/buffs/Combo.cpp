@@ -17,9 +17,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/BArray.h"
+#include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -116,6 +122,179 @@ int32_t requireCollisionPos(const mechanics::Ballistica& path) {
 
 // Java: Integer.MAX_VALUE as the unreachable sentinel.
 constexpr int32_t kMaxDistance = 2147483647;
+
+class AttackCallback final : public watabou::utils::Callback {
+public:
+	AttackCallback(std::weak_ptr<Actor> comboWeak, std::weak_ptr<Actor> enemyWeak)
+		: comboWeak_(std::move(comboWeak)), enemyWeak_(std::move(enemyWeak)) {}
+
+	void call() override {
+		const spd::Ref<Actor> comboActor = comboWeak_.lock();
+		const spd::Ref<Actor> enemyActor = enemyWeak_.lock();
+		if (comboActor == nullptr || enemyActor == nullptr) {
+			return;
+		}
+		Char* const enemyChar = enemyActor->asChar();
+		if (enemyChar == nullptr) {
+			return;
+		}
+		static_cast<Combo*>(comboActor.get())->doAttack(*enemyChar);
+	}
+
+private:
+	std::weak_ptr<Actor> comboWeak_;
+	std::weak_ptr<Actor> enemyWeak_;
+};
+
+class JumpThenAttackCallback final : public watabou::utils::Callback {
+public:
+	JumpThenAttackCallback(std::weak_ptr<Actor> comboWeak,
+	                       std::weak_ptr<Actor> heroWeak,
+	                       std::weak_ptr<Actor> enemyWeak,
+	                       int32_t leapPos, int32_t cell)
+		: comboWeak_(std::move(comboWeak)),
+		  heroWeak_(std::move(heroWeak)),
+		  enemyWeak_(std::move(enemyWeak)),
+		  leapPos_(leapPos),
+		  cell_(cell) {}
+
+	void call() override {
+		const spd::Ref<Actor> comboActor = comboWeak_.lock();
+		const spd::Ref<Actor> heroActor = heroWeak_.lock();
+		const spd::Ref<Actor> enemyActor = enemyWeak_.lock();
+		if (comboActor == nullptr || heroActor == nullptr ||
+		    enemyActor == nullptr) {
+			return;
+		}
+		Char* const heroBase = heroActor->asChar();
+		Char* const enemyChar = enemyActor->asChar();
+		if (heroBase == nullptr || enemyChar == nullptr ||
+		    Dungeon::level == nullptr) {
+			return;
+		}
+		heroBase->move(leapPos_);
+		Dungeon::level->occupyCell(*heroBase);
+		Dungeon::observe();
+		scenes::GameScene::updateFog();
+		if (heroBase->sprite != nullptr) {
+			heroBase->sprite->attack(
+				cell_, spd::makeRef<AttackCallback>(comboWeak_, enemyWeak_));
+		} else {
+			static_cast<Combo*>(comboActor.get())->doAttack(*enemyChar);
+		}
+	}
+
+private:
+	std::weak_ptr<Actor> comboWeak_;
+	std::weak_ptr<Actor> heroWeak_;
+	std::weak_ptr<Actor> enemyWeak_;
+	int32_t leapPos_;
+	int32_t cell_;
+};
+
+// Java (:495-554): CellSelector.Listener for Combo moves other than PARRY.
+class ComboListener final : public scenes::CellSelector::Listener {
+public:
+	explicit ComboListener(std::weak_ptr<Actor> comboWeak)
+		: comboWeak_(std::move(comboWeak)) {}
+
+	void onSelect(std::optional<int32_t> cell) override {
+		if (!cell.has_value()) {
+			return;
+		}
+		const spd::Ref<Actor> comboActor = comboWeak_.lock();
+		if (comboActor == nullptr) {
+			return;
+		}
+		Combo* const combo = static_cast<Combo*>(comboActor.get());
+		if (combo->target == nullptr || Dungeon::level == nullptr ||
+		    Dungeon::hero == nullptr) {
+			return;
+		}
+		hero::Hero* const heroChar = combo->target->asHero();
+		if (heroChar == nullptr) {
+			return;
+		}
+		const int32_t selCell = *cell;
+		Char* const enemy = Actor::findChar(selCell);
+		if (enemy == nullptr || enemy == combo->target ||
+		    selCell < 0 ||
+		    static_cast<size_t>(selCell) >= Dungeon::level->heroFOV.size() ||
+		    !Dungeon::level->heroFOV[static_cast<size_t>(selCell)] ||
+		    combo->target->isCharmedBy(*enemy)) {
+			utils::GLog::w(
+				messages::Messages::get(combo->messageClass(), "bad_target"));
+			return;
+		}
+		const std::weak_ptr<Actor> enemyWeak = enemy->weak_from_this();
+		if (!heroChar->canAttack(enemy)) {
+			if (heroChar->pointsInTalent(hero::Talent::ENHANCED_COMBO) < 3 ||
+			    Dungeon::level->distance(heroChar->pos, enemy->pos) >
+			        1 + combo->getComboCount() / 3) {
+				utils::GLog::w(messages::Messages::get(combo->messageClass(),
+				                                       "bad_target"));
+				return;
+			}
+			const mechanics::Ballistica traj(heroChar->pos, enemy->pos,
+			                                 mechanics::Ballistica::PROJECTILE);
+			if (!traj.collisionPos.has_value() ||
+			    *traj.collisionPos != enemy->pos || traj.dist <= 0 ||
+			    traj.dist - 1 >= static_cast<int32_t>(traj.path.size())) {
+				utils::GLog::w(messages::Messages::get(combo->messageClass(),
+				                                       "bad_target"));
+				return;
+			}
+			const int32_t leapPos =
+				traj.path[static_cast<size_t>(traj.dist - 1)];
+			if (leapPos < 0 ||
+			    static_cast<size_t>(leapPos) >=
+			        Dungeon::level->passable.size() ||
+			    (!Dungeon::level->passable[static_cast<size_t>(leapPos)] &&
+			     !(heroChar->flying &&
+			       Dungeon::level->avoid[static_cast<size_t>(leapPos)]))) {
+				utils::GLog::w(messages::Messages::get(combo->messageClass(),
+				                                       "bad_target"));
+				return;
+			}
+			if (Dungeon::hero->rooted) {
+				scenes::PixelScene::shake(1.0f, 1.0f);
+				utils::GLog::w(messages::Messages::get(combo->messageClass(),
+				                                       "bad_target"));
+				return;
+			}
+			Dungeon::hero->busy();
+			auto jumpCb = spd::makeRef<JumpThenAttackCallback>(
+				comboWeak_, heroChar->weak_from_this(), enemyWeak, leapPos,
+				selCell);
+			if (heroChar->sprite != nullptr) {
+				heroChar->sprite->jump(heroChar->pos, leapPos, jumpCb);
+			} else {
+				jumpCb->call();
+			}
+			return;
+		}
+		Dungeon::hero->busy();
+		auto atkCb = spd::makeRef<AttackCallback>(comboWeak_, enemyWeak);
+		if (heroChar->sprite != nullptr) {
+			heroChar->sprite->attack(selCell, atkCb);
+		} else {
+			atkCb->call();
+		}
+	}
+
+	std::string prompt() override {
+		const spd::Ref<Actor> comboActor = comboWeak_.lock();
+		if (comboActor == nullptr) {
+			return std::string();
+		}
+		Combo* const combo = static_cast<Combo*>(comboActor.get());
+		return std::string(
+			messages::Messages::get(combo->messageClass(), "prompt").c_str());
+	}
+
+private:
+	std::weak_ptr<Actor> comboWeak_;
+};
 
 }  // namespace
 
@@ -313,12 +492,8 @@ void Combo::useMove(ComboMove move) {
 		Dungeon::hero->busy();
 	} else {
 		moveBeingUsed = move;
-		// Java: GameScene.selectCell(listener); -- the cell selector is
-		// unported; the listener is documented in Combo.h.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Combo::useMove: GameScene.selectCell is not ported "
-			"(Combo.java:312)");
+		scenes::GameScene::selectCell(
+			spd::makeRef<ComboListener>(weak_from_this()));
 	}
 }
 

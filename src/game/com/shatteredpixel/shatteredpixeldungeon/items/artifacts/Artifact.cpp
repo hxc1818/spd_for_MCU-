@@ -352,6 +352,20 @@ bool Artifact::ArtifactBuff::isCursed() {
 	return target->buff(kMagicImmune) == nullptr && artifact_->cursed;
 }
 
+// Java (:297-299): forwards to the enclosing Artifact::charge(Hero, float).
+void Artifact::ArtifactBuff::charge(actors::hero::Hero* heroTarget,
+                                    float amount) {
+	if (artifact_ == nullptr) {
+		spd::throwJavaException(
+			"IllegalStateException",
+			"ArtifactBuff::charge: this %s has no Artifact owner; Java's "
+			"inner class always had one. Construct it through the "
+			"artifact's passiveBuff()/activeBuff() and Artifact::activate()",
+			javaClassName());
+	}
+	artifact_->charge(heroTarget, amount);
+}
+
 const char* Artifact::ArtifactBuff::javaClassName() const {
 	return kArtifactBuffName;
 }

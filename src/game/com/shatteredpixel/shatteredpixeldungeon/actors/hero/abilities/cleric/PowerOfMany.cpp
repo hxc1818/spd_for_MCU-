@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Random.h"
@@ -331,12 +332,11 @@ void PowerBuff::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"PowerBuff::fx(%s): com.shatteredpixel.shatteredpixeldungeon.sprites."
-		"CharSprite is not ported (Java: sprite.%s(State.GLOWING), "
-		"PowerOfMany.java:222-223)",
-		on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(actors::sprites::CharSprite::State::GLOWING);
+	} else {
+		target->sprite->remove(actors::sprites::CharSprite::State::GLOWING);
+	}
 }
 
 // Java (:226-234): the timer is held while the target carries a BeamingRay or

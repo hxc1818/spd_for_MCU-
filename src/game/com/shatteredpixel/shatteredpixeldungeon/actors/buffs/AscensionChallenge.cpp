@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -13,10 +14,12 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
@@ -460,11 +463,7 @@ void AscensionChallenge::onLevelSwitch() {
 			Dungeon::level->mobs.toArray();
 		for (const spd::Ref<mobs::Mob>& m : mobsCopy) {
 			if (std::strcmp(m->javaClassName(), kShopkeeper) == 0) {
-				// SEAM: Shopkeeper is unported (see the header).
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"AscensionChallenge::onLevelSwitch: Shopkeeper::flee is "
-					"not ported (AscensionChallenge.java:280-284)");
+				static_cast<mobs::npcs::Shopkeeper*>(m.get())->flee();
 			}
 		}
 	}
@@ -514,15 +513,11 @@ bool AscensionChallenge::act() {
 				static_cast<int32_t>(damageInc));
 
 			if (target == Dungeon::hero.get() && !target->isAlive()) {
-				// Java: Badges.validateDeathFromFriendlyMagic();
-				//       GLog.n(Messages.get(this, "on_kill"));
-				//       Dungeon.fail(Amulet.class);
-				// -- all three are unported.
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"AscensionChallenge::act: the hero died to the ascent "
-					"damage, and Badges/Dungeon::fail(Amulet)/GLog are not "
-					"ported (AscensionChallenge.java:335-339)");
+				Badges::validateDeathFromFriendlyMagic();
+				utils::GLog::n(
+					messages::Messages::get(messageClass(), "on_kill"));
+				Dungeon::fail(spd::findClass(
+					"com.shatteredpixel.shatteredpixeldungeon.items.Amulet"));
 			}
 		}
 	} else {

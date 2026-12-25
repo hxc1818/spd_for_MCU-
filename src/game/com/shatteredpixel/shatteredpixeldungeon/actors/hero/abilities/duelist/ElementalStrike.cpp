@@ -291,13 +291,7 @@ bool enchIs(const items::weapon::Weapon::Enchantment* ench,
 // ported and the sprite half is guarded when a scene exists (ElementalBlast's
 // rule -- the headless build has none).
 void addBlob(const spd::Ref<blobs::Blob>& gas) {
-	Actor::add(gas);
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ElementalStrike: GameScene::addBlobSprite is not ported "
-			"(GameScene.java:1147-1152)");
-	}
+	scenes::GameScene::add(gas);
 }
 
 const spd::Class* requireRegistered(const char* javaName,
