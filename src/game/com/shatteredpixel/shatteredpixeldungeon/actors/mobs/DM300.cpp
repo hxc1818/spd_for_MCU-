@@ -772,12 +772,6 @@ void DM300::notice() {
 		ui::BossHealthBar::assignBoss(
 			std::static_pointer_cast<Mob>(shared_from_this()));
 	}
-		// Java: yell(Messages.get(this, "notice")); -- GLog is unported UI.
-		// Java: for (Char ch : Actor.chars())
-		//           if (ch instanceof DriedRose.GhostHero)
-		//               ((DriedRose.GhostHero) ch).sayBoss();
-		// DriedRose is unported and no GhostHero can exist in this build.
-	}
 }
 
 // Java: public void onZapComplete() (:368-371)
