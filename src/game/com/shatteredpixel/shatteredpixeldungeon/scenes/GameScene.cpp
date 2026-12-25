@@ -1911,10 +1911,6 @@ void GameScene::create() {
 	spells = spd::makeRef<watabou::noosa::Group>();
 	add(spells);
 
-	// Java (:348-349): checkedCells = new Group(); add( checkedCells );
-	checkedCells = spd::makeRef<watabou::noosa::Group>();
-	add(checkedCells);
-
 	// Java (:351-356): targetedCells = new Group(); add( targetedCells );
 	// for (TargetedCell cell : TargetedCell.cells.valueList()){
 	//   cell.reset(cell.pos, cell.time); targetedCells.add(cell); }
@@ -1934,6 +1930,12 @@ void GameScene::create() {
 			targetedCells->add(cell);
 		}
 	}
+
+	// Java (:348-349): checkedCells = new Group(); add( checkedCells );
+	// Appended after targetedCells to keep the pinned indices of the earlier
+	// scene groups (the same policy emoicons/spells/targetedCells followed).
+	checkedCells = spd::makeRef<watabou::noosa::Group>();
+	add(checkedCells);
 
 	// Hero marker (the placeholder stand-in for Java's HeroSprite).
 	heroMarker_ = spd::makeRef<watabou::noosa::ColorBlock>(

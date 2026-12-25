@@ -150,7 +150,7 @@ int ShieldBuff::processDamage(Char& target, int damage,
 				hero::Hero* const hero = target.asHero();
 				if (hero != nullptr && hero->hasTalent(hero::talentValueOf("PROVOKED_ANGER"))) {
 					if (spd::Ref<Char> targetRef = target.weak_from_this().lock()) {
-						Buff::affect<hero::ProvokedAngerTracker>(
+						Buff::affect<hero::talent::ProvokedAngerTracker>(
 							targetRef,
 							"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent$ProvokedAngerTracker",
 							5.0f);
