@@ -62,6 +62,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -229,6 +230,7 @@ void resetWorld() {
 	game::Dungeon::setHeroCharProvider(nullptr);
 	testmobs::heroSlot() = nullptr;
 	mobs::Mob::clearHeldAllies();
+	game::journal::Notes::reset();
 	game::Dungeon::depth = 0;
 	watabou::Random::resetGenerators();
 }

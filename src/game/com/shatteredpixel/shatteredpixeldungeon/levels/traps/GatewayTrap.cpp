@@ -159,7 +159,7 @@ void GatewayTrap::activate() {
 				// respawnCell is -1, exactly like Java (the item is lost).
 				const int respawnCell = level.randomRespawnCell(nullptr);
 				const spd::Ref<items::Item> item = heap->pickUp();
-				if (respawnCell != -1) {
+				if (respawnCell != -1 && item != nullptr) {
 					level.drop(item, respawnCell);
 					telePos = respawnCell;
 					break;
@@ -263,22 +263,25 @@ void GatewayTrap::activate() {
 			//           Sample...; CellEmitter...; } (:137-145)
 			if (heap != nullptr && heap->type == items::Heap::Type::HEAP) {
 				const spd::Ref<items::Item> item = heap->pickUp();
-				level.drop(item, telePos);
-				// Java: if (item instanceof Honeypot.ShatteredPot)
-				//           ((Honeypot.ShatteredPot)item).movePot(pos, telePos);
-				if (item->isInstanceOf(kShatteredPotName)) {
-					static_cast<items::Honeypot::ShatteredPot*>(item.get())
-						->movePot(pos, telePos);
-				}
-				// Java: Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-				watabou::noosa::Sample::instance().play(
-					Assets::Sounds::TELEPORT);
-				// Java: CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
-				watabou::noosa::particles::Emitter* const emitter =
-					effects::CellEmitter::get(pos);
-				if (emitter != nullptr) {
-					emitter->burst(effects::Speck::factory(effects::Speck::LIGHT),
-					               4);
+				if (item != nullptr) {
+					level.drop(item, telePos);
+					// Java: if (item instanceof Honeypot.ShatteredPot)
+					//           ((Honeypot.ShatteredPot)item).movePot(pos, telePos);
+					if (item->isInstanceOf(kShatteredPotName)) {
+						static_cast<items::Honeypot::ShatteredPot*>(item.get())
+							->movePot(pos, telePos);
+					}
+					// Java: Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
+					watabou::noosa::Sample::instance().play(
+						Assets::Sounds::TELEPORT);
+					// Java: CellEmitter.get(pos).burst(Speck.factory(Speck.LIGHT), 4);
+					watabou::noosa::particles::Emitter* const emitter =
+						effects::CellEmitter::get(pos);
+					if (emitter != nullptr) {
+						emitter->burst(
+							effects::Speck::factory(effects::Speck::LIGHT),
+							4);
+					}
 				}
 			}
 		}

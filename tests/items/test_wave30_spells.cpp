@@ -31,6 +31,7 @@
 #include "compat/compat.h"
 #include "compat/java_list.h"
 #include "compat/java_string.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -66,6 +67,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.h"
@@ -280,6 +282,9 @@ public:
 		spells::SummonElemental::setSelectItemHookForTest(nullptr);
 		spdn::Dungeon::depth = 1;
 		spdn::Dungeon::branch = 0;
+		spdn::journal::Notes::reset();
+		spdn::Badges::loadGlobal();
+		spdn::Badges::reset();
 
 		level = spd::makeRef<TestLevel>();
 		level->setSize(size_, size_);

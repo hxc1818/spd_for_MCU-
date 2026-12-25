@@ -413,10 +413,9 @@ void testHuntress() {
 
 		checkCommon(h, hero_ns::HeroClass::HUNTRESS);
 		checkEquippedWeapon(h, kGloves, "Huntress wields Gloves");
-		// SpiritBow is a Weapon, not a MeleeWeapon/MissileWeapon, and its
-		// sprite id is an unported asset (image 0 here): it ties with the
-		// bag/waterskin order and the stable sort keeps insertion order.
-		checkBackpackOrder(h, {kFood, kWaterskin, kVelvetPouch, kSpiritBow},
+		// SpiritBow carries its real ItemSpriteSheet::SPIRIT_BOW image id,
+		// so it sorts before VelvetPouch, matching Java's backpack order.
+		checkBackpackOrder(h, {kFood, kWaterskin, kSpiritBow, kVelvetPouch},
 		                   "Huntress backpack order");
 
 		checkSlot(0, findInBackpack(h, kSpiritBow),

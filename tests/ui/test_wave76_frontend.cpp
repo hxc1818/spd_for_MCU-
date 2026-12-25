@@ -165,9 +165,9 @@ int main() {
 		const spd::Ref<Image> badge = BadgeBanner::image(masteryIndex);
 		check(badge != nullptr, "BadgeBanner::image returns an image");
 		if (badge != nullptr) {
-			checkEq(static_cast<int>(badge->frame().width()), 16,
+			checkEq(static_cast<int>(badge->width), 16,
 			        "the badge cell is 16 px wide");
-			checkEq(static_cast<int>(badge->frame().height()), 16,
+			checkEq(static_cast<int>(badge->height), 16,
 			        "the badge cell is 16 px tall");
 		}
 	}

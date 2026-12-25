@@ -95,9 +95,9 @@ int main() {
 	// ------------------------------------- 2: ScrollPane::scrollY
 	{
 		auto content = spd::makeRef<Component>();
-		content->setSize(250, 300);
 		auto pane = spd::makeRef<ScrollPane>(content);
 		pane->init();
+		content->setSize(250, 300);
 
 		checkNear(pane->scrollY(), 0, "a fresh pane starts at 0");
 		pane->scrollTo(0, 40);

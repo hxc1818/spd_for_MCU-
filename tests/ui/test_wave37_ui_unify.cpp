@@ -277,7 +277,9 @@ int main() {
 			      "a menu scene requests the title scene");
 			check(!game.finished(), "a menu scene does not quit");
 
-			game.render();  // consume the switch
+			game.render();  // consume the switch (builds TitleScene)
+			Game::switchScene(sceneFactory);
+			game.render();
 			PixelScene::inGameScene = true;
 			btn->onClick();
 			check(Game::switchingScene(),

@@ -548,6 +548,7 @@ void testGatewayHeapDrop() {
 	const spd::Ref<TestLevel> level = installLevel();
 	const spd::Ref<items::Heap> heap = spd::makeRef<items::Heap>();
 	const spd::Ref<items::Item> item = spd::makeRef<items::Item>();
+	heap->pos = 25;
 	heap->items.add(item);
 	level->heaps.put(25, heap);
 

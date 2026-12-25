@@ -402,6 +402,7 @@ void testCorruptionTables() {
 
 void testCorruptionResistance() {
 	openLevel();
+	installHero();
 	spdn::Dungeon::depth = 5;
 
 	CorruptionProbe probe;
@@ -483,6 +484,7 @@ void testCorruptionResistance() {
 
 void testCorruptionDebuffEnemy() {
 	openLevel();
+	installHero();
 
 	CorruptionProbe probe;
 	probe.level(0);
@@ -537,6 +539,7 @@ void testCorruptionDebuffEnemy() {
 
 void testCorruptionCorrupt() {
 	openLevel();
+	installHero();
 
 	CorruptionProbe probe;
 	probe.level(0);

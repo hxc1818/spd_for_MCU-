@@ -31,6 +31,7 @@ using watabou::utils::PointF;
 
 void BadgeBanner::setTexture(const spd::Ref<Texture>& badges) {
 	assetTexture_ = badges;
+	atlas_ = nullptr;
 }
 
 // Java reads Assets.Interfaces.BADGES directly; the port keeps the injection

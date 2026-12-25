@@ -769,6 +769,11 @@ void testShockerAbility() {
 	const auto target = spd::makeRef<TestEnemy>();
 	target->pos = 62;
 
+	const auto hero = spd::makeRef<hero_ns::Hero>();
+	hero->pos = 12;
+	game::Dungeon::hero = hero;
+	game::Dungeon::setHeroCharProvider(&realHeroProvider);
+
 	check(mobs::Tengu::throwShocker(t.get(), target.get()),
 	      "the shocker is thrown");
 	const spd::Ref<buffs::Buff> raw = t->buff(kShockerAbilityName);

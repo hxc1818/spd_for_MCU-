@@ -183,6 +183,8 @@ public:
     bool shieldAdded = false;
     bool shieldRemoved = false;
 
+    void showStatus(int, const spd::String&) override {}
+
 protected:
     void processStateAddition(State state) override {
         if (state == State::MARKED) markedAdded = true;

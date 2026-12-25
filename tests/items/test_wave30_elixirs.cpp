@@ -48,6 +48,7 @@
 #include "compat/java_string.h"
 #include "compat/java_list.h"
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
@@ -621,11 +622,15 @@ void testApplyBuffs() {
 	}
 	{
 		openLevel();
+		spdn::Badges::loadGlobal();
+		spdn::Badges::reset();
 		const spd::Ref<hero::Hero> h = makeHero();
+		spdn::Dungeon::hero = h;
 		h->STR_ = 10;
 		const spd::Ref<elixirs::ElixirOfMight> e =
 			spd::makeRef<elixirs::ElixirOfMight>();
 		e->apply(h.get());
+		spdn::Dungeon::hero = nullptr;
 		checkEq(h->STR_ - 10, 1, "might grants +1 STR");
 		const spd::Ref<buffs::Buff> b = h->buff(kHTBoost);
 		check(b != nullptr, "might grants HTBoost");

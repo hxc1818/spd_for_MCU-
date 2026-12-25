@@ -32,6 +32,7 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/generated_armor_pieces.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/generated_rings.generated.h"
@@ -206,6 +207,8 @@ void testUsableOnItem() {
 // upgradeItem
 // ---------------------------------------------------------------------------
 void testUpgradeItem() {
+    spdn::Badges::loadGlobal();
+    spdn::Badges::reset();
     spdn::Statistics::upgradesUsed = 0;
     scrolls::ScrollOfUpgrade scroll;
 
