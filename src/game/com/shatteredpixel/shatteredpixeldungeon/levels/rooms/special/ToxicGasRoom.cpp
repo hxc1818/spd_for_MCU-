@@ -268,14 +268,13 @@ void ToxicGasRoom::ToxicGasSeed::evolve() {
 				volume += elementAt(off, cell, "ToxicGasSeed::evolve");
 
 				if (gas == nullptr || gas->volume == 0) {
-					// Java: GameScene.add(Blob.seed(cell, off[cell],
-					//       ToxicGas.class));
-					(void)actors::blobs::Blob::seed(
-						cell, elementAt(off, cell, "ToxicGasSeed::evolve"),
-						spd::findClass(kToxicGasName));
-					// TODO(GameScene::add): not ported at this commit -- the
-					// blob map is already updated by Blob.seed; only the gas
-					// sprite/emitter half is missing.
+					if (const spd::Ref<actors::blobs::Blob> seeded =
+					        actors::blobs::Blob::seed(
+					            cell,
+					            elementAt(off, cell, "ToxicGasSeed::evolve"),
+					            spd::findClass(kToxicGasName))) {
+						scenes::GameScene::add(seeded);
+					}
 				} else if (elementAt(gas->cur, cell, "ToxicGasSeed::evolve") <=
 				           9 * elementAt(off, cell, "ToxicGasSeed::evolve")) {
 					(void)actors::blobs::Blob::seed(

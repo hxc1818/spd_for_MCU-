@@ -17,6 +17,7 @@
 #include "compat/java_map.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -683,13 +684,15 @@ void Tengu::die() {
 		}
 	}
 
-	// Java: GameScene.bossSlain(); -- unported scene/UI state.
+	scenes::GameScene::bossSlain();
 
 	Mob::die();
 
-	// Java: Badges.validateBossSlain(); -- Badges is unported UI.
-	if (Statistics::qualifiedForBossChallengeBadge) {
-		// Java: Badges.validateBossChallengeCompleted(); -- unported UI.
+	if (Dungeon::hero != nullptr) {
+		Badges::validateBossSlain();
+		if (Statistics::qualifiedForBossChallengeBadge) {
+			Badges::validateBossChallengeCompleted();
+		}
 	}
 	if (Statistics::bossScores.size() <= 1) {
 		spd::throwJavaException(
@@ -713,7 +716,7 @@ void Tengu::die() {
 // Java: @Override public void notice() (:331-347)
 void Tengu::notice() {
 	Mob::notice();
-	if (!bossBarAssigned) {
+	if (!bossBarAssigned || !ui::BossHealthBar::isAssigned()) {
 		bossBarAssigned = true;
 		if (!weak_from_this().expired()) {
 			ui::BossHealthBar::assignBoss(selfRef());

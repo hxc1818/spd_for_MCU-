@@ -847,8 +847,7 @@ void VaultBossElemental::die() {
 	Mob::die();
 	levels::Level& level = levelOrThrow("VaultBossElemental::die");
 	level.unseal();
-	// Java: GameScene.bossSlain(); -- the boss-slain banner and music, UI
-	// only (the ported GameScene has no bossSlain).
+	scenes::GameScene::bossSlain();
 }
 
 // Java: @Override public CharSprite sprite() (:431-441). Java's

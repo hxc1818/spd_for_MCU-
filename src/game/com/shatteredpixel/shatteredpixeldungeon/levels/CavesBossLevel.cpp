@@ -798,11 +798,11 @@ void CavesBossLevel::seal() {
 	         mapAt(*this, boss->pos, "CavesBossLevel::seal") ==
 	             Terrain::EMPTY_SP ||
 	         actors::Actor::findChar(boss->pos) != nullptr);
-	mobs.add(boss);
-	// Java: GameScene.add(boss). In a headless world GameScene.scene is null,
-	// so the Java body is only `Dungeon.level.mobs.add(boss)` -- the sprite,
-	// Actor.addDelayed and spendToWhole tail runs only with a live scene and
-	// is unported here.
+	if (scenes::GameScene::scene != nullptr) {
+		scenes::GameScene::add(boss);
+	} else {
+		mobs.add(boss);
+	}
 
 	// Java: Game.runOnRenderThread(... Music CAVES_BOSS ...). There is no
 	// render thread in the port, so it runs inline.
@@ -878,9 +878,7 @@ void CavesBossLevel::activatePylon() {
 		const int32_t terr = mapAt(*this, i, "CavesBossLevel::activatePylon");
 		if (terr == Terrain::INACTIVE_TRAP || terr == Terrain::WATER ||
 		    terr == Terrain::CUSTOM_DECO) {
-			// Java: GameScene.add(Blob.seed(i, 1, PylonEnergy.class)) --
-			// Actor.add is the scheduler half; the blob sprite is unported.
-			actors::Actor::add(actors::blobs::Blob::seed(
+			scenes::GameScene::add(actors::blobs::Blob::seed(
 				i, 1, pylonEnergyClass("CavesBossLevel::activatePylon")));
 		}
 	}

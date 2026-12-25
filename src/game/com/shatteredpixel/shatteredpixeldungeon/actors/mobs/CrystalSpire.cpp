@@ -612,7 +612,7 @@ bool CrystalSpire::interact(Char* c) {
 				scenes::PixelScene::shake(3.0f, 0.7f);
 				npcs::Blacksmith::Quest::beatBoss();
 
-				// SEAM: GameScene.bossSlain(); -- unported scene banner.
+				scenes::GameScene::bossSlain();
 
 				const spd::Class* const spireClass = spd::findClass(kName);
 				if (spireClass == nullptr) {

@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/generated_standard_rooms.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
@@ -395,13 +396,12 @@ void MagicalFireRoom::EternalFire::evolve() {
 				if (boolAt(l.flamable, cell, where) &&
 				    (fire == nullptr || fire->volume == 0 ||
 				     javaGet(fire->cur, cell, where) == 0)) {
-					// Java: GameScene.add(Blob.seed(cell, 4, Fire.class));
 					const spd::Class* const fireClass =
 						classOrThrow(kFireName, where);
-					actors::blobs::Blob::seed(cell, 4, fireClass);
-					// TODO(GameScene.add): the scene has no add() in the
-					// headless port; the blob is already seeded in
-					// level.blobs.
+					if (const spd::Ref<actors::blobs::Blob> seeded =
+					        actors::blobs::Blob::seed(cell, 4, fireClass)) {
+						scenes::GameScene::add(seeded);
+					}
 				}
 
 				// ignite adjacent chars

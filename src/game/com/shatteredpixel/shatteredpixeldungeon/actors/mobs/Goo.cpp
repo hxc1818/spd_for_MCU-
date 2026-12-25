@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GooSprite.h"
@@ -574,8 +575,7 @@ void Goo::die() {
 	levels::Level& level = levelOrThrow("Goo::die()");
 	level.unseal();
 
-	// Java: GameScene.bossSlain(); -- the boss-slain banner and music, UI
-	// only (GameScene has no bossSlain in the port).
+	scenes::GameScene::bossSlain();
 
 	// Java: Dungeon.level.drop( new WornKey( Dungeon.depth ), pos )
 	//           .sprite.drop();

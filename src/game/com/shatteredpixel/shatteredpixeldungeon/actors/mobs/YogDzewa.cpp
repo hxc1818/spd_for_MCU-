@@ -945,11 +945,13 @@ void YogDzewa::die() {
 
 	updateVisibility(level);
 
-	// Java: GameScene.bossSlain(); -- UI banner/music.
+	scenes::GameScene::bossSlain();
 
 	if (Dungeon::isChallenged(Challenges::STRONGER_BOSSES) &&
 	    Statistics::spawnersAlive == 4) {
-		// Java: Badges.validateBossChallengeCompleted(); -- unported UI.
+		if (Dungeon::hero != nullptr) {
+			Badges::validateBossChallengeCompleted();
+		}
 	} else {
 		Statistics::qualifiedForBossChallengeBadge = false;
 	}

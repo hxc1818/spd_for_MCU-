@@ -843,8 +843,7 @@ void GnollGeomancer::die() {
 
 	// Java: Blacksmith.Quest.beatBoss();
 	npcs::Blacksmith::Quest::beatBoss();
-	// Sample.INSTANCE.playDelayed(...); PixelScene.shake( 3, 0.7f );
-	//       GameScene.bossSlain(); Music fade/end -- audio/UI.
+	scenes::GameScene::bossSlain();
 	scenes::PixelScene::shake(3, 0.7f);
 
 	levels::Level& level = levelOrThrow("GnollGeomancer::die()");

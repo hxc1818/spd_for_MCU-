@@ -16,6 +16,7 @@
 #include "compat/compat.h"
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -765,11 +766,12 @@ void DM300::notice() {
 
 	if (!bossBarAssigned) {
 		bossBarAssigned = true;
-		if (!weak_from_this().expired()) {
-			ui::BossHealthBar::assignBoss(
-				std::static_pointer_cast<Mob>(shared_from_this()));
-		}
 		turnsSinceLastAbility = 0;
+	}
+	if (!ui::BossHealthBar::isAssigned() && !weak_from_this().expired()) {
+		ui::BossHealthBar::assignBoss(
+			std::static_pointer_cast<Mob>(shared_from_this()));
+	}
 		// Java: yell(Messages.get(this, "notice")); -- GLog is unported UI.
 		// Java: for (Char ch : Actor.chars())
 		//           if (ch instanceof DriedRose.GhostHero)
@@ -1042,8 +1044,7 @@ void DM300::die() {
 	Mob::die();
 
 	levels::Level& level = levelOrThrow("DM300::die()");
-	// Java: GameScene.bossSlain(); -- the boss-slain banner and music, UI
-	// only (GameScene has no bossSlain in the port).
+	scenes::GameScene::bossSlain();
 	level.unseal();
 
 	// 60% chance of 2 shards, 30% chance of 3, 10% chance for 4. Average 2.5
@@ -1065,9 +1066,11 @@ void DM300::die() {
 		}
 	}
 
-	// Java: Badges.validateBossSlain(); -- Badges is unported UI.
-	if (Statistics::qualifiedForBossChallengeBadge) {
-		// Java: Badges.validateBossChallengeCompleted(); -- unported UI.
+	if (Dungeon::hero != nullptr) {
+		Badges::validateBossSlain();
+		if (Statistics::qualifiedForBossChallengeBadge) {
+			Badges::validateBossChallengeCompleted();
+		}
 	}
 	if (static_cast<int>(Statistics::bossScores.size()) <= 2) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",

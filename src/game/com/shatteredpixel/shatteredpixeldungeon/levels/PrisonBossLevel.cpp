@@ -988,11 +988,12 @@ void PrisonBossLevel::progress() {
 
 		tengu->state = tengu->HUNTING;
 		tengu->pos = tenguPos;
-		// Java: GameScene.add(tengu, 1) -- the scene/sprite half is
-		// unported; its gameplay halves are the level-mobs bookkeeping and
-		// the scheduler entry (GameScene.java:1176-1184).
-		mobs.add(tengu);
-		actors::Actor::add(tengu);
+		if (scenes::GameScene::scene != nullptr) {
+			scenes::GameScene::add(tengu, 1.0f);
+		} else {
+			mobs.add(tengu);
+			actors::Actor::add(tengu);
+		}
 		tengu->notice();
 
 		// Java: CellEmitter...burst(Speck.WOOL, 6);
@@ -1060,10 +1061,12 @@ void PrisonBossLevel::progress() {
 		tengu->state = tengu->HUNTING;
 		tengu->pos = (arena.left + arena.width() / 2) +
 		             width() * (arena.top + 2);
-		// Java: GameScene.add(tengu, 1) -- level-mobs bookkeeping plus the
-		// scheduler entry, as in the START branch.
-		mobs.add(tengu);
-		actors::Actor::add(tengu);
+		if (scenes::GameScene::scene != nullptr) {
+			scenes::GameScene::add(tengu, 1.0f);
+		} else {
+			mobs.add(tengu);
+			actors::Actor::add(tengu);
+		}
 		tengu->notice();
 
 		// Java: CellEmitter...burst(Speck.WOOL, 6); GameScene.flash(...);

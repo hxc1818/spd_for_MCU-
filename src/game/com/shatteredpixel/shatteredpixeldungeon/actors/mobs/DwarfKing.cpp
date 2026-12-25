@@ -11,6 +11,7 @@
 #include "compat/java_math.h"
 #include "compat/java_string.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Challenges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
@@ -35,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
@@ -817,7 +819,7 @@ bool DwarfKing::isAlive() const {
 // Java: @Override public void die(Object cause) (:547-593). The cause is gone
 // with Char's (Char.h).
 void DwarfKing::die() {
-	// Java: GameScene.bossSlain(); -- unported scene/UI state.
+	scenes::GameScene::bossSlain();
 
 	Mob::die();
 
@@ -886,7 +888,12 @@ void DwarfKing::die() {
 		}
 	}
 
-	// Java: Badges and yell("defeated") -- unported UI.
+	if (Dungeon::hero != nullptr) {
+		Badges::validateBossSlain();
+		if (Statistics::qualifiedForBossChallengeBadge) {
+			Badges::validateBossChallengeCompleted();
+		}
+	}
 }
 
 // Java: @Override public void storeInBundle(Bundle bundle) (:128-136)

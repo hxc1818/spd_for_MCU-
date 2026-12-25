@@ -106,17 +106,7 @@ void GuardianTrap::activate() {
 			//   if (scene != null) { scene.addMobSprite(mob);
 			//                       Actor.addDelayed(mob, delay);
 			//                       mob.spendToWhole(); }
-			level.mobs.add(guardian);
-			const float delay =
-				static_cast<float>(std::ceil(
-					static_cast<double>(actors::Actor::now()))) -
-				actors::Actor::now();
-			if (scenes::GameScene::scene != nullptr) {
-				// scene.addMobSprite(guardian) -- rendering only; the
-				// scheduler half below is what game logic needs.
-				actors::Actor::addDelayed(guardian, delay);
-				guardian->spendToWhole();
-			}
+			scenes::GameScene::add(guardian);
 
 			// Java: guardian.beckon(Dungeon.hero.pos); (:66)
 			if (Dungeon::hero == nullptr) {

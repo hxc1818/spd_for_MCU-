@@ -143,18 +143,7 @@ void SummoningTrap::activate() {
 			//   if (scene != null) { scene.addMobSprite(mob);
 			//                       Actor.addDelayed(mob, delay);
 			//                       mob.spendToWhole(); }
-			level.mobs.add(mob);
-			const float actualDelay =
-				static_cast<float>(std::ceil(
-					static_cast<double>(actors::Actor::now()) +
-					static_cast<double>(DELAY))) -
-				actors::Actor::now();
-			if (scenes::GameScene::scene != nullptr) {
-				// scene.addMobSprite(mob) -- rendering only; the scheduler
-				// half below is what game logic needs.
-				actors::Actor::addDelayed(mob, actualDelay);
-				mob->spendToWhole();
-			}
+			scenes::GameScene::add(mob, DELAY);
 			mobs.add(mob);
 		}
 	}

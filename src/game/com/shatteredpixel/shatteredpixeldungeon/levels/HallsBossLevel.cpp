@@ -472,8 +472,12 @@ void HallsBossLevel::seal() {
 			"HallsBossLevel::seal(): Dungeon.level is null (Java's "
 			"GameScene.add dereferenced it)");
 	}
-	Dungeon::level->mobs.add(boss);
-	actors::Actor::add(boss);
+	if (scenes::GameScene::scene != nullptr) {
+		scenes::GameScene::add(boss);
+	} else {
+		Dungeon::level->mobs.add(boss);
+		actors::Actor::add(boss);
+	}
 }
 
 // Java: @Override public void unseal() (:287-322)

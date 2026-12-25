@@ -357,6 +357,9 @@ public:
 	// call this from its render-thread callback; the port runs such callbacks
 	// synchronously, so a plain call at that site is enough.
 	static void gameOver();
+	// Java: public static void bossSlain() (:1602-1610): show BOSS_SLAIN
+	// banner and play Assets.Sounds.BOSS when the hero is alive.
+	static void bossSlain();
 
 	// Port-only test accessors for the game-over overlay (Java keeps the
 	// banner and both buttons as locals of gameOver()).

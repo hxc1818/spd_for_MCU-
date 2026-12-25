@@ -33,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -629,10 +630,12 @@ void CityBossLevel::seal() {
 		spd::makeRef<actors::mobs::DwarfKing>();
 	boss->state = boss->WANDERING;
 	boss->pos = pointToCell(arena.center());
-	// Java: GameScene.add(boss) -- the gameplay half (the scene's sprite add
-	// is VFX).
-	mobs.add(boss);
-	actors::Actor::add(boss);
+	if (scenes::GameScene::scene != nullptr) {
+		scenes::GameScene::add(boss);
+	} else {
+		mobs.add(boss);
+		actors::Actor::add(boss);
+	}
 	boss->beckon(hero->pos);
 
 	if (boolAt(heroFOV, boss->pos)) {
@@ -648,7 +651,7 @@ void CityBossLevel::seal() {
 		throne, std::vector<int32_t>(pedestals, pedestals + 4));
 
 	Level::set(bottomDoor, Terrain::LOCKED_DOOR);
-	// Java: GameScene.updateMap(bottomDoor) -- rendering only.
+	scenes::GameScene::updateMap(bottomDoor);
 	Dungeon::observe();
 
 	// Java (:351-357):

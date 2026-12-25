@@ -1312,6 +1312,18 @@ void GameScene::gameOver() {
 	scene->gameOverMenu_ = menu;
 }
 
+void GameScene::bossSlain() {
+	if (scene != nullptr && Dungeon::hero != nullptr &&
+	    Dungeon::hero->isAlive()) {
+		const spd::Ref<ui::Banner> banner =
+		    spd::makeRef<ui::Banner>(*effects::BannerSprites::get(
+		        effects::BannerSprites::Type::BOSS_SLAIN));
+		banner->show(0xFFFFFF, 0.3f, 5.0f);
+		scene->showBanner(banner);
+		watabou::noosa::Sample::instance().play(Assets::Sounds::BOSS);
+	}
+}
+
 bool GameScene::gameOverShown() const {
 	return gameOverShown_;
 }

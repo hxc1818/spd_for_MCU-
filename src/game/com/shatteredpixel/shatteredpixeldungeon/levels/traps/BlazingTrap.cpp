@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -132,9 +133,7 @@ void BlazingTrap::activate() {
 				"NullPointerException",
 				"BlazingTrap::activate: Blob.seed returned null");
 		}
-		// Java: GameScene.add(...) -> Actor.add(blob) plus a blob sprite.
-		// The sprite is VFX and skipped; scheduling the blob is real state.
-		actors::Actor::add(blaze);
+		scenes::GameScene::add(blaze);
 
 		// Java: CellEmitter.get(i).burst(FlameParticle.FACTORY, 5);
 		// (:56) -- pure VFX, the effects package is unported.
