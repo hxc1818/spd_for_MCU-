@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/StartScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BitmapCache.h"
@@ -50,7 +51,9 @@ void GameMain::resetDemoState() {
 }
 
 int GameMain::runHeadlessFrames(int maxFrames, int w, int h) {
-	wireDefaultScenes();
+	if (scenes::TitleScene::playSceneFactory() == nullptr) {
+		wireDefaultScenes();
+	}
 
 	watabou::noosa::Game game(&scenes::TitleScene::createScene, w, h);
 	game.create();
@@ -158,6 +161,14 @@ extern "C" int spd_game_main(int argc, char** argv) {
 	// save/load never miss unreferenced classes.
 	(void)spd::registeredClassCount();
 
+	spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
+	    TitleScene::setPlaySceneFactory(
+	        &spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
+	            StartScene::createScene);
+	spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
+	    GameScene::setFallbackSceneFactory(
+	        &spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
+	            TitleScene::createScene);
 	spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
 	    HeroSelectScene::setStartSceneFactory(
 	        &spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::

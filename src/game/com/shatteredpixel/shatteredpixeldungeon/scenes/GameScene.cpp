@@ -2733,6 +2733,17 @@ void GameScene::syncMobSprites() {
 				sprite->ch = nullptr;
 			}
 			static_cast<actors::Char&>(*mob).sprite = nullptr;
+			if (ui::TargetHealthIndicator::instance != nullptr &&
+			    ui::TargetHealthIndicator::instance->target() == mob) {
+				ui::TargetHealthIndicator::instance->target(nullptr);
+			}
+			if (ui::QuickSlotButton::lastTarget == mob) {
+				ui::QuickSlotButton::lastTarget = nullptr;
+			}
+			if (ui::InventoryPane::lastTarget == mob) {
+				ui::InventoryPane::lastTarget = nullptr;
+			}
+			ui::AttackIndicator::clearTarget(mob);
 			mobSprites_.erase(mobSprites_.begin() +
 			                  static_cast<std::ptrdiff_t>(i));
 		} else if (!present) {
@@ -2755,6 +2766,19 @@ void GameScene::syncMobSprites() {
 			if (sprite != nullptr) {
 				sprite->ch = nullptr;
 				sprite->killAndErase();
+			}
+			if (mob != nullptr) {
+				if (ui::TargetHealthIndicator::instance != nullptr &&
+				    ui::TargetHealthIndicator::instance->target() == mob) {
+					ui::TargetHealthIndicator::instance->target(nullptr);
+				}
+				if (ui::QuickSlotButton::lastTarget == mob) {
+					ui::QuickSlotButton::lastTarget = nullptr;
+				}
+				if (ui::InventoryPane::lastTarget == mob) {
+					ui::InventoryPane::lastTarget = nullptr;
+				}
+				ui::AttackIndicator::clearTarget(mob);
 			}
 			mobSprites_.erase(mobSprites_.begin() +
 			                  static_cast<std::ptrdiff_t>(i));

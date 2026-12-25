@@ -24,6 +24,8 @@
 // field is `target_` here and the method keeps Java's name.
 #pragma once
 
+#include <memory>
+
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HealthBar.h"
 
@@ -34,6 +36,7 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
 namespace actors {
+class Actor;
 class Char;
 }
 
@@ -56,7 +59,11 @@ public:
 
 private:
 	// Java: private Char target; (:31) -- renamed, see NAME NOTE.
-	actors::Char* target_ = nullptr;
+	// Hold a weak_ptr to Actor (for Ref-owned chars) so a killed mob erased
+	// from level/mobSprites can never leave a dangling raw pointer; targetRaw_
+	// covers stack-allocated test Chars with no shared owner.
+	std::weak_ptr<actors::Actor> targetWeak_;
+	actors::Char* targetRaw_ = nullptr;
 };
 
 }  // namespace ui

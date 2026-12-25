@@ -73,6 +73,8 @@ public:
 	static void target(actors::Char* target);
 	// Java: public static void updateState() (:215-217)
 	static void updateState();
+	// Port-only: drop raw Mob* reference when a mob dies or leaves the level.
+	static void clearTarget(const actors::Char* targetChar);
 
 protected:
 	// Java: @Override public GameAction keyAction() (:67-70)

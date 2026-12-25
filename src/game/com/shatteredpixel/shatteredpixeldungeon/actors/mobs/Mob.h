@@ -391,6 +391,10 @@ public:
 	// Java: public void beckon(int cell) (:1177-1185)
 	void beckon(int cell);
 
+	// Java: public String name() -- resolved from javaClassName() through
+	// Mob's message chain instead of Char's missing "name" key.
+	spd::String name() override;
+
 	// Java: public String description() (:1187-1189) -- Messages.get(this,
 	// "desc") resolved from javaClassName() through the Mob message chain.
 	virtual spd::String description();

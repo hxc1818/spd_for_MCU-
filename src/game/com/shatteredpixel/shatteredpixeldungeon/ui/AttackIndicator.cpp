@@ -259,6 +259,16 @@ void AttackIndicator::updateState() {
 	if (instance != nullptr) instance->checkEnemies();
 }
 
+void AttackIndicator::clearTarget(const actors::Char* targetChar) {
+	if (instance == nullptr || targetChar == nullptr) return;
+	if (static_cast<const actors::Char*>(instance->lastTarget) == targetChar) {
+		instance->lastTarget = nullptr;
+		instance->updateImage();
+		instance->tagVisible(false);
+		instance->enable(false);
+	}
+}
+
 }  // namespace ui
 }  // namespace shatteredpixeldungeon
 }  // namespace shatteredpixel

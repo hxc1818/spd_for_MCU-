@@ -454,6 +454,10 @@ protected:
 		ui::ActionIndicator::clearAction();
 		InterlevelScene::mode = InterlevelScene::Mode::DESCEND;
 		if (HeroSelectScene::startSceneFactory() != nullptr) {
+			if (GamesInProgress::curSlot <= 0) {
+				const int emptySlot = GamesInProgress::firstEmpty();
+				if (emptySlot != -1) GamesInProgress::curSlot = emptySlot;
+			}
 			Game::switchScene(HeroSelectScene::startSceneFactory());
 			return;
 		}
@@ -993,6 +997,10 @@ void HeroSelectScene::create() {
 			// Java: Dungeon.initSeed(); InterlevelScene.mode = DESCEND;
 			// Game.switchScene(InterlevelScene.class). The host factory is the
 			// real InterlevelScene flow, so the seed is rolled exactly there.
+			if (GamesInProgress::curSlot <= 0) {
+				const int emptySlot = GamesInProgress::firstEmpty();
+				if (emptySlot != -1) GamesInProgress::curSlot = emptySlot;
+			}
 			Dungeon::initSeed();
 			Game::switchScene(startSceneFactory_);
 			return;

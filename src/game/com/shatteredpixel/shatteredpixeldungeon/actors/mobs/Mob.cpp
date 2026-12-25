@@ -2362,6 +2362,10 @@ void Mob::beckon(int cell) {
 // Mob's own Java ancestors (Mob -> Char -> Actor -> Object, mobMessageClass).
 // Intermediate mob superclasses have no no-RTTI representation here; every
 // concrete mob carries its own desc key in the message bundles.
+spd::String Mob::name() {
+	return messages::Messages::get(messageClass(), "name");
+}
+
 spd::String Mob::description() {
 	return messages::Messages::get(messageClass(), "desc");
 }
