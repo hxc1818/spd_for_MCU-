@@ -244,8 +244,7 @@ public:
 				                                       "bad_target"));
 				return;
 			}
-			const int32_t leapPos =
-				traj.path[static_cast<size_t>(traj.dist - 1)];
+			const int32_t leapPos = traj.path.get(traj.dist - 1);
 			if (leapPos < 0 ||
 			    static_cast<size_t>(leapPos) >=
 			        Dungeon::level->passable.size() ||
