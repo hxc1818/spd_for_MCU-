@@ -331,9 +331,9 @@ public:
 
 	// Java: public void alpha( float value ) (:665-669)
 	void alpha(float value) {
-		bgTop->alpha(value);
-		bgBottom->alpha(value);
-		icon_->alpha(value);
+		if (bgTop) bgTop->alpha(value);
+		if (bgBottom) bgBottom->alpha(value);
+		if (icon_) icon_->alpha(value);
 	}
 
 	// Java: @Override public GameAction keyAction() (:684-697)
@@ -458,6 +458,7 @@ void InventoryPane::destroy() {
 	}
 	watabou::noosa::ui::Component::destroy();
 	if (instance == this) instance = nullptr;
+	targetingSlot = nullptr;
 }
 
 // Java: @Override protected void createChildren() (:114-204)

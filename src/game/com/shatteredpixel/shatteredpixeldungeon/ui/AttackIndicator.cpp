@@ -36,6 +36,21 @@ AttackIndicator::AttackIndicator() : Tag(DangerIndicator::COLOR) {
 	enable(false);
 }
 
+AttackIndicator::~AttackIndicator() {
+	if (instance == this) instance = nullptr;
+	lastTarget = nullptr;
+	sprite = nullptr;
+	candidates.clear();
+}
+
+void AttackIndicator::destroy() {
+	Tag::destroy();
+	if (instance == this) instance = nullptr;
+	lastTarget = nullptr;
+	sprite = nullptr;
+	candidates.clear();
+}
+
 spd::Ref<AttackIndicator> AttackIndicator::create() {
 	auto indicator = spd::makeRef<AttackIndicator>();
 	indicator->init();

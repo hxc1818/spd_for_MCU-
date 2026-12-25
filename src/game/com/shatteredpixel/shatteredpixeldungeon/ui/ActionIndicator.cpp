@@ -54,7 +54,7 @@ watabou::input::GameAction ActionIndicator::keyAction() {
 // Java: @Override public void destroy() (:54-58)
 void ActionIndicator::destroy() {
 	Tag::destroy();
-	instance = nullptr;
+	if (instance == this) instance = nullptr;
 }
 
 // Java: @Override protected synchronized void layout() (:60-81)

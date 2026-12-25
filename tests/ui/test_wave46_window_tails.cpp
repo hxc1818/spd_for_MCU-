@@ -22,7 +22,9 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
@@ -44,8 +46,10 @@
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDSettings;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::Actor;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::Char;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::hero::Hero;
+using spd::game::com::shatteredpixel::shatteredpixeldungeon::actors::mobs::Rat;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::Gold;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::items::Heap;
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::journal::Notes;
@@ -190,6 +194,18 @@ int main() {
 	step("tag strip: accessors");
 	check(active->attackTag() != nullptr, "the attack tag exists");
 	check(active->lootTag() != nullptr, "the loot tag exists");
+
+	// Spawn an adjacent enemy so AttackIndicator activates with a real target.
+	auto rat = spd::makeRef<Rat>();
+	rat->pos = Dungeon::hero->pos - 1;
+	level->mobs.add(rat);
+	Actor::add(rat);
+	Dungeon::observe();
+	Dungeon::hero->checkVisibleMobs();
+	spd::game::com::shatteredpixel::shatteredpixeldungeon::ui::
+	    AttackIndicator::updateState();
+	GameScene::updateTags = true;
+	game.render();
 
 	const int tagSize = Tag::SIZE;
 	const float uiWidth = PixelScene::uiCamera != nullptr

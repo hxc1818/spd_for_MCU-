@@ -58,9 +58,13 @@ public:
 	static constexpr float DISABLED = 0.3f;
 
 	AttackIndicator();
+	~AttackIndicator() override;
 
 	// makeRef + init().
 	static spd::Ref<AttackIndicator> create();
+
+	// Clear static instance / raw mob & sprite views when destroyed.
+	void destroy() override;
 
 	// Java: @Override public synchronized void update() (:89-112)
 	void update() override;

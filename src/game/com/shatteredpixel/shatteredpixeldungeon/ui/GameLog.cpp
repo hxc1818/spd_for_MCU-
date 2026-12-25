@@ -76,6 +76,7 @@ void GameLog::update() {
 
 			if (length != static_cast<int>(entries.size())) {
 				clear();
+				lastEntry = nullptr;
 				recreateLines();
 			}
 
@@ -99,7 +100,7 @@ void GameLog::update() {
 				color = actors::sprites::CharSprite::NEUTRAL;
 			}
 
-			if (lastEntry != nullptr && color == lastColor &&
+			if (lastEntry != nullptr && !entries.empty() && color == lastColor &&
 			    lastEntry->nLines < maxLines) {
 				const std::string lastMessage = lastEntry->text();
 				lastEntry->text(lastMessage.empty()

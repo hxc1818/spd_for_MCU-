@@ -249,9 +249,11 @@ int main() {
 	check(!GameScene::showingWindow(), "the back key closes the Window");
 
 	// -------------------------------------- 4: ready / flash / updateMap
-	check(!GameScene::isReady(), "the scene is not ready before ready()");
+	// Hero::ready() notifies GameScene::ready() during the 40-frame boot.
+	check(GameScene::isReady(),
+	      "Hero::ready() marks the scene ready during boot");
 	GameScene::ready();
-	check(GameScene::isReady(), "ready() marks the scene ready");
+	check(GameScene::isReady(), "ready() keeps the scene ready");
 
 	const int flashesBefore = active->flashCount();
 	GameScene::flash(0xFFFFFF);
