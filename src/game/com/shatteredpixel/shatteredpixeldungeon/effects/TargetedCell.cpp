@@ -23,6 +23,21 @@ using watabou::noosa::Image;
 using watabou::noosa::Texture;
 using watabou::utils::PointF;
 
+TargetedCell::~TargetedCell() {
+	TargetedCell** const slot = cells.find(pos);
+	if (slot != nullptr && *slot == this) {
+		cells.remove(pos);
+	}
+}
+
+void TargetedCell::destroy() {
+	TargetedCell** const slot = cells.find(pos);
+	if (slot != nullptr && *slot == this) {
+		cells.remove(pos);
+	}
+	Image::destroy();
+}
+
 void TargetedCell::setTexture(const spd::Ref<Texture>& targetIcon) {
 	targetIcon_ = targetIcon;
 }

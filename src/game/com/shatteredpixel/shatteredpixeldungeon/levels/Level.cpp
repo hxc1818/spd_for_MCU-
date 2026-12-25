@@ -1557,9 +1557,11 @@ spd::Ref<items::Item> Level::findPrizeItem(const spd::Class* match) {
 	for (const spd::Ref<items::Item>& item : itemsToSpawn.vec()) {
 		// Java: match.isInstance(item) -- with no RTTI the item answers the
 		// Java class hierarchy question by name (Item::isInstanceOf).
+		// Copy before remove(): item aliases the vector slot being erased.
 		if (item->isInstanceOf(match->name)) {
-			itemsToSpawn.remove(item);
-			return item;
+			const spd::Ref<items::Item> found = item;
+			itemsToSpawn.remove(found);
+			return found;
 		}
 	}
 

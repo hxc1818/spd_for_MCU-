@@ -57,11 +57,15 @@ public:
 	// (:34)
 	inline static watabou::utils::SparseArray<TargetedCell*> cells;
 
+	~TargetedCell() override;
+
 	// Java: public void reset( int pos, float time ) (:36-53)
 	void reset(int cellPos, float timeValue);
 
 	// Java: @Override public void update() (:55-72)
 	void update() override;
+
+	void destroy() override;
 
 	// Java: public static void fixTime(float min) (:74-80)
 	static void fixTime(float min);
