@@ -125,6 +125,7 @@ private:
 	class KeyListener : public watabou::input::KeyEvent::Listener {
 	public:
 		explicit KeyListener(ScrollPane* pane) : pane_(pane) {}
+		void invalidate() { pane_ = nullptr; }
 		bool onSignal(const spd::Ref<watabou::input::KeyEvent>& keyEvent) override;
 
 	private:

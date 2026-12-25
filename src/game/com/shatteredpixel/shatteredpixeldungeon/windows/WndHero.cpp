@@ -143,6 +143,8 @@ class WndHero::InfoKeyListener
 public:
 	explicit InfoKeyListener(WndHero* owner) : owner_(owner) {}
 
+	void invalidate() { owner_ = nullptr; }
+
 	bool onSignal(
 	    const spd::Ref<watabou::input::KeyEvent>& event) override {
 		if (owner_ == nullptr || !event) return false;
@@ -452,6 +454,7 @@ WndHero::WndHero() : WndTabbed() {
 
 	talents = spd::makeRef<TalentsTab>();
 	add(talents);
+	talents->init();
 	talents->setRect(0.0f, 0.0f, static_cast<float>(WIDTH),
 	                 static_cast<float>(HEIGHT));
 
@@ -500,6 +503,7 @@ WndHero::WndHero() : WndTabbed() {
 
 WndHero::~WndHero() {
 	if (infoListener_) {
+		infoListener_->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(infoListener_);
 		infoListener_ = nullptr;
 	}
@@ -507,6 +511,7 @@ WndHero::~WndHero() {
 
 void WndHero::destroy() {
 	if (infoListener_) {
+		infoListener_->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(infoListener_);
 		infoListener_ = nullptr;
 	}

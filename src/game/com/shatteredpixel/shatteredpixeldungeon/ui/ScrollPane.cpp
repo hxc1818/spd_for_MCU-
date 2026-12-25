@@ -74,6 +74,7 @@ ScrollPane::~ScrollPane() {
 	// ScrollPane pointer, so it must never outlive the pane (Window does the
 	// same).
 	if (keyListener) {
+		static_cast<KeyListener*>(keyListener.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(keyListener);
 		keyListener = nullptr;
 	}
@@ -89,7 +90,11 @@ void ScrollPane::destroy() {
 	// Java: Camera.remove( content.camera );
 	watabou::noosa::Camera::remove(contentCamera_);
 	// Java: KeyEvent.removeKeyListener( keyListener );
-	watabou::input::KeyEvent::removeKeyListener(keyListener);
+	if (keyListener) {
+		static_cast<KeyListener*>(keyListener.get())->invalidate();
+		watabou::input::KeyEvent::removeKeyListener(keyListener);
+		keyListener = nullptr;
+	}
 }
 
 void ScrollPane::update() {

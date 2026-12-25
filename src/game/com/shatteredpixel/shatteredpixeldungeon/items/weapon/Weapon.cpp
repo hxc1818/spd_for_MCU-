@@ -20,8 +20,33 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Annoying.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Dazzling.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Displacing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Friendly.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Polarized.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Pressurized.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Sacrificial.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wayward.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wondrous.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blazing.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blocking.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blooming.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Chilling.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Corrupting.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Elastic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Eldritch.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Kinetic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Projecting.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Shocking.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Unstable.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vampiric.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Venomous.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RunicBlade.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.h"
@@ -1183,10 +1208,51 @@ void Weapon::Enchantment::storeInBundle(spd::Bundle& bundle) const {
 
 namespace {
 
+// Static-archive linkage anchors: enchantments and curses are instantiated
+// only by dotted class name through spd::newInstance(), so keep their TUs
+// (and SPD_REGISTER_CLASS initializers) in the static archive.
+spd::Ref<enchantments::Blazing> (*volatile const kLinkBlazing)() = []() { return spd::makeRef<enchantments::Blazing>(); };
+spd::Ref<enchantments::Blocking> (*volatile const kLinkBlocking)() = []() { return spd::makeRef<enchantments::Blocking>(); };
+spd::Ref<enchantments::Blooming> (*volatile const kLinkBlooming)() = []() { return spd::makeRef<enchantments::Blooming>(); };
+spd::Ref<enchantments::Chilling> (*volatile const kLinkChilling)() = []() { return spd::makeRef<enchantments::Chilling>(); };
+spd::Ref<enchantments::Corrupting> (*volatile const kLinkCorrupting)() = []() { return spd::makeRef<enchantments::Corrupting>(); };
+spd::Ref<enchantments::Crystal> (*volatile const kLinkCrystal)() = []() { return spd::makeRef<enchantments::Crystal>(); };
+spd::Ref<enchantments::Elastic> (*volatile const kLinkElastic)() = []() { return spd::makeRef<enchantments::Elastic>(); };
+spd::Ref<enchantments::Eldritch> (*volatile const kLinkEldritch)() = []() { return spd::makeRef<enchantments::Eldritch>(); };
+spd::Ref<enchantments::Grim> (*volatile const kLinkGrim)() = []() { return spd::makeRef<enchantments::Grim>(); };
+spd::Ref<enchantments::Kinetic> (*volatile const kLinkKinetic)() = []() { return spd::makeRef<enchantments::Kinetic>(); };
+spd::Ref<enchantments::Lucky> (*volatile const kLinkLucky)() = []() { return spd::makeRef<enchantments::Lucky>(); };
+spd::Ref<enchantments::Projecting> (*volatile const kLinkProjecting)() = []() { return spd::makeRef<enchantments::Projecting>(); };
+spd::Ref<enchantments::Shocking> (*volatile const kLinkShocking)() = []() { return spd::makeRef<enchantments::Shocking>(); };
+spd::Ref<enchantments::Unstable> (*volatile const kLinkUnstable)() = []() { return spd::makeRef<enchantments::Unstable>(); };
+spd::Ref<enchantments::Vampiric> (*volatile const kLinkVampiric)() = []() { return spd::makeRef<enchantments::Vampiric>(); };
+spd::Ref<enchantments::Venomous> (*volatile const kLinkVenomous)() = []() { return spd::makeRef<enchantments::Venomous>(); };
+spd::Ref<enchantments::Vorpal> (*volatile const kLinkVorpal)() = []() { return spd::makeRef<enchantments::Vorpal>(); };
+spd::Ref<curses::Annoying> (*volatile const kLinkAnnoying)() = []() { return spd::makeRef<curses::Annoying>(); };
+spd::Ref<curses::Dazzling> (*volatile const kLinkDazzling)() = []() { return spd::makeRef<curses::Dazzling>(); };
+spd::Ref<curses::Displacing> (*volatile const kLinkDisplacing)() = []() { return spd::makeRef<curses::Displacing>(); };
+spd::Ref<curses::Explosive> (*volatile const kLinkExplosive)() = []() { return spd::makeRef<curses::Explosive>(); };
+spd::Ref<curses::Friendly> (*volatile const kLinkFriendly)() = []() { return spd::makeRef<curses::Friendly>(); };
+spd::Ref<curses::Polarized> (*volatile const kLinkPolarized)() = []() { return spd::makeRef<curses::Polarized>(); };
+spd::Ref<curses::Pressurized> (*volatile const kLinkPressurized)() = []() { return spd::makeRef<curses::Pressurized>(); };
+spd::Ref<curses::Sacrificial> (*volatile const kLinkSacrificial)() = []() { return spd::makeRef<curses::Sacrificial>(); };
+spd::Ref<curses::Wayward> (*volatile const kLinkWayward)() = []() { return spd::makeRef<curses::Wayward>(); };
+spd::Ref<curses::Wondrous> (*volatile const kLinkWondrous)() = []() { return spd::makeRef<curses::Wondrous>(); };
+
 // Java: Reflection.newInstance(Random.element(enchants)). The registry entry
 // is the Class object (-fno-rtti) and its factory is the no-arg constructor.
 spd::Ref<Weapon::Enchantment> newEnchantment(
 	const std::vector<const char*>& candidates) {
+	(void)kLinkBlazing; (void)kLinkBlocking; (void)kLinkBlooming;
+	(void)kLinkChilling; (void)kLinkCorrupting; (void)kLinkCrystal;
+	(void)kLinkElastic; (void)kLinkEldritch; (void)kLinkGrim;
+	(void)kLinkKinetic; (void)kLinkLucky; (void)kLinkProjecting;
+	(void)kLinkShocking; (void)kLinkUnstable; (void)kLinkVampiric;
+	(void)kLinkVenomous; (void)kLinkVorpal;
+	(void)kLinkAnnoying; (void)kLinkDazzling; (void)kLinkDisplacing;
+	(void)kLinkExplosive; (void)kLinkFriendly; (void)kLinkPolarized;
+	(void)kLinkPressurized; (void)kLinkSacrificial; (void)kLinkWayward;
+	(void)kLinkWondrous;
 	const char* const chosen =
 		*com::watabou::utils::Random::element(candidates);
 	spd::Bundlable* const raw = spd::newInstance(chosen);

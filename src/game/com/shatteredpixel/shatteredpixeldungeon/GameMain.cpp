@@ -10,6 +10,8 @@
 #include "debug/Replay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BitmapCache.h"
@@ -42,6 +44,7 @@ void GameMain::resetDemoState() {
 	Dungeon::resetRun();
 	scenes::TitleScene::setPlaySceneFactory(nullptr);
 	scenes::GameScene::setFallbackSceneFactory(nullptr);
+	scenes::HeroSelectScene::setStartSceneFactory(nullptr);
 }
 
 int GameMain::runHeadlessFrames(int maxFrames, int w, int h) {
@@ -142,6 +145,11 @@ extern "C" int spd_game_main(int argc, char** argv) {
 	} else {
 		maxFrames = INT_MAX;  // run until the backend asks to quit
 	}
+
+	spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
+	    HeroSelectScene::setStartSceneFactory(
+	        &spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
+	            InterlevelScene::createScene);
 
 	GameMain::runHeadlessFrames(maxFrames, HAL_DISPLAY_W, HAL_DISPLAY_H);
 

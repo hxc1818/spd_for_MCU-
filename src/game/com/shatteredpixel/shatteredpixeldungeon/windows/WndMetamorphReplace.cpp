@@ -258,6 +258,7 @@ void WndMetamorphReplace::setup(
 		spd::makeRef<ui::TalentsPane::TalentTierPane>(
 			options, tierArg, ui::TalentButton::Mode::METAMORPH_REPLACE);
 	add(optionsPane);
+	optionsPane->init();
 	optionsPane->title->text(" ");
 	optionsPane->setPos(0, top);
 	optionsPane->setSize(120, optionsPane->height());

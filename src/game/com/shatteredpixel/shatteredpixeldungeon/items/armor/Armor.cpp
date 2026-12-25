@@ -32,7 +32,27 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/RogueArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/AntiEntropy.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Corrosion.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Displacement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Metabolism.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Multiplicity.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Overgrowth.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Stench.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Affection.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Brimstone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Camouflage.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Entanglement.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Potential.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Repulsion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Thorns.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.h"
@@ -1529,9 +1549,42 @@ const std::vector<float>& glyphTypeChances() {
 	return kChances;
 }
 
+// Static-archive linkage anchors: glyphs and curses are instantiated only by
+// dotted class name through spd::newInstance(), so keep their TUs (and
+// SPD_REGISTER_CLASS initializers) in the static archive.
+spd::Ref<glyphs::Affection> (*volatile const kLinkAffection)() = []() { return spd::makeRef<glyphs::Affection>(); };
+spd::Ref<glyphs::AntiMagic> (*volatile const kLinkAntiMagic)() = []() { return spd::makeRef<glyphs::AntiMagic>(); };
+spd::Ref<glyphs::Brimstone> (*volatile const kLinkBrimstone)() = []() { return spd::makeRef<glyphs::Brimstone>(); };
+spd::Ref<glyphs::Camouflage> (*volatile const kLinkCamouflage)() = []() { return spd::makeRef<glyphs::Camouflage>(); };
+spd::Ref<glyphs::Entanglement> (*volatile const kLinkEntanglement)() = []() { return spd::makeRef<glyphs::Entanglement>(); };
+spd::Ref<glyphs::Flow> (*volatile const kLinkFlow)() = []() { return spd::makeRef<glyphs::Flow>(); };
+spd::Ref<glyphs::Obfuscation> (*volatile const kLinkObfuscation)() = []() { return spd::makeRef<glyphs::Obfuscation>(); };
+spd::Ref<glyphs::Potential> (*volatile const kLinkPotential)() = []() { return spd::makeRef<glyphs::Potential>(); };
+spd::Ref<glyphs::Repulsion> (*volatile const kLinkRepulsion)() = []() { return spd::makeRef<glyphs::Repulsion>(); };
+spd::Ref<glyphs::Stone> (*volatile const kLinkStone)() = []() { return spd::makeRef<glyphs::Stone>(); };
+spd::Ref<glyphs::Swiftness> (*volatile const kLinkSwiftness)() = []() { return spd::makeRef<glyphs::Swiftness>(); };
+spd::Ref<glyphs::Thorns> (*volatile const kLinkThorns)() = []() { return spd::makeRef<glyphs::Thorns>(); };
+spd::Ref<glyphs::Viscosity> (*volatile const kLinkViscosity)() = []() { return spd::makeRef<glyphs::Viscosity>(); };
+spd::Ref<curses::AntiEntropy> (*volatile const kLinkAntiEntropy)() = []() { return spd::makeRef<curses::AntiEntropy>(); };
+spd::Ref<curses::Bulk> (*volatile const kLinkBulk)() = []() { return spd::makeRef<curses::Bulk>(); };
+spd::Ref<curses::Corrosion> (*volatile const kLinkCorrosion)() = []() { return spd::makeRef<curses::Corrosion>(); };
+spd::Ref<curses::Displacement> (*volatile const kLinkDisplacement)() = []() { return spd::makeRef<curses::Displacement>(); };
+spd::Ref<curses::Metabolism> (*volatile const kLinkMetabolism)() = []() { return spd::makeRef<curses::Metabolism>(); };
+spd::Ref<curses::Multiplicity> (*volatile const kLinkMultiplicity)() = []() { return spd::makeRef<curses::Multiplicity>(); };
+spd::Ref<curses::Overgrowth> (*volatile const kLinkOvergrowth)() = []() { return spd::makeRef<curses::Overgrowth>(); };
+spd::Ref<curses::Stench> (*volatile const kLinkStench)() = []() { return spd::makeRef<curses::Stench>(); };
+
 // Java: Reflection.newInstance(Random.element(glyphs)). The registry entry is
 // the Class object (-fno-rtti) and its factory is the no-arg constructor.
 spd::Ref<Armor::Glyph> newGlyph(const std::vector<const char*>& candidates) {
+	(void)kLinkAffection; (void)kLinkAntiMagic; (void)kLinkBrimstone;
+	(void)kLinkCamouflage; (void)kLinkEntanglement; (void)kLinkFlow;
+	(void)kLinkObfuscation; (void)kLinkPotential; (void)kLinkRepulsion;
+	(void)kLinkStone; (void)kLinkSwiftness; (void)kLinkThorns;
+	(void)kLinkViscosity;
+	(void)kLinkAntiEntropy; (void)kLinkBulk; (void)kLinkCorrosion;
+	(void)kLinkDisplacement; (void)kLinkMetabolism; (void)kLinkMultiplicity;
+	(void)kLinkOvergrowth; (void)kLinkStench;
 	const char* const chosen =
 		*com::watabou::utils::Random::element(candidates);
 	spd::Bundlable* const raw = spd::newInstance(chosen);
