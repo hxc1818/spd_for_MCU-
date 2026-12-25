@@ -40,17 +40,13 @@ void PotionOfExperience::apply(actors::hero::Hero* hero) {
 			"PotionOfExperience::apply: hero is null (Java NPE'd at "
 			"hero.sprite, PotionOfExperience.java:43)");
 	}
-	// Java (:42): the only statement this build can run.
+	// Java (:42): identify(true).
 	identify(true);
-	// Java (:43): hero.sprite.showStatusWithIcon(...) -- CharSprite and
-	// FloatingText are unported, and the sprite is a VFX-only channel.
-	// Java (:44): hero.earnExp( hero.maxExp(), getClass() ). The amount is
-	// exactly maxExp(), so Hero::earnExp always enters its level-up loop, whose
-	// tail is a loud stub (Badges::validateLevelReached). Calling it would
-	// abort before returning and grant nothing observable, so the grant is
-	// refused rather than faked -- no exp is added.
-	// Java (:45): new Flare( 6, 32 ).color(0xFFFF00, true).show(...) -- the
-	// effects package is unported.
+	// Java (:43): hero.sprite.showStatusWithIcon(...) -- VFX only.
+	// Java (:44): hero.earnExp( hero.maxExp(), getClass() ).
+	// Badges::validateLevelReached() is ported now, so grant the full level.
+	hero->earnExp(hero->maxExp(), kName);
+	// Java (:45): new Flare( 6, 32 ).color(0xFFFF00, true).show(...) -- VFX only.
 }
 
 // Java (:49-51).

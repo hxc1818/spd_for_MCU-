@@ -662,8 +662,12 @@ Item& Potion::identify(bool byHero) {
 
 // Java (:377-380).
 spd::String Potion::name() {
-	return isKnown() ? Item::name()
-	                 : messages::Messages::get(messageClass(), color);
+	if (isKnown()) return Item::name();
+	ItemStatusHandler<Potion>* const handler = handlerSlot().get();
+	const spd::String label =
+	    (handler != nullptr && handler->contains(*this)) ? handler->label(*this)
+	                                                     : color;
+	return messages::Messages::get(messageClass(), label);
 }
 
 // Java (:382-386).

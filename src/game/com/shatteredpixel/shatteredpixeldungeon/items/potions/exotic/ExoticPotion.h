@@ -79,6 +79,8 @@ public:
 	// Java (:507-509): equivalent regular potion sprite + 16 (next row down).
 	int32_t image() const override;
 
+	spd::String name() override;
+
 	// Java (:113-117): (regular.value() + 20) * quantity.
 	int value() override;
 

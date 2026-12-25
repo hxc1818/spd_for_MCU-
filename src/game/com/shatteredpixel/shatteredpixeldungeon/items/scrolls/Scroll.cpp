@@ -417,8 +417,12 @@ Item& Scroll::identify(bool byHero) {
 
 // Java (:239-242).
 spd::String Scroll::name() {
-	return isKnown() ? Item::name()
-	                 : messages::Messages::get(messageClass(), rune);
+	if (isKnown()) return Item::name();
+	ItemStatusHandler<Scroll>* const handler = handlerSlot().get();
+	const spd::String label =
+	    (handler != nullptr && handler->contains(*this)) ? handler->label(*this)
+	                                                     : rune;
+	return messages::Messages::get(messageClass(), label);
 }
 
 // Java (:244-248).

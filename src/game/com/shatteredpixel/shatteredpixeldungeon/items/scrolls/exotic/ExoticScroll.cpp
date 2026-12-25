@@ -252,6 +252,23 @@ int32_t ExoticScroll::image() const {
 	return sprites::ItemSpriteSheet::SCROLL_KAUNAN + 16;
 }
 
+spd::String ExoticScroll::name() {
+	const char* const regular = ExoticScroll::regularFor(javaClassName());
+	if (regular == nullptr) {
+		return Scroll::name();
+	}
+	if (isKnown()) {
+		return Item::name();
+	}
+	ItemStatusHandler<Scroll>* const handler = Scroll::statusHandler();
+	const spd::String regularName(regular);
+	const spd::String label =
+		(handler != nullptr && handler->contains(regularName))
+			? handler->label(regularName)
+			: rune;
+	return messages::Messages::get(messageClass(), label);
+}
+
 // Java (:100-107).
 void ExoticScroll::reset() {
 	Scroll::reset();

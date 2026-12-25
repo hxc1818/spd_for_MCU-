@@ -303,6 +303,24 @@ int32_t ExoticPotion::image() const {
 	return sprites::ItemSpriteSheet::POTION_CRIMSON + 16;
 }
 
+spd::String ExoticPotion::name() {
+	const std::string* const regular =
+		potionMaps().exoToReg.find(std::string(javaClassName()));
+	if (regular == nullptr) {
+		return Potion::name();
+	}
+	if (isKnown()) {
+		return Item::name();
+	}
+	ItemStatusHandler<Potion>* const handler = Potion::statusHandler();
+	const spd::String regularName(regular->c_str());
+	const spd::String label =
+		(handler != nullptr && handler->contains(regularName))
+			? handler->label(regularName)
+			: color;
+	return messages::Messages::get(messageClass(), label);
+}
+
 // Java (:104-111).
 void ExoticPotion::reset() {
 	Potion::reset();

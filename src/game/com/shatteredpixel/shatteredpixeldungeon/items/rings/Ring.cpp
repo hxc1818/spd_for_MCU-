@@ -374,8 +374,12 @@ bool Ring::doUnequip(actors::hero::Hero* hero, bool collect, bool single) {
 
 // Java (:171-174). Java asks Ring.class (not this class) for the gem text.
 spd::String Ring::name() {
-	return isKnown() ? Item::name()
-	                 : messages::Messages::get(staticMessageClass(), gem);
+	if (isKnown()) return Item::name();
+	ItemStatusHandler<Ring>* const handler = handlerSlot().get();
+	const spd::String label =
+	    (handler != nullptr && handler->contains(*this)) ? handler->label(*this)
+	                                                     : gem;
+	return messages::Messages::get(staticMessageClass(), label);
 }
 
 // Java (:176-179).

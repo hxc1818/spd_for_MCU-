@@ -85,6 +85,8 @@ public:
 	// Java (:507-509): equivalent regular scroll sprite + 16 (next row down).
 	int32_t image() const override;
 
+	spd::String name() override;
+
 	// Java (:109-113): (regular.value() + 30) * quantity.
 	int value() override;
 

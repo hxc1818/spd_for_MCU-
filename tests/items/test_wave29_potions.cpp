@@ -500,15 +500,17 @@ void testApplyBuffs() {
 	{
 		openLevel();
 		const spd::Ref<actors::hero::Hero> hero = makeHero();
+		spdn::Dungeon::hero = hero;
 		const spd::Ref<potions::PotionOfExperience> p =
 			spd::makeRef<potions::PotionOfExperience>();
 		check(!p->levelKnown, "experience: levelKnown false before apply");
 		p->apply(hero.get());
-		check(p->levelKnown,
-		      "experience apply() identifies (the exp grant is guarded)");
+		spdn::Dungeon::hero = nullptr;
+		check(p->levelKnown, "experience apply() identifies");
+		checkEq(hero->lvl, 2,
+		        "experience apply() levels hero from 1 to 2");
 		checkEq(hero->exp, 0,
-		        "experience adds no exp: Hero::earnExp's level-up tail is "
-		        "unported");
+		        "experience apply() leaves 0 remainder exp");
 	}
 	resetWorld();
 }
