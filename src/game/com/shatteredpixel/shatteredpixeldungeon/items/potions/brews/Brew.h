@@ -78,8 +78,8 @@ public:
 	// Java (:49-50): abstract in Brew even though Potion is concrete.
 	void shatter(int32_t cell) override = 0;
 
-	// Java (:52-55). SHADOW of Potion::isKnown (see the header note).
-	bool isKnown() const;
+	// Java (:52-55).
+	bool isKnown() const override;
 
 	// Java (:57-60) / (:62-65).
 	int value() override;

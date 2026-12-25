@@ -9,6 +9,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/ConnectionRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/MazeConnectionRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -191,10 +192,7 @@ bool RegularBuilder::createBranches(RoomList& rooms, RoomList& branchable,
 			RoomRef t;
 			if (r->isInstanceOf(kSecretRoom)) {
 				// Java: new MazeConnectionRoom()
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"RegularBuilder::createBranches: MazeConnectionRoom is not "
-					"ported (SecretRoom branch)");
+				t = spd::makeRef<rooms::connection::MazeConnectionRoom>();
 			} else {
 				t = ConnectionRoom::createRoom();
 			}

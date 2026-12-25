@@ -217,7 +217,9 @@ void testMaps() {
 // Inherited Potion data and unknown text
 // ---------------------------------------------------------------------------
 void testInheritedFields() {
-    exotic::ExoticPotion p;
+    potions::PotionOfPurity anchor;
+    (void)anchor;
+    CleansingProbe p;
 
     check(p.stackable, "stackable (Potion)");
     check(!p.bones, "bones stays false");

@@ -281,12 +281,14 @@ public:
 	void enable(bool value) override;
 
 protected:
+	void createChildren() override;
 	void layout() override;
 
 private:
 	// Java: private QuickSlotButton slot; -- ported and wired in layout():
 	// setRect()/slotMargins()/alpha()/enable() all forward to it.
 	spd::Ref<QuickSlotButton> slot;
+	int slotNum_ = 0;
 
 	// Java: private int borderLeft = 2; private int borderRight = 2;
 	int borderLeft = 2;
@@ -295,9 +297,14 @@ private:
 
 Toolbar::QuickslotTool::QuickslotTool(int x, int y, int width, int height,
                                      int slotNum)
-    : Tool(x, y, width, height) {
-	slot = spd::makeRef<QuickSlotButton>(slotNum);
-	add(slot);
+    : Tool(x, y, width, height), slotNum_(slotNum) {}
+
+void Toolbar::QuickslotTool::createChildren() {
+	Tool::createChildren();
+	if (slot == nullptr) {
+		slot = spd::makeRef<QuickSlotButton>(slotNum_);
+		add(slot);
+	}
 }
 
 void Toolbar::QuickslotTool::border(int left, int right) {

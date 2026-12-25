@@ -65,13 +65,11 @@ public:
 	ExoticPotion();
 	~ExoticPotion() override = default;
 
-	// Java (:91-94). SHADOW of Potion::isKnown (non-virtual base; see the
-	// header note). Reads the mapped regular potion's known state.
-	bool isKnown() const;
+	// Java (:91-94). Reads the mapped regular potion's known state.
+	bool isKnown() const override;
 
-	// Java (:96-102). SHADOW of Potion::setKnown. Marks the mapped regular
-	// potion known.
-	void setKnown();
+	// Java (:96-102). Marks the mapped regular potion known.
+	void setKnown() override;
 
 	// Java (:104-111).
 	void reset() override;

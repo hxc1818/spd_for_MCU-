@@ -93,8 +93,8 @@ public:
 	void readAnimation();
 
 	// Java (:211-227). See the identification note.
-	bool isKnown() const;
-	void setKnown();
+	virtual bool isKnown() const;
+	virtual void setKnown();
 
 	// Java (:104-136): the global handler's lifecycle and save block.
 	static void initLabels();

@@ -51,9 +51,8 @@ public:
 	// Java (:29): public abstract void apply( Hero hero );
 	void apply(actors::hero::Hero* hero) override = 0;
 
-	// Java (:31-34). SHADOW of Potion::isKnown (non-virtual base; see the
-	// header note).
-	bool isKnown() const;
+	// Java (:31-34).
+	bool isKnown() const override;
 
 	// Java (:36-39).
 	int value() override;

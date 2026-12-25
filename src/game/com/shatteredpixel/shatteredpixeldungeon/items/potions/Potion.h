@@ -117,8 +117,8 @@ public:
 	void cast(actors::hero::Hero* user, int32_t dst) override;
 
 	// Java (:349-365). See the identification note.
-	bool isKnown() const;
-	void setKnown();
+	virtual bool isKnown() const;
+	virtual void setKnown();
 
 	// Java (:150-182): the global handler's lifecycle and save block.
 	static void initColors();

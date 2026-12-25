@@ -18,6 +18,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/BlobEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/ElmoParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
@@ -466,12 +468,8 @@ void MagicalFireRoom::EternalFire::use(effects::BlobEmitter* emitter) {
 			"NullPointerException",
 			"MagicalFireRoom$EternalFire::use: emitter is null");
 	}
-	// TODO(ElmoParticle): BlobEmitter::pour and ElmoParticle.FACTORY are not
-	// ported. Java: emitter.pour( ElmoParticle.FACTORY, 0.02f );
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"MagicalFireRoom$EternalFire::use: effects.BlobEmitter::pour and "
-		"effects.particles.ElmoParticle are not ported");
+	// Java: emitter.pour( ElmoParticle.FACTORY, 0.02f );
+	emitter->pour(effects::particles::ElmoParticle::FACTORY, 0.02f);
 }
 
 // Java: @Override public String tileDesc() (:266-269)

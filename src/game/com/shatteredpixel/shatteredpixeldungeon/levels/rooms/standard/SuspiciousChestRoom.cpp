@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
@@ -31,17 +32,8 @@ using painters::Painter;
 namespace {
 
 // Java: MimicTooth.mimicChanceMultiplier() (MimicTooth.java:52-62).
-//
-// MimicTooth is unported. Headless policy (same as Mimic.h): with no hero,
-// trinketLevel() is Java's -1, and mimicChanceMultiplier(-1) returns exactly
-// 1f. With a hero the trinket level would matter, so refuse loudly.
 float mimicChanceMultiplier() {
-	if (Dungeon::hero == nullptr) {
-		return 1.0f;
-	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"SuspiciousChestRoom::paint(): needs MimicTooth, which is not ported");
+	return items::trinkets::MimicTooth::mimicChanceMultiplier();
 }
 
 }  // namespace

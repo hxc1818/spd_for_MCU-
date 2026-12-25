@@ -72,12 +72,11 @@ public:
 	ExoticScroll();
 	~ExoticScroll() override = default;
 
-	// Java (:87-90). SHADOW of Scroll::isKnown() (non-virtual in the frozen
-	// base API, see the header note).
-	bool isKnown() const;
+	// Java (:87-90).
+	bool isKnown() const override;
 
-	// Java (:92-98). SHADOW of Scroll::setKnown().
-	void setKnown();
+	// Java (:92-98).
+	void setKnown() override;
 
 	// Java (:100-107).
 	void reset() override;

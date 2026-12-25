@@ -51,6 +51,16 @@ ScrollPane::ScrollPane(spd::Ref<watabou::noosa::ui::Component> content)
     : content_(std::move(content)) {
 	addToBack(content_);
 
+	// Create controller and thumb in the base constructor (matching Java's
+	// super() -> createChildren()) so PointerController registers before any
+	// subclass constructor adds child buttons to content_.
+	controller = spd::makeRef<PointerController>(this);
+	add(controller);
+
+	thumb = spd::makeRef<watabou::noosa::ColorBlock>(1, 1, THUMB_COLOR);
+	thumb->am = THUMB_ALPHA;
+	add(thumb);
+
 	// Java: width = content.width(); height = content.height();
 	// Direct field writes there too, so no layout() runs here.
 	width_ = content_->width();
@@ -131,12 +141,16 @@ spd::Ref<watabou::noosa::ui::Component> ScrollPane::content() {
 void ScrollPane::onClick(float, float) {}
 
 void ScrollPane::createChildren() {
-	controller = spd::makeRef<PointerController>(this);
-	add(controller);
+	if (!controller) {
+		controller = spd::makeRef<PointerController>(this);
+		add(controller);
+	}
 
-	thumb = spd::makeRef<watabou::noosa::ColorBlock>(1, 1, THUMB_COLOR);
-	thumb->am = THUMB_ALPHA;
-	add(thumb);
+	if (!thumb) {
+		thumb = spd::makeRef<watabou::noosa::ColorBlock>(1, 1, THUMB_COLOR);
+		thumb->am = THUMB_ALPHA;
+		add(thumb);
+	}
 }
 
 void ScrollPane::layout() {
