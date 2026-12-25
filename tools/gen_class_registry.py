@@ -873,15 +873,6 @@ HEADER = '''\
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"  // throwJavaException, used by the stub factory
-
-namespace spd {
-namespace gen {
-
-// Referenced by registeredClassCount() -- see the file comment above.
-int bundleRegistryLinkAnchor() { return 1; }
-
-}  // namespace gen
-}  // namespace spd
 '''
 
 # The class-name stubs live in an anonymous namespace that stays open for the
@@ -975,16 +966,32 @@ def render(classes: list[Decl], hand_registered: dict[str, set[str]],
         lines.append(f'    []() -> spd::Bundlable* '
                      f'{{ return unportedClass("{d.binary_name}"); }});')
 
-    if anchors:
-        lines.append('')
-        lines.append('// Address-taken references to the anchors above: each is an')
-        lines.append('// undefined symbol here unless its registration TU is linked.')
-        for i, (rel, key) in enumerate(anchors):
-            lines.append(f'[[maybe_unused]] char* volatile kAnchor_{i:04d} = '
-                         f'&::spd::ClassAnchor<{key}ULL>::value;  // {rel}')
-
     lines.append('')
     lines.append('}  // namespace')
+    lines.append('')
+    lines.append('namespace spd {')
+    lines.append('namespace gen {')
+    lines.append('')
+    lines.append('// Referenced by registeredClassCount() -- see the file comment above.')
+    if anchors:
+        lines.append('// Keeping the anchor pointers in a volatile-observed table inside this')
+        lines.append('// externally linked function stops Clang/GCC from dead-stripping them')
+        lines.append('// as unused internal-linkage variables.')
+        lines.append('int bundleRegistryLinkAnchor() {')
+        lines.append('    static char* const kAnchors[] = {')
+        for rel, key in anchors:
+            lines.append(f'        &::spd::ClassAnchor<{key}ULL>::value,  // {rel}')
+        lines.append('    };')
+        lines.append('    static char* const* volatile sink = kAnchors;')
+        lines.append('    return sink != nullptr')
+        lines.append('               ? static_cast<int>(sizeof(kAnchors) / sizeof(kAnchors[0]))')
+        lines.append('               : 0;')
+        lines.append('}')
+    else:
+        lines.append('int bundleRegistryLinkAnchor() { return 1; }')
+    lines.append('')
+    lines.append('}  // namespace gen')
+    lines.append('}  // namespace spd')
     lines.append('')
     return '\n'.join(lines)
 

@@ -327,6 +327,7 @@ spd::Ref<watabou::noosa::BitmapText> PixelScene::renderTextBlock(int pxSize) {
 spd::Ref<watabou::noosa::BitmapText> PixelScene::renderTextBlock(
     const std::string& str, int pxSize) {
 	auto text = spd::makeRef<watabou::noosa::BitmapText>(str);
+	text->setHighlighting(true);
 	const int zoom = std::max(1, static_cast<int>(std::lround(defaultZoom)));
 	text->setPixelSize(pxSize * zoom);
 	// Java: result.zoom( 1/(float)Math.round(defaultZoom*scale) ).

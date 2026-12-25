@@ -401,10 +401,20 @@ void BitmapText::setPixelSize(int pxSize) {
 	scale.y = s;
 }
 
+void BitmapText::setHighlighting(bool enabled, uint32_t color) {
+	if (highlighting_ == enabled && highlightColor_ == color) return;
+	highlighting_ = enabled;
+	highlightColor_ = color;
+	layoutDirty_ = true;
+	bitmapDirty_ = true;
+	measure();
+}
+
 void BitmapText::measure() {
 	if (!layoutDirty_) return;
 
-	lines_ = wrapLines();
+	lineHighlights_.clear();
+	lines_ = wrapLines(lineHighlights_);
 	nLines_ = static_cast<int>(lines_.size());
 
 	int widest = 0;
@@ -423,38 +433,65 @@ void BitmapText::measure() {
 	bitmapDirty_ = true;
 }
 
-std::vector<std::string> BitmapText::wrapLines() const {
+std::vector<std::string> BitmapText::wrapLines(
+    std::vector<std::vector<uint8_t>>& outHighlights) const {
 	std::vector<std::string> out;
 	if (text_.empty()) return out;
 
+	bool activeHl = false;
 	std::size_t start = 0;
 	while (true) {
 		const std::size_t nl = text_.find('\n', start);
 		const bool last = (nl == std::string::npos);
-		const std::string para =
+		const std::string rawPara =
 		    text_.substr(start, last ? std::string::npos : nl - start);
 
 		// A trailing newline ends the last line; it does not open an extra
 		// empty one. Interior blank lines are kept.
-		if (last && para.empty()) break;
+		if (last && rawPara.empty()) break;
 
-		wrapParagraph(para, maxWidth_, out);
+		std::string para;
+		std::vector<uint8_t> paraHl;
+		if (highlighting_) {
+			para.reserve(rawPara.size());
+			paraHl.reserve(rawPara.size());
+			for (std::size_t i = 0; i < rawPara.size(); ++i) {
+				if (rawPara[i] == '_') {
+					activeHl = !activeHl;
+				} else if (rawPara[i] == '*' && i + 1 < rawPara.size() &&
+				           rawPara[i + 1] == '*') {
+					activeHl = !activeHl;
+					++i;
+				} else {
+					para.push_back(rawPara[i]);
+					paraHl.push_back(activeHl ? 1u : 0u);
+				}
+			}
+		} else {
+			para = rawPara;
+		}
+
+		wrapParagraph(para, paraHl, maxWidth_, out, outHighlights);
 		if (last) break;
 		start = nl + 1;
 	}
 	return out;
 }
 
-void BitmapText::wrapParagraph(const std::string& para, int maxW,
-                               std::vector<std::string>& out) const {
+void BitmapText::wrapParagraph(
+    const std::string& para, const std::vector<uint8_t>& paraHighlights,
+    int maxW, std::vector<std::string>& out,
+    std::vector<std::vector<uint8_t>>& outHighlights) const {
 	if (maxW <= 0 || textWidth(para) <= maxW) {
 		out.push_back(para);
+		outHighlights.push_back(paraHighlights);
 		return;
 	}
 
 	// A run of only spaces is one empty line, not a stream of blanks.
 	if (para.find_first_not_of(' ') == std::string::npos) {
 		out.push_back("");
+		outHighlights.emplace_back();
 		return;
 	}
 
@@ -485,8 +522,17 @@ void BitmapText::wrapParagraph(const std::string& para, int maxW,
 		}
 
 		std::string line = para.substr(start, end - start);
-		while (!line.empty() && line.back() == ' ') line.pop_back();
+		std::vector<uint8_t> hl;
+		if (!paraHighlights.empty()) {
+			hl.assign(paraHighlights.begin() + static_cast<std::ptrdiff_t>(start),
+			          paraHighlights.begin() + static_cast<std::ptrdiff_t>(end));
+		}
+		while (!line.empty() && line.back() == ' ') {
+			line.pop_back();
+			if (!hl.empty()) hl.pop_back();
+		}
 		out.push_back(line);
+		outHighlights.push_back(hl);
 
 		start = end;
 		while (start < para.size() && para[start] == ' ') ++start;
@@ -511,9 +557,12 @@ void BitmapText::buildTexture() {
 		const std::vector<GlyphRect>& glyphs = glyphTable();
 		for (int li = 0; li < nLines_; ++li) {
 			const std::string& line = lines_[static_cast<std::size_t>(li)];
+			const std::vector<uint8_t>& hl =
+			    lineHighlights_[static_cast<std::size_t>(li)];
 			const int gy = li * kLinePitch;
 			int pen = 0;
 			for (std::size_t ci = 0; ci < line.size(); ++ci) {
+				const bool isHl = ci < hl.size() && hl[ci] != 0;
 				const GlyphRect& glyph =
 				    glyphs[static_cast<std::size_t>(glyphIndex(line[ci]))];
 				for (int row = 0; row < sheet->height(); ++row) {
@@ -521,7 +570,11 @@ void BitmapText::buildTexture() {
 						const uint32_t texel =
 						    sheet->get(glyph.left + col, row);
 						if ((texel >> 24) != 0) {
-							bitmap_->set(pen + col, gy + row, texel);
+							const uint32_t tinted =
+							    isHl ? ((texel & 0xFF000000u) |
+							            (highlightColor_ & 0x00FFFFFFu))
+							         : texel;
+							bitmap_->set(pen + col, gy + row, tinted);
 						}
 					}
 				}
@@ -531,7 +584,12 @@ void BitmapText::buildTexture() {
 	} else {
 		for (int li = 0; li < nLines_; ++li) {
 			const std::string& line = lines_[static_cast<std::size_t>(li)];
+			const std::vector<uint8_t>& hl =
+			    lineHighlights_[static_cast<std::size_t>(li)];
 			for (std::size_t ci = 0; ci < line.size(); ++ci) {
+				const uint32_t px = (ci < hl.size() && hl[ci] != 0)
+				                        ? highlightColor_
+				                        : 0xFFFFFFFFu;
 				const uint8_t* glyph = glyphFor(line[ci]);
 				const int gx = static_cast<int>(ci) * kAdvance;
 				const int gy = li * kLinePitch;
@@ -539,7 +597,7 @@ void BitmapText::buildTexture() {
 					const uint8_t bits = glyph[row];
 					for (int col = 0; col < kGlyphWidth; ++col) {
 						if (((bits >> (kGlyphWidth - 1 - col)) & 1u) != 0) {
-							bitmap_->set(gx + col, gy + row, 0xFFFFFFFFu);
+							bitmap_->set(gx + col, gy + row, px);
 						}
 					}
 				}

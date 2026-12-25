@@ -2113,9 +2113,12 @@ void GameScene::create() {
 				}
 			}
 			if (unspentTalents) {
+				static const messages::MessageClass kHeroMessages{
+					"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero",
+					nullptr};
 				utils::GLog::newLine();
-				utils::GLog::w(messages::Messages::get(
-				    Dungeon::hero->messageClass(), "unspent"));
+				utils::GLog::w(
+				    messages::Messages::get(&kHeroMessages, "unspent"));
 				ui::StatusPane::talentBlink = 10.0f;
 				windows::WndHero::lastIdx = 1;
 			}
@@ -2126,7 +2129,7 @@ void GameScene::create() {
 			if (feeling != levels::Level::Feeling::NONE) {
 				utils::GLog::w(levels::Level::feelingDesc(feeling));
 			}
-			if (journal::Notes::recordsLoaded) {
+			if (journal::Notes::isLoaded()) {
 				switch (feeling) {
 					case levels::Level::Feeling::CHASM:
 						journal::Notes::add(

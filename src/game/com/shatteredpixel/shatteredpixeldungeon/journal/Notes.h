@@ -295,6 +295,9 @@ public:
 	// Java: public static int customRecordLimit() (:685-687)
 	static int customRecordLimit();
 
+	// True once reset() or restoreFromBundle() has initialized `records`.
+	static bool isLoaded() { return recordsLoaded; }
+
 private:
 	// Java: private static ArrayList<Record> records; (:533) plus the port's
 	// null-ness flag (see the header note).

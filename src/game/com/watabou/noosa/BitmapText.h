@@ -34,6 +34,7 @@
 // characters other than '\n') is drawn as '?'.
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -76,6 +77,13 @@ public:
 	// height in screen pixels. The layout (width/height) itself stays unscaled.
 	void setPixelSize(int pxSize);
 
+	// Opt-in SPD inline highlight markup (`_..._` and `**...**`). Off by
+	// default so plain BitmapText keeps literal underscores/asterisks. When
+	// enabled, delimiters are stripped from measurement/rendering and enclosed
+	// glyphs are tinted with `color` (ARGB, default Window::TITLE_COLOR).
+	// text() continues to return the raw string.
+	void setHighlighting(bool enabled, uint32_t color = 0xFFFFFF44u);
+
 	// Recomputes the wrapped lines and writes Visual::width/height (unscaled
 	// font pixels) plus nLines_. Called automatically by text()/maxWidth();
 	// public so callers can force it after changing state by hand.
@@ -117,14 +125,20 @@ public:
 	void destroy() override;
 
 private:
-	std::vector<std::string> wrapLines() const;
-	void wrapParagraph(const std::string& para, int maxW,
-	                   std::vector<std::string>& out) const;
+	std::vector<std::string> wrapLines(
+	    std::vector<std::vector<uint8_t>>& outHighlights) const;
+	void wrapParagraph(const std::string& para,
+	                   const std::vector<uint8_t>& paraHighlights, int maxW,
+	                   std::vector<std::string>& out,
+	                   std::vector<std::vector<uint8_t>>& outHighlights) const;
 	void buildTexture();
 
 	std::string text_;
 	int maxWidth_ = 0;
+	bool highlighting_ = false;
+	uint32_t highlightColor_ = 0xFFFFFF44u;
 	std::vector<std::string> lines_;
+	std::vector<std::vector<uint8_t>> lineHighlights_;
 	int nLines_ = 0;
 
 	// layoutDirty_: text_/maxWidth_ changed, wrapLines() must run.

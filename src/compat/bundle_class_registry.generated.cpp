@@ -26,15 +26,6 @@
 #include "compat/Bundle.h"
 #include "compat/compat.h"  // throwJavaException, used by the stub factory
 
-namespace spd {
-namespace gen {
-
-// Referenced by registeredClassCount() -- see the file comment above.
-int bundleRegistryLinkAnchor() { return 1; }
-
-}  // namespace gen
-}  // namespace spd
-
 
 // Static-archive anchors (HANDOVER known risk 1): every
 // SPD_REGISTER_CLASS instantiates ClassAnchor<key>::value in
@@ -2060,827 +2051,843 @@ const bool kRegistered_1105 = spd::registerClassWithFactory(
     "com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder",
     []() -> spd::Bundlable* { return unportedClass("com.shatteredpixel.shatteredpixeldungeon.windows.WndBag$Placeholder"); });
 
-// Address-taken references to the anchors above: each is an
-// undefined symbol here unless its registration TU is linked.
-[[maybe_unused]] char* volatile kAnchor_0000 = &::spd::ClassAnchor<16290506340756548486ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/Rankings.cpp
-[[maybe_unused]] char* volatile kAnchor_0001 = &::spd::ClassAnchor<3628572475825345020ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Alchemy.cpp
-[[maybe_unused]] char* volatile kAnchor_0002 = &::spd::ClassAnchor<9187301394434628273ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blizzard.cpp
-[[maybe_unused]] char* volatile kAnchor_0003 = &::spd::ClassAnchor<16701276473291517176ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.cpp
-[[maybe_unused]] char* volatile kAnchor_0004 = &::spd::ClassAnchor<1640987720675076482ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ConfusionGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0005 = &::spd::ClassAnchor<13637744368091753228ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/CorrosiveGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0006 = &::spd::ClassAnchor<5712538055654274942ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.cpp
-[[maybe_unused]] char* volatile kAnchor_0007 = &::spd::ClassAnchor<9268743187656202475ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.cpp
-[[maybe_unused]] char* volatile kAnchor_0008 = &::spd::ClassAnchor<3095254528920791512ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Foliage.cpp
-[[maybe_unused]] char* volatile kAnchor_0009 = &::spd::ClassAnchor<1989431382175842827ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.cpp
-[[maybe_unused]] char* volatile kAnchor_0010 = &::spd::ClassAnchor<9873907810332937160ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/GooWarn.cpp
-[[maybe_unused]] char* volatile kAnchor_0011 = &::spd::ClassAnchor<6420854751880458836ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Inferno.cpp
-[[maybe_unused]] char* volatile kAnchor_0012 = &::spd::ClassAnchor<6846959085427174743ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ParalyticGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0013 = &::spd::ClassAnchor<12532661188954019705ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Regrowth.cpp
-[[maybe_unused]] char* volatile kAnchor_0014 = &::spd::ClassAnchor<7809210363998951387ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.cpp
-[[maybe_unused]] char* volatile kAnchor_0015 = &::spd::ClassAnchor<16554464377786093730ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SmokeScreen.cpp
-[[maybe_unused]] char* volatile kAnchor_0016 = &::spd::ClassAnchor<4650411388423829283ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StenchGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0017 = &::spd::ClassAnchor<10038877693329174761ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StormCloud.cpp
-[[maybe_unused]] char* volatile kAnchor_0018 = &::spd::ClassAnchor<1993157255501760583ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0019 = &::spd::ClassAnchor<1475605627736622550ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.cpp
-[[maybe_unused]] char* volatile kAnchor_0020 = &::spd::ClassAnchor<16585550999052578020ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfAwareness.cpp
-[[maybe_unused]] char* volatile kAnchor_0021 = &::spd::ClassAnchor<2071092910024311247ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfHealth.cpp
-[[maybe_unused]] char* volatile kAnchor_0022 = &::spd::ClassAnchor<17931864112504671149ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.cpp
-[[maybe_unused]] char* volatile kAnchor_0023 = &::spd::ClassAnchor<4776163971950913014ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Adrenaline.cpp
-[[maybe_unused]] char* volatile kAnchor_0024 = &::spd::ClassAnchor<10312072691521387266ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.cpp
-[[maybe_unused]] char* volatile kAnchor_0025 = &::spd::ClassAnchor<16701089018502727085ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Amok.cpp
-[[maybe_unused]] char* volatile kAnchor_0026 = &::spd::ClassAnchor<1035585487342897552ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArcaneArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0027 = &::spd::ClassAnchor<17041443733258662834ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArtifactRecharge.cpp
-[[maybe_unused]] char* volatile kAnchor_0028 = &::spd::ClassAnchor<13345625298947266065ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.cpp
-[[maybe_unused]] char* volatile kAnchor_0029 = &::spd::ClassAnchor<7392394796104284364ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.cpp
-[[maybe_unused]] char* volatile kAnchor_0030 = &::spd::ClassAnchor<9119493168877868198ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barkskin.cpp
-[[maybe_unused]] char* volatile kAnchor_0031 = &::spd::ClassAnchor<18054068448128634950ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.cpp
-[[maybe_unused]] char* volatile kAnchor_0032 = &::spd::ClassAnchor<3157597302190331103ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.cpp
-[[maybe_unused]] char* volatile kAnchor_0033 = &::spd::ClassAnchor<17616316712546873429ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.cpp
-[[maybe_unused]] char* volatile kAnchor_0034 = &::spd::ClassAnchor<6186424301273899518ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.cpp
-[[maybe_unused]] char* volatile kAnchor_0035 = &::spd::ClassAnchor<17930938811224412401ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.cpp
-[[maybe_unused]] char* volatile kAnchor_0036 = &::spd::ClassAnchor<6557931345484581128ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/BlobImmunity.cpp
-[[maybe_unused]] char* volatile kAnchor_0037 = &::spd::ClassAnchor<1048311319147307892ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.cpp
-[[maybe_unused]] char* volatile kAnchor_0038 = &::spd::ClassAnchor<16452293323493297466ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.cpp
-[[maybe_unused]] char* volatile kAnchor_0039 = &::spd::ClassAnchor<2978092014141419152ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.cpp
-[[maybe_unused]] char* volatile kAnchor_0040 = &::spd::ClassAnchor<14408441940564521150ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.cpp
-[[maybe_unused]] char* volatile kAnchor_0041 = &::spd::ClassAnchor<1973466654178837423ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.cpp
-[[maybe_unused]] char* volatile kAnchor_0042 = &::spd::ClassAnchor<13999513759058444091ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.cpp
-[[maybe_unused]] char* volatile kAnchor_0043 = &::spd::ClassAnchor<12317638783232641595ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corrosion.cpp
-[[maybe_unused]] char* volatile kAnchor_0044 = &::spd::ClassAnchor<8334535188432609564ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corruption.cpp
-[[maybe_unused]] char* volatile kAnchor_0045 = &::spd::ClassAnchor<13445944484722175588ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/CounterBuff.cpp
-[[maybe_unused]] char* volatile kAnchor_0046 = &::spd::ClassAnchor<8249764187854414478ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.cpp
-[[maybe_unused]] char* volatile kAnchor_0047 = &::spd::ClassAnchor<2758090640371727971ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Daze.cpp
-[[maybe_unused]] char* volatile kAnchor_0048 = &::spd::ClassAnchor<2622832848536076131ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.cpp
-[[maybe_unused]] char* volatile kAnchor_0049 = &::spd::ClassAnchor<5631208744762796196ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Doom.cpp
-[[maybe_unused]] char* volatile kAnchor_0050 = &::spd::ClassAnchor<8580126022314493097ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.cpp
-[[maybe_unused]] char* volatile kAnchor_0051 = &::spd::ClassAnchor<2769255272376355713ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Drowsy.cpp
-[[maybe_unused]] char* volatile kAnchor_0052 = &::spd::ClassAnchor<6510210424302317384ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/EnhancedRings.cpp
-[[maybe_unused]] char* volatile kAnchor_0053 = &::spd::ClassAnchor<16915498338763371987ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FireImbue.cpp
-[[maybe_unused]] char* volatile kAnchor_0054 = &::spd::ClassAnchor<5740333804239400177ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.cpp
-[[maybe_unused]] char* volatile kAnchor_0055 = &::spd::ClassAnchor<10444276017333212034ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Foresight.cpp
-[[maybe_unused]] char* volatile kAnchor_0056 = &::spd::ClassAnchor<7293722557138649799ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.cpp
-[[maybe_unused]] char* volatile kAnchor_0057 = &::spd::ClassAnchor<15887872787501585237ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FrostImbue.cpp
-[[maybe_unused]] char* volatile kAnchor_0058 = &::spd::ClassAnchor<4643557917286064717ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Fury.cpp
-[[maybe_unused]] char* volatile kAnchor_0059 = &::spd::ClassAnchor<8017066344838826499ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GravityChaosTracker.cpp
-[[maybe_unused]] char* volatile kAnchor_0060 = &::spd::ClassAnchor<3488717921150142368ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GreaterHaste.cpp
-[[maybe_unused]] char* volatile kAnchor_0061 = &::spd::ClassAnchor<1180407003093623498ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Haste.cpp
-[[maybe_unused]] char* volatile kAnchor_0062 = &::spd::ClassAnchor<1841281792371539259ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Healing.cpp
-[[maybe_unused]] char* volatile kAnchor_0063 = &::spd::ClassAnchor<10840410638417318278ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HeroDisguise.cpp
-[[maybe_unused]] char* volatile kAnchor_0064 = &::spd::ClassAnchor<14269506167295378168ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hex.cpp
-[[maybe_unused]] char* volatile kAnchor_0065 = &::spd::ClassAnchor<5949202303279090050ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.cpp
-[[maybe_unused]] char* volatile kAnchor_0066 = &::spd::ClassAnchor<12708004502501596646ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.cpp
-[[maybe_unused]] char* volatile kAnchor_0067 = &::spd::ClassAnchor<11451764537856514690ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.cpp
-[[maybe_unused]] char* volatile kAnchor_0068 = &::spd::ClassAnchor<10904135890562372590ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invulnerability.cpp
-[[maybe_unused]] char* volatile kAnchor_0069 = &::spd::ClassAnchor<18129066086462214582ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.cpp
-[[maybe_unused]] char* volatile kAnchor_0070 = &::spd::ClassAnchor<14939838116422551639ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.cpp
-[[maybe_unused]] char* volatile kAnchor_0071 = &::spd::ClassAnchor<5972298863353914413ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Light.cpp
-[[maybe_unused]] char* volatile kAnchor_0072 = &::spd::ClassAnchor<2044362409597761417ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.cpp
-[[maybe_unused]] char* volatile kAnchor_0073 = &::spd::ClassAnchor<17278842479334175155ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LostInventory.cpp
-[[maybe_unused]] char* volatile kAnchor_0074 = &::spd::ClassAnchor<13985925168949247823ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicImmune.cpp
-[[maybe_unused]] char* volatile kAnchor_0075 = &::spd::ClassAnchor<5426837812292654170ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.cpp
-[[maybe_unused]] char* volatile kAnchor_0076 = &::spd::ClassAnchor<10940902906242166692ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSleep.cpp
-[[maybe_unused]] char* volatile kAnchor_0077 = &::spd::ClassAnchor<14526777194832589285ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MindVision.cpp
-[[maybe_unused]] char* volatile kAnchor_0078 = &::spd::ClassAnchor<788140120936985339ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.cpp
-[[maybe_unused]] char* volatile kAnchor_0079 = &::spd::ClassAnchor<16851770865502254414ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.cpp
-[[maybe_unused]] char* volatile kAnchor_0080 = &::spd::ClassAnchor<5121056995965360894ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.cpp
-[[maybe_unused]] char* volatile kAnchor_0081 = &::spd::ClassAnchor<11454691294994628359ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.cpp
-[[maybe_unused]] char* volatile kAnchor_0082 = &::spd::ClassAnchor<2570530391467837233ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.cpp
-[[maybe_unused]] char* volatile kAnchor_0083 = &::spd::ClassAnchor<1093143917182537011ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.cpp
-[[maybe_unused]] char* volatile kAnchor_0084 = &::spd::ClassAnchor<2373045881426848145ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.cpp
-[[maybe_unused]] char* volatile kAnchor_0085 = &::spd::ClassAnchor<11422343827473452788ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.cpp
-[[maybe_unused]] char* volatile kAnchor_0086 = &::spd::ClassAnchor<8179935879927575376ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PrismaticGuard.cpp
-[[maybe_unused]] char* volatile kAnchor_0087 = &::spd::ClassAnchor<14241847994780718719ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.cpp
-[[maybe_unused]] char* volatile kAnchor_0088 = &::spd::ClassAnchor<12475438536310663322ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.cpp
-[[maybe_unused]] char* volatile kAnchor_0089 = &::spd::ClassAnchor<10619602949133632440ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.cpp
-[[maybe_unused]] char* volatile kAnchor_0090 = &::spd::ClassAnchor<11568072034629545252ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.cpp
-[[maybe_unused]] char* volatile kAnchor_0091 = &::spd::ClassAnchor<3187216195485282133ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ScrollEmpower.cpp
-[[maybe_unused]] char* volatile kAnchor_0092 = &::spd::ClassAnchor<1351321420888724872ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Shadows.cpp
-[[maybe_unused]] char* volatile kAnchor_0093 = &::spd::ClassAnchor<1963537803460875530ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Sleep.cpp
-[[maybe_unused]] char* volatile kAnchor_0094 = &::spd::ClassAnchor<9102875566542982776ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Slow.cpp
-[[maybe_unused]] char* volatile kAnchor_0095 = &::spd::ClassAnchor<12779640679771900260ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SnipersMark.cpp
-[[maybe_unused]] char* volatile kAnchor_0096 = &::spd::ClassAnchor<12955595635817944479ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SoulMark.cpp
-[[maybe_unused]] char* volatile kAnchor_0097 = &::spd::ClassAnchor<8541093976214542314ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Speed.cpp
-[[maybe_unused]] char* volatile kAnchor_0098 = &::spd::ClassAnchor<10760724119603538528ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Stamina.cpp
-[[maybe_unused]] char* volatile kAnchor_0099 = &::spd::ClassAnchor<7238183171919716322ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SuperNovaTracker.cpp
-[[maybe_unused]] char* volatile kAnchor_0100 = &::spd::ClassAnchor<9515800909615422733ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SwarmIntelTracker.cpp
-[[maybe_unused]] char* volatile kAnchor_0101 = &::spd::ClassAnchor<18134269488718122523ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.cpp
-[[maybe_unused]] char* volatile kAnchor_0102 = &::spd::ClassAnchor<1680030482299061219ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/TimeStasis.cpp
-[[maybe_unused]] char* volatile kAnchor_0103 = &::spd::ClassAnchor<253169269642711794ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ToxicImbue.cpp
-[[maybe_unused]] char* volatile kAnchor_0104 = &::spd::ClassAnchor<12564506575845693929ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vertigo.cpp
-[[maybe_unused]] char* volatile kAnchor_0105 = &::spd::ClassAnchor<3001135208019339437ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vulnerable.cpp
-[[maybe_unused]] char* volatile kAnchor_0106 = &::spd::ClassAnchor<330579936189978668ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WandEmpower.cpp
-[[maybe_unused]] char* volatile kAnchor_0107 = &::spd::ClassAnchor<12701062217304705654ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Weakness.cpp
-[[maybe_unused]] char* volatile kAnchor_0108 = &::spd::ClassAnchor<1880456782797402150ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WellFed.cpp
-[[maybe_unused]] char* volatile kAnchor_0109 = &::spd::ClassAnchor<9670865500766052031ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.cpp
-[[maybe_unused]] char* volatile kAnchor_0110 = &::spd::ClassAnchor<6002913249396126837ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.cpp
-[[maybe_unused]] char* volatile kAnchor_0111 = &::spd::ClassAnchor<8349064090351272367ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.cpp
-[[maybe_unused]] char* volatile kAnchor_0112 = &::spd::ClassAnchor<13295192707111818538ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/Ratmogrify.cpp
-[[maybe_unused]] char* volatile kAnchor_0113 = &::spd::ClassAnchor<13604899552893828344ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.cpp
-[[maybe_unused]] char* volatile kAnchor_0114 = &::spd::ClassAnchor<1960520216605662850ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.cpp
-[[maybe_unused]] char* volatile kAnchor_0115 = &::spd::ClassAnchor<2776124359848756666ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/Trinity.cpp
-[[maybe_unused]] char* volatile kAnchor_0116 = &::spd::ClassAnchor<12879786759245637616ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.cpp
-[[maybe_unused]] char* volatile kAnchor_0117 = &::spd::ClassAnchor<9435053077895023458ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.cpp
-[[maybe_unused]] char* volatile kAnchor_0118 = &::spd::ClassAnchor<220266269204721491ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Feint.cpp
-[[maybe_unused]] char* volatile kAnchor_0119 = &::spd::ClassAnchor<15328215002369364034ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/NaturesPower.cpp
-[[maybe_unused]] char* volatile kAnchor_0120 = &::spd::ClassAnchor<2832571956906048956ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpectralBlades.cpp
-[[maybe_unused]] char* volatile kAnchor_0121 = &::spd::ClassAnchor<15412768944083164739ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpiritHawk.cpp
-[[maybe_unused]] char* volatile kAnchor_0122 = &::spd::ClassAnchor<5970141131752773562ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/ElementalBlast.cpp
-[[maybe_unused]] char* volatile kAnchor_0123 = &::spd::ClassAnchor<4702474893526674653ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WarpBeacon.cpp
-[[maybe_unused]] char* volatile kAnchor_0124 = &::spd::ClassAnchor<6164895382437719640ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WildMagic.cpp
-[[maybe_unused]] char* volatile kAnchor_0125 = &::spd::ClassAnchor<13083153567520342082ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/DeathMark.cpp
-[[maybe_unused]] char* volatile kAnchor_0126 = &::spd::ClassAnchor<6483090574491399112ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/ShadowClone.cpp
-[[maybe_unused]] char* volatile kAnchor_0127 = &::spd::ClassAnchor<9629101927440436372ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/SmokeBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0128 = &::spd::ClassAnchor<1611703062887349008ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.cpp
-[[maybe_unused]] char* volatile kAnchor_0129 = &::spd::ClassAnchor<13434915620839709215ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/HeroicLeap.cpp
-[[maybe_unused]] char* volatile kAnchor_0130 = &::spd::ClassAnchor<6771248339058929134ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Shockwave.cpp
-[[maybe_unused]] char* volatile kAnchor_0131 = &::spd::ClassAnchor<10435787626933154980ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/AuraOfProtection.cpp
-[[maybe_unused]] char* volatile kAnchor_0132 = &::spd::ClassAnchor<1880929171105072346ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BeamingRay.cpp
-[[maybe_unused]] char* volatile kAnchor_0133 = &::spd::ClassAnchor<6920591378202104543ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.cpp
-[[maybe_unused]] char* volatile kAnchor_0134 = &::spd::ClassAnchor<2435527428109895311ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineIntervention.cpp
-[[maybe_unused]] char* volatile kAnchor_0135 = &::spd::ClassAnchor<879947955220436442ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.cpp
-[[maybe_unused]] char* volatile kAnchor_0136 = &::spd::ClassAnchor<16107455467893709252ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.cpp
-[[maybe_unused]] char* volatile kAnchor_0137 = &::spd::ClassAnchor<10886081768525930ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HallowedGround.cpp
-[[maybe_unused]] char* volatile kAnchor_0138 = &::spd::ClassAnchor<9305554714985740008ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyLance.cpp
-[[maybe_unused]] char* volatile kAnchor_0139 = &::spd::ClassAnchor<1395649282411572253ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.cpp
-[[maybe_unused]] char* volatile kAnchor_0140 = &::spd::ClassAnchor<13923386763449019495ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.cpp
-[[maybe_unused]] char* volatile kAnchor_0141 = &::spd::ClassAnchor<18355693327018467577ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LifeLinkSpell.cpp
-[[maybe_unused]] char* volatile kAnchor_0142 = &::spd::ClassAnchor<3623540275636906872ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.cpp
-[[maybe_unused]] char* volatile kAnchor_0143 = &::spd::ClassAnchor<1138403102350696565ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ShieldOfLight.cpp
-[[maybe_unused]] char* volatile kAnchor_0144 = &::spd::ClassAnchor<3258701626017376861ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.cpp
-[[maybe_unused]] char* volatile kAnchor_0145 = &::spd::ClassAnchor<14334242104293434470ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/SpiritForm.cpp
-[[maybe_unused]] char* volatile kAnchor_0146 = &::spd::ClassAnchor<16232626530718138202ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.cpp
-[[maybe_unused]] char* volatile kAnchor_0147 = &::spd::ClassAnchor<13912158315012316519ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Sunray.cpp
-[[maybe_unused]] char* volatile kAnchor_0148 = &::spd::ClassAnchor<3029325497311433890ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/WallOfLight.cpp
-[[maybe_unused]] char* volatile kAnchor_0149 = &::spd::ClassAnchor<9344060191717644661ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Acidic.cpp
-[[maybe_unused]] char* volatile kAnchor_0150 = &::spd::ClassAnchor<14851686570229980771ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Albino.cpp
-[[maybe_unused]] char* volatile kAnchor_0151 = &::spd::ClassAnchor<6873923351208770594ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredBrute.cpp
-[[maybe_unused]] char* volatile kAnchor_0152 = &::spd::ClassAnchor<8915251966664939576ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredStatue.cpp
-[[maybe_unused]] char* volatile kAnchor_0153 = &::spd::ClassAnchor<5395596759075099966ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bandit.cpp
-[[maybe_unused]] char* volatile kAnchor_0154 = &::spd::ClassAnchor<18103710868865645325ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bat.cpp
-[[maybe_unused]] char* volatile kAnchor_0155 = &::spd::ClassAnchor<11980070329049836738ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bee.cpp
-[[maybe_unused]] char* volatile kAnchor_0156 = &::spd::ClassAnchor<12410769174915867370ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Brute.cpp
-[[maybe_unused]] char* volatile kAnchor_0157 = &::spd::ClassAnchor<9524648008119243024ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CausticSlime.cpp
-[[maybe_unused]] char* volatile kAnchor_0158 = &::spd::ClassAnchor<8582405431909799786ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Crab.cpp
-[[maybe_unused]] char* volatile kAnchor_0159 = &::spd::ClassAnchor<12881406467629574427ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalGuardian.cpp
-[[maybe_unused]] char* volatile kAnchor_0160 = &::spd::ClassAnchor<13957160628722891815ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalMimic.cpp
-[[maybe_unused]] char* volatile kAnchor_0161 = &::spd::ClassAnchor<14867596166298398733ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalSpire.cpp
-[[maybe_unused]] char* volatile kAnchor_0162 = &::spd::ClassAnchor<6008816453167518687ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalWisp.cpp
-[[maybe_unused]] char* volatile kAnchor_0163 = &::spd::ClassAnchor<17390572402973920552ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM100.cpp
-[[maybe_unused]] char* volatile kAnchor_0164 = &::spd::ClassAnchor<6412521671040311725ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM200.cpp
-[[maybe_unused]] char* volatile kAnchor_0165 = &::spd::ClassAnchor<12097259696310302838ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM201.cpp
-[[maybe_unused]] char* volatile kAnchor_0166 = &::spd::ClassAnchor<5312512250167892446ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM300.cpp
-[[maybe_unused]] char* volatile kAnchor_0167 = &::spd::ClassAnchor<6857405132233830388ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DelayedRockFall.cpp
-[[maybe_unused]] char* volatile kAnchor_0168 = &::spd::ClassAnchor<4805041408352013505ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DemonSpawner.cpp
-[[maybe_unused]] char* volatile kAnchor_0169 = &::spd::ClassAnchor<15394582171202665785ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DwarfKing.cpp
-[[maybe_unused]] char* volatile kAnchor_0170 = &::spd::ClassAnchor<16004844109303395138ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/EbonyMimic.cpp
-[[maybe_unused]] char* volatile kAnchor_0171 = &::spd::ClassAnchor<973710934285370095ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Elemental.cpp
-[[maybe_unused]] char* volatile kAnchor_0172 = &::spd::ClassAnchor<12037112937084362691ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Eye.cpp
-[[maybe_unused]] char* volatile kAnchor_0173 = &::spd::ClassAnchor<13109069404335964133ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FetidRat.cpp
-[[maybe_unused]] char* volatile kAnchor_0174 = &::spd::ClassAnchor<13499324549467403596ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FungalCore.cpp
-[[maybe_unused]] char* volatile kAnchor_0175 = &::spd::ClassAnchor<12223378451703252252ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FungalSentry.cpp
-[[maybe_unused]] char* volatile kAnchor_0176 = &::spd::ClassAnchor<26128807407196418ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FungalSpinner.cpp
-[[maybe_unused]] char* volatile kAnchor_0177 = &::spd::ClassAnchor<15548426781119106807ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.cpp
-[[maybe_unused]] char* volatile kAnchor_0178 = &::spd::ClassAnchor<9843426606317037160ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Gnoll.cpp
-[[maybe_unused]] char* volatile kAnchor_0179 = &::spd::ClassAnchor<4726414325678737713ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollExile.cpp
-[[maybe_unused]] char* volatile kAnchor_0180 = &::spd::ClassAnchor<8511806371287456889ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGeomancer.cpp
-[[maybe_unused]] char* volatile kAnchor_0181 = &::spd::ClassAnchor<7383737691965131791ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGuard.cpp
-[[maybe_unused]] char* volatile kAnchor_0182 = &::spd::ClassAnchor<13391619946172036543ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollSapper.cpp
-[[maybe_unused]] char* volatile kAnchor_0183 = &::spd::ClassAnchor<12720627010539658861ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollTrickster.cpp
-[[maybe_unused]] char* volatile kAnchor_0184 = &::spd::ClassAnchor<4954228767342864216ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GoldenMimic.cpp
-[[maybe_unused]] char* volatile kAnchor_0185 = &::spd::ClassAnchor<17624358261475769590ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Golem.cpp
-[[maybe_unused]] char* volatile kAnchor_0186 = &::spd::ClassAnchor<3978902165437243521ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Goo.cpp
-[[maybe_unused]] char* volatile kAnchor_0187 = &::spd::ClassAnchor<9525199088200228893ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GreatCrab.cpp
-[[maybe_unused]] char* volatile kAnchor_0188 = &::spd::ClassAnchor<6049316609089723495ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Guard.cpp
-[[maybe_unused]] char* volatile kAnchor_0189 = &::spd::ClassAnchor<3173879515022932821ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/HermitCrab.cpp
-[[maybe_unused]] char* volatile kAnchor_0190 = &::spd::ClassAnchor<2141365733409112891ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.cpp
-[[maybe_unused]] char* volatile kAnchor_0191 = &::spd::ClassAnchor<1533705024114199666ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.cpp
-[[maybe_unused]] char* volatile kAnchor_0192 = &::spd::ClassAnchor<17377549765627569223ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Monk.cpp
-[[maybe_unused]] char* volatile kAnchor_0193 = &::spd::ClassAnchor<1914208973801718141ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Necromancer.cpp
-[[maybe_unused]] char* volatile kAnchor_0194 = &::spd::ClassAnchor<17067549595116450412ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/PhantomPiranha.cpp
-[[maybe_unused]] char* volatile kAnchor_0195 = &::spd::ClassAnchor<16343961779597268645ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.cpp
-[[maybe_unused]] char* volatile kAnchor_0196 = &::spd::ClassAnchor<3857907763044252626ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Pylon.cpp
-[[maybe_unused]] char* volatile kAnchor_0197 = &::spd::ClassAnchor<9669819829258139293ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.cpp
-[[maybe_unused]] char* volatile kAnchor_0198 = &::spd::ClassAnchor<16646760584125934931ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RipperDemon.cpp
-[[maybe_unused]] char* volatile kAnchor_0199 = &::spd::ClassAnchor<15593989466300805403ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RotHeart.cpp
-[[maybe_unused]] char* volatile kAnchor_0200 = &::spd::ClassAnchor<10238643443319528376ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RotLasher.cpp
-[[maybe_unused]] char* volatile kAnchor_0201 = &::spd::ClassAnchor<15208593021472156979ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Scorpio.cpp
-[[maybe_unused]] char* volatile kAnchor_0202 = &::spd::ClassAnchor<4295471691357777944ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Senior.cpp
-[[maybe_unused]] char* volatile kAnchor_0203 = &::spd::ClassAnchor<6567391934473600026ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Shaman.cpp
-[[maybe_unused]] char* volatile kAnchor_0204 = &::spd::ClassAnchor<15930238225474846107ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Skeleton.cpp
-[[maybe_unused]] char* volatile kAnchor_0205 = &::spd::ClassAnchor<16361341588499119582ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Slime.cpp
-[[maybe_unused]] char* volatile kAnchor_0206 = &::spd::ClassAnchor<1178873882473269862ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Snake.cpp
-[[maybe_unused]] char* volatile kAnchor_0207 = &::spd::ClassAnchor<9982110908273816701ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/SpectralNecromancer.cpp
-[[maybe_unused]] char* volatile kAnchor_0208 = &::spd::ClassAnchor<506665718563202871ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Spinner.cpp
-[[maybe_unused]] char* volatile kAnchor_0209 = &::spd::ClassAnchor<17004231162438619856ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.cpp
-[[maybe_unused]] char* volatile kAnchor_0210 = &::spd::ClassAnchor<15824953896680418877ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Succubus.cpp
-[[maybe_unused]] char* volatile kAnchor_0211 = &::spd::ClassAnchor<3938553373602885746ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.cpp
-[[maybe_unused]] char* volatile kAnchor_0212 = &::spd::ClassAnchor<17623390929389391517ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Tengu.cpp
-[[maybe_unused]] char* volatile kAnchor_0213 = &::spd::ClassAnchor<14259453971665392030ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.cpp
-[[maybe_unused]] char* volatile kAnchor_0214 = &::spd::ClassAnchor<17657060814592105683ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/TormentedSpirit.cpp
-[[maybe_unused]] char* volatile kAnchor_0215 = &::spd::ClassAnchor<7170957255001198063ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Warlock.cpp
-[[maybe_unused]] char* volatile kAnchor_0216 = &::spd::ClassAnchor<10787108384324457075ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.cpp
-[[maybe_unused]] char* volatile kAnchor_0217 = &::spd::ClassAnchor<13449522329143229286ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogDzewa.cpp
-[[maybe_unused]] char* volatile kAnchor_0218 = &::spd::ClassAnchor<9145466981456136281ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogFist.cpp
-[[maybe_unused]] char* volatile kAnchor_0219 = &::spd::ClassAnchor<4841156526124109761ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.cpp
-[[maybe_unused]] char* volatile kAnchor_0220 = &::spd::ClassAnchor<6495751612546714180ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/DirectableAlly.cpp
-[[maybe_unused]] char* volatile kAnchor_0221 = &::spd::ClassAnchor<1135599186212869096ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.cpp
-[[maybe_unused]] char* volatile kAnchor_0222 = &::spd::ClassAnchor<531140848053009345ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.cpp
-[[maybe_unused]] char* volatile kAnchor_0223 = &::spd::ClassAnchor<8135008387849308775ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/ImpShopkeeper.cpp
-[[maybe_unused]] char* volatile kAnchor_0224 = &::spd::ClassAnchor<17462966113259273843ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/MirrorImage.cpp
-[[maybe_unused]] char* volatile kAnchor_0225 = &::spd::ClassAnchor<7417005597110616726ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/PrismaticImage.cpp
-[[maybe_unused]] char* volatile kAnchor_0226 = &::spd::ClassAnchor<7559546176019959115ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/RatKing.cpp
-[[maybe_unused]] char* volatile kAnchor_0227 = &::spd::ClassAnchor<13168754728095384504ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.cpp
-[[maybe_unused]] char* volatile kAnchor_0228 = &::spd::ClassAnchor<13020650615154342553ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.cpp
-[[maybe_unused]] char* volatile kAnchor_0229 = &::spd::ClassAnchor<7733057932177826936ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultLaser.cpp
-[[maybe_unused]] char* volatile kAnchor_0230 = &::spd::ClassAnchor<9085972717029089568ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultMirror.cpp
-[[maybe_unused]] char* volatile kAnchor_0231 = &::spd::ClassAnchor<16694905095965435716ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultSentry.cpp
-[[maybe_unused]] char* volatile kAnchor_0232 = &::spd::ClassAnchor<18183069762217451462ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultTokenDoor.cpp
-[[maybe_unused]] char* volatile kAnchor_0233 = &::spd::ClassAnchor<18332496878729209549ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Wandmaker.cpp
-[[maybe_unused]] char* volatile kAnchor_0234 = &::spd::ClassAnchor<10082608354285950680ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultBossElemental.cpp
-[[maybe_unused]] char* volatile kAnchor_0235 = &::spd::ClassAnchor<15583693527464065452ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultDM100.cpp
-[[maybe_unused]] char* volatile kAnchor_0236 = &::spd::ClassAnchor<4153420366813276433ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultDM200.cpp
-[[maybe_unused]] char* volatile kAnchor_0237 = &::spd::ClassAnchor<5278133641549544867ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultElemental.cpp
-[[maybe_unused]] char* volatile kAnchor_0238 = &::spd::ClassAnchor<362596783624493531ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultGhoul.cpp
-[[maybe_unused]] char* volatile kAnchor_0239 = &::spd::ClassAnchor<10460181866764580114ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultGolem.cpp
-[[maybe_unused]] char* volatile kAnchor_0240 = &::spd::ClassAnchor<5995480576403425961ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultRat.cpp
-[[maybe_unused]] char* volatile kAnchor_0241 = &::spd::ClassAnchor<2698240731789390070ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultShaman.cpp
-[[maybe_unused]] char* volatile kAnchor_0242 = &::spd::ClassAnchor<9602335054016394903ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultSkeleton.cpp
-[[maybe_unused]] char* volatile kAnchor_0243 = &::spd::ClassAnchor<15668864065031428998ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/effects/TargetedCell.cpp
-[[maybe_unused]] char* volatile kAnchor_0244 = &::spd::ClassAnchor<12340957636190663434ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Amulet.cpp
-[[maybe_unused]] char* volatile kAnchor_0245 = &::spd::ClassAnchor<16153121230896889692ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.cpp
-[[maybe_unused]] char* volatile kAnchor_0246 = &::spd::ClassAnchor<15740777520153174449ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/ArcaneResin.cpp
-[[maybe_unused]] char* volatile kAnchor_0247 = &::spd::ClassAnchor<15402056733967303568ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.cpp
-[[maybe_unused]] char* volatile kAnchor_0248 = &::spd::ClassAnchor<8688504004792510103ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Dewdrop.cpp
-[[maybe_unused]] char* volatile kAnchor_0249 = &::spd::ClassAnchor<16534331628169507268ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/EnergyCrystal.cpp
-[[maybe_unused]] char* volatile kAnchor_0250 = &::spd::ClassAnchor<18152069294370537290ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.cpp
-[[maybe_unused]] char* volatile kAnchor_0251 = &::spd::ClassAnchor<14473369403784902182ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.cpp
-[[maybe_unused]] char* volatile kAnchor_0252 = &::spd::ClassAnchor<18234817121332395394ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.cpp
-[[maybe_unused]] char* volatile kAnchor_0253 = &::spd::ClassAnchor<8372235572543857423ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Item.cpp
-[[maybe_unused]] char* volatile kAnchor_0254 = &::spd::ClassAnchor<16326108006876153071ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/KingsCrown.cpp
-[[maybe_unused]] char* volatile kAnchor_0255 = &::spd::ClassAnchor<9479143506237001345ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/LiquidMetal.cpp
-[[maybe_unused]] char* volatile kAnchor_0256 = &::spd::ClassAnchor<8445416613921208040ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/LostBackpack.cpp
-[[maybe_unused]] char* volatile kAnchor_0257 = &::spd::ClassAnchor<15533065715959125062ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Stylus.cpp
-[[maybe_unused]] char* volatile kAnchor_0258 = &::spd::ClassAnchor<12708236646543500244ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/TengusMask.cpp
-[[maybe_unused]] char* volatile kAnchor_0259 = &::spd::ClassAnchor<6622698171545590472ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Torch.cpp
-[[maybe_unused]] char* volatile kAnchor_0260 = &::spd::ClassAnchor<1387563451819440408ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.cpp
-[[maybe_unused]] char* volatile kAnchor_0261 = &::spd::ClassAnchor<17682252038891170755ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0262 = &::spd::ClassAnchor<11759447302473233797ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClericArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0263 = &::spd::ClassAnchor<1973074476077811955ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0264 = &::spd::ClassAnchor<13008024426082873189ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/DuelistArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0265 = &::spd::ClassAnchor<4907961780136993967ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/HuntressArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0266 = &::spd::ClassAnchor<2180683096704571272ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/LeatherArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0267 = &::spd::ClassAnchor<11409373120355297115ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MageArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0268 = &::spd::ClassAnchor<10517805283198287640ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MailArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0269 = &::spd::ClassAnchor<2825346017797642475ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/PlateArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0270 = &::spd::ClassAnchor<10437749767233156361ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/RogueArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0271 = &::spd::ClassAnchor<4293650892816869857ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0272 = &::spd::ClassAnchor<14115723572107178541ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0273 = &::spd::ClassAnchor<17850242040034951321ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/AntiEntropy.cpp
-[[maybe_unused]] char* volatile kAnchor_0274 = &::spd::ClassAnchor<4053985166655881322ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.cpp
-[[maybe_unused]] char* volatile kAnchor_0275 = &::spd::ClassAnchor<16412502385275006558ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Corrosion.cpp
-[[maybe_unused]] char* volatile kAnchor_0276 = &::spd::ClassAnchor<6618328230208110733ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Displacement.cpp
-[[maybe_unused]] char* volatile kAnchor_0277 = &::spd::ClassAnchor<10111073301992568623ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Metabolism.cpp
-[[maybe_unused]] char* volatile kAnchor_0278 = &::spd::ClassAnchor<14999303665117177433ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Multiplicity.cpp
-[[maybe_unused]] char* volatile kAnchor_0279 = &::spd::ClassAnchor<7899084640946608231ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Overgrowth.cpp
-[[maybe_unused]] char* volatile kAnchor_0280 = &::spd::ClassAnchor<10392474867453969017ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Stench.cpp
-[[maybe_unused]] char* volatile kAnchor_0281 = &::spd::ClassAnchor<11886272309500791621ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Affection.cpp
-[[maybe_unused]] char* volatile kAnchor_0282 = &::spd::ClassAnchor<6101872843573910275ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.cpp
-[[maybe_unused]] char* volatile kAnchor_0283 = &::spd::ClassAnchor<16702309665667670903ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Brimstone.cpp
-[[maybe_unused]] char* volatile kAnchor_0284 = &::spd::ClassAnchor<2932399024389274750ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Camouflage.cpp
-[[maybe_unused]] char* volatile kAnchor_0285 = &::spd::ClassAnchor<9980177010479592606ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Entanglement.cpp
-[[maybe_unused]] char* volatile kAnchor_0286 = &::spd::ClassAnchor<10704567447801232322ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.cpp
-[[maybe_unused]] char* volatile kAnchor_0287 = &::spd::ClassAnchor<6372003285264396875ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.cpp
-[[maybe_unused]] char* volatile kAnchor_0288 = &::spd::ClassAnchor<10623869123936777514ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Potential.cpp
-[[maybe_unused]] char* volatile kAnchor_0289 = &::spd::ClassAnchor<9757161703607452687ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Repulsion.cpp
-[[maybe_unused]] char* volatile kAnchor_0290 = &::spd::ClassAnchor<13164860319708896073ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.cpp
-[[maybe_unused]] char* volatile kAnchor_0291 = &::spd::ClassAnchor<12310421056722337800ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.cpp
-[[maybe_unused]] char* volatile kAnchor_0292 = &::spd::ClassAnchor<5493231489187729968ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Thorns.cpp
-[[maybe_unused]] char* volatile kAnchor_0293 = &::spd::ClassAnchor<6978137074287548163ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.cpp
-[[maybe_unused]] char* volatile kAnchor_0294 = &::spd::ClassAnchor<16380353651139657735ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.cpp
-[[maybe_unused]] char* volatile kAnchor_0295 = &::spd::ClassAnchor<8426583904292155626ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.cpp
-[[maybe_unused]] char* volatile kAnchor_0296 = &::spd::ClassAnchor<11363841540018226912ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CapeOfThorns.cpp
-[[maybe_unused]] char* volatile kAnchor_0297 = &::spd::ClassAnchor<11197103761080382840ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/ChaliceOfBlood.cpp
-[[maybe_unused]] char* volatile kAnchor_0298 = &::spd::ClassAnchor<5371063318022455854ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.cpp
-[[maybe_unused]] char* volatile kAnchor_0299 = &::spd::ClassAnchor<11775464786938244509ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.cpp
-[[maybe_unused]] char* volatile kAnchor_0300 = &::spd::ClassAnchor<16541337247647640440ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/EtherealChains.cpp
-[[maybe_unused]] char* volatile kAnchor_0301 = &::spd::ClassAnchor<4216791873607572461ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.cpp
-[[maybe_unused]] char* volatile kAnchor_0302 = &::spd::ClassAnchor<146578623149817572ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HornOfPlenty.cpp
-[[maybe_unused]] char* volatile kAnchor_0303 = &::spd::ClassAnchor<10036002516865332225ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/LloydsBeacon.cpp
-[[maybe_unused]] char* volatile kAnchor_0304 = &::spd::ClassAnchor<15174078167005851695ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.cpp
-[[maybe_unused]] char* volatile kAnchor_0305 = &::spd::ClassAnchor<14963631091454089296ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SandalsOfNature.cpp
-[[maybe_unused]] char* volatile kAnchor_0306 = &::spd::ClassAnchor<10247172989750280200ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SkeletonKey.cpp
-[[maybe_unused]] char* volatile kAnchor_0307 = &::spd::ClassAnchor<14018144859533073691ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.cpp
-[[maybe_unused]] char* volatile kAnchor_0308 = &::spd::ClassAnchor<16285132268961542706ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TimekeepersHourglass.cpp
-[[maybe_unused]] char* volatile kAnchor_0309 = &::spd::ClassAnchor<13464602913182090357ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/UnstableSpellbook.cpp
-[[maybe_unused]] char* volatile kAnchor_0310 = &::spd::ClassAnchor<11644359615127139922ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.cpp
-[[maybe_unused]] char* volatile kAnchor_0311 = &::spd::ClassAnchor<9094492600969982351ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/MagicalHolster.cpp
-[[maybe_unused]] char* volatile kAnchor_0312 = &::spd::ClassAnchor<17087182431101701821ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/PotionBandolier.cpp
-[[maybe_unused]] char* volatile kAnchor_0313 = &::spd::ClassAnchor<15151349904991203405ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/ScrollHolder.cpp
-[[maybe_unused]] char* volatile kAnchor_0314 = &::spd::ClassAnchor<2359657763457640017ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.cpp
-[[maybe_unused]] char* volatile kAnchor_0315 = &::spd::ClassAnchor<7117842890882886728ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/ArcaneBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0316 = &::spd::ClassAnchor<357851628217726522ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0317 = &::spd::ClassAnchor<17181316138031085222ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Firebomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0318 = &::spd::ClassAnchor<10175418287117640576ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/FlashBangBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0319 = &::spd::ClassAnchor<4166422605142656594ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/FrostBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0320 = &::spd::ClassAnchor<13639184204699778072ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/HolyBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0321 = &::spd::ClassAnchor<16763251183437600676ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Noisemaker.cpp
-[[maybe_unused]] char* volatile kAnchor_0322 = &::spd::ClassAnchor<10760910572638952168ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/RegrowthBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0323 = &::spd::ClassAnchor<1405348565260876443ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/ShrapnelBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0324 = &::spd::ClassAnchor<14133831251593009365ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/SmokeBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0325 = &::spd::ClassAnchor<127053651142632080ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/WoollyBomb.cpp
-[[maybe_unused]] char* volatile kAnchor_0326 = &::spd::ClassAnchor<4460669319218205223ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Berry.cpp
-[[maybe_unused]] char* volatile kAnchor_0327 = &::spd::ClassAnchor<8917124287823254100ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Blandfruit.cpp
-[[maybe_unused]] char* volatile kAnchor_0328 = &::spd::ClassAnchor<5589284314182548237ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/ChargrilledMeat.cpp
-[[maybe_unused]] char* volatile kAnchor_0329 = &::spd::ClassAnchor<15162481767264569427ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Food.cpp
-[[maybe_unused]] char* volatile kAnchor_0330 = &::spd::ClassAnchor<3564371208002469350ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/FrozenCarpaccio.cpp
-[[maybe_unused]] char* volatile kAnchor_0331 = &::spd::ClassAnchor<10360724392794480956ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/MeatPie.cpp
-[[maybe_unused]] char* volatile kAnchor_0332 = &::spd::ClassAnchor<9136333029804329897ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/MysteryMeat.cpp
-[[maybe_unused]] char* volatile kAnchor_0333 = &::spd::ClassAnchor<7815996346141520436ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Pasty.cpp
-[[maybe_unused]] char* volatile kAnchor_0334 = &::spd::ClassAnchor<2770329205402036449ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/PhantomMeat.cpp
-[[maybe_unused]] char* volatile kAnchor_0335 = &::spd::ClassAnchor<10742213475555481291ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/SmallRation.cpp
-[[maybe_unused]] char* volatile kAnchor_0336 = &::spd::ClassAnchor<16881465742099177058ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/StewedMeat.cpp
-[[maybe_unused]] char* volatile kAnchor_0337 = &::spd::ClassAnchor<5713043232994390471ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/SupplyRation.cpp
-[[maybe_unused]] char* volatile kAnchor_0338 = &::spd::ClassAnchor<11094937043608688366ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/AlchemyPage.cpp
-[[maybe_unused]] char* volatile kAnchor_0339 = &::spd::ClassAnchor<6835314711040828377ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/GuidePage.cpp
-[[maybe_unused]] char* volatile kAnchor_0340 = &::spd::ClassAnchor<13388689007768755115ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/Guidebook.cpp
-[[maybe_unused]] char* volatile kAnchor_0341 = &::spd::ClassAnchor<14829174701881370447ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/RegionLorePage.cpp
-[[maybe_unused]] char* volatile kAnchor_0342 = &::spd::ClassAnchor<13183251410886414174ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.cpp
-[[maybe_unused]] char* volatile kAnchor_0343 = &::spd::ClassAnchor<14068129540835759307ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/GoldenKey.cpp
-[[maybe_unused]] char* volatile kAnchor_0344 = &::spd::ClassAnchor<5887387481620995554ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.cpp
-[[maybe_unused]] char* volatile kAnchor_0345 = &::spd::ClassAnchor<4034324294498529090ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/WornKey.cpp
-[[maybe_unused]] char* volatile kAnchor_0346 = &::spd::ClassAnchor<13972377447554593794ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.cpp
-[[maybe_unused]] char* volatile kAnchor_0347 = &::spd::ClassAnchor<12539337537503770851ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.cpp
-[[maybe_unused]] char* volatile kAnchor_0348 = &::spd::ClassAnchor<2986009318021234697ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.cpp
-[[maybe_unused]] char* volatile kAnchor_0349 = &::spd::ClassAnchor<4681250383217429432ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHaste.cpp
-[[maybe_unused]] char* volatile kAnchor_0350 = &::spd::ClassAnchor<17915484007744034437ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.cpp
-[[maybe_unused]] char* volatile kAnchor_0351 = &::spd::ClassAnchor<13393533256262001800ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.cpp
-[[maybe_unused]] char* volatile kAnchor_0352 = &::spd::ClassAnchor<13675578843524211304ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLevitation.cpp
-[[maybe_unused]] char* volatile kAnchor_0353 = &::spd::ClassAnchor<13489247489469786272ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.cpp
-[[maybe_unused]] char* volatile kAnchor_0354 = &::spd::ClassAnchor<7435006809626926647ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfMindVision.cpp
-[[maybe_unused]] char* volatile kAnchor_0355 = &::spd::ClassAnchor<8894528485350478271ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0356 = &::spd::ClassAnchor<5402435590365511462ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.cpp
-[[maybe_unused]] char* volatile kAnchor_0357 = &::spd::ClassAnchor<16222377595064842438ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.cpp
-[[maybe_unused]] char* volatile kAnchor_0358 = &::spd::ClassAnchor<15787384833948205039ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0359 = &::spd::ClassAnchor<15901397827128721119ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/AquaBrew.cpp
-[[maybe_unused]] char* volatile kAnchor_0360 = &::spd::ClassAnchor<17500586738394223637ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/BlizzardBrew.cpp
-[[maybe_unused]] char* volatile kAnchor_0361 = &::spd::ClassAnchor<10731702904961746743ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/CausticBrew.cpp
-[[maybe_unused]] char* volatile kAnchor_0362 = &::spd::ClassAnchor<2427805210128298012ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/InfernalBrew.cpp
-[[maybe_unused]] char* volatile kAnchor_0363 = &::spd::ClassAnchor<18260147427519774409ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/ShockingBrew.cpp
-[[maybe_unused]] char* volatile kAnchor_0364 = &::spd::ClassAnchor<6608147847152600515ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/UnstableBrew.cpp
-[[maybe_unused]] char* volatile kAnchor_0365 = &::spd::ClassAnchor<6416076906717677674ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfAquaticRejuvenation.cpp
-[[maybe_unused]] char* volatile kAnchor_0366 = &::spd::ClassAnchor<9667645522900105037ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfArcaneArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0367 = &::spd::ClassAnchor<425517959963899118ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfDragonsBlood.cpp
-[[maybe_unused]] char* volatile kAnchor_0368 = &::spd::ClassAnchor<5822960505874568150ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfFeatherFall.cpp
-[[maybe_unused]] char* volatile kAnchor_0369 = &::spd::ClassAnchor<328669100259167602ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfHoneyedHealing.cpp
-[[maybe_unused]] char* volatile kAnchor_0370 = &::spd::ClassAnchor<8303912677289900824ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfIcyTouch.cpp
-[[maybe_unused]] char* volatile kAnchor_0371 = &::spd::ClassAnchor<13779312107621785959ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfMight.cpp
-[[maybe_unused]] char* volatile kAnchor_0372 = &::spd::ClassAnchor<4176356753713036701ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfToxicEssence.cpp
-[[maybe_unused]] char* volatile kAnchor_0373 = &::spd::ClassAnchor<16032242016845980851ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.cpp
-[[maybe_unused]] char* volatile kAnchor_0374 = &::spd::ClassAnchor<913209487925107224ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfCleansing.cpp
-[[maybe_unused]] char* volatile kAnchor_0375 = &::spd::ClassAnchor<7751436827420475783ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfCorrosiveGas.cpp
-[[maybe_unused]] char* volatile kAnchor_0376 = &::spd::ClassAnchor<12385252471664344931ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.cpp
-[[maybe_unused]] char* volatile kAnchor_0377 = &::spd::ClassAnchor<340947756497002504ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDragonsBreath.cpp
-[[maybe_unused]] char* volatile kAnchor_0378 = &::spd::ClassAnchor<10820873080943492594ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfEarthenArmor.cpp
-[[maybe_unused]] char* volatile kAnchor_0379 = &::spd::ClassAnchor<10530916552835047251ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfMagicalSight.cpp
-[[maybe_unused]] char* volatile kAnchor_0380 = &::spd::ClassAnchor<668689641208436211ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfMastery.cpp
-[[maybe_unused]] char* volatile kAnchor_0381 = &::spd::ClassAnchor<3997807660020882593ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfShielding.cpp
-[[maybe_unused]] char* volatile kAnchor_0382 = &::spd::ClassAnchor<12338168715233759457ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfShroudingFog.cpp
-[[maybe_unused]] char* volatile kAnchor_0383 = &::spd::ClassAnchor<5090921302560888263ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfSnapFreeze.cpp
-[[maybe_unused]] char* volatile kAnchor_0384 = &::spd::ClassAnchor<2490803760326035931ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStamina.cpp
-[[maybe_unused]] char* volatile kAnchor_0385 = &::spd::ClassAnchor<7767668117199299229ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStormClouds.cpp
-[[maybe_unused]] char* volatile kAnchor_0386 = &::spd::ClassAnchor<12202870536657817223ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/CeremonialCandle.cpp
-[[maybe_unused]] char* volatile kAnchor_0387 = &::spd::ClassAnchor<5484975163358408583ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/CorpseDust.cpp
-[[maybe_unused]] char* volatile kAnchor_0388 = &::spd::ClassAnchor<14337380200129810561ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DarkGold.cpp
-[[maybe_unused]] char* volatile kAnchor_0389 = &::spd::ClassAnchor<12158043115706749018ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DwarfToken.cpp
-[[maybe_unused]] char* volatile kAnchor_0390 = &::spd::ClassAnchor<11824028828103954127ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Embers.cpp
-[[maybe_unused]] char* volatile kAnchor_0391 = &::spd::ClassAnchor<10809846213468430924ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/EscapeCrystal.cpp
-[[maybe_unused]] char* volatile kAnchor_0392 = &::spd::ClassAnchor<8214283723037687987ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/GooBlob.cpp
-[[maybe_unused]] char* volatile kAnchor_0393 = &::spd::ClassAnchor<2214991695840067441ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/ImpStatue.cpp
-[[maybe_unused]] char* volatile kAnchor_0394 = &::spd::ClassAnchor<3582841376890580378ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.cpp
-[[maybe_unused]] char* volatile kAnchor_0395 = &::spd::ClassAnchor<9501777076371484540ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Pickaxe.cpp
-[[maybe_unused]] char* volatile kAnchor_0396 = &::spd::ClassAnchor<16857920994795638023ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/VaultBeacon.cpp
-[[maybe_unused]] char* volatile kAnchor_0397 = &::spd::ClassAnchor<6032606870421780884ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/BowFragment.cpp
-[[maybe_unused]] char* volatile kAnchor_0398 = &::spd::ClassAnchor<13949537163147646420ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/BrokenHilt.cpp
-[[maybe_unused]] char* volatile kAnchor_0399 = &::spd::ClassAnchor<16291897478484935937ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/BrokenStaff.cpp
-[[maybe_unused]] char* volatile kAnchor_0400 = &::spd::ClassAnchor<1434736658882790627ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/CloakScrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0401 = &::spd::ClassAnchor<11127636878395207147ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/SealShard.cpp
-[[maybe_unused]] char* volatile kAnchor_0402 = &::spd::ClassAnchor<18313623141011690592ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/TornPage.cpp
-[[maybe_unused]] char* volatile kAnchor_0403 = &::spd::ClassAnchor<18366258367107362098ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.cpp
-[[maybe_unused]] char* volatile kAnchor_0404 = &::spd::ClassAnchor<4195974729337089778ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.cpp
-[[maybe_unused]] char* volatile kAnchor_0405 = &::spd::ClassAnchor<432102685619448121ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.cpp
-[[maybe_unused]] char* volatile kAnchor_0406 = &::spd::ClassAnchor<10419563636442307238ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.cpp
-[[maybe_unused]] char* volatile kAnchor_0407 = &::spd::ClassAnchor<2514992236390267955ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEnergy.cpp
-[[maybe_unused]] char* volatile kAnchor_0408 = &::spd::ClassAnchor<13120832193449249080ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEvasion.cpp
-[[maybe_unused]] char* volatile kAnchor_0409 = &::spd::ClassAnchor<6922178940136303840ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.cpp
-[[maybe_unused]] char* volatile kAnchor_0410 = &::spd::ClassAnchor<11500674510567152115ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.cpp
-[[maybe_unused]] char* volatile kAnchor_0411 = &::spd::ClassAnchor<10828415422115115336ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfHaste.cpp
-[[maybe_unused]] char* volatile kAnchor_0412 = &::spd::ClassAnchor<919046398418546696ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.cpp
-[[maybe_unused]] char* volatile kAnchor_0413 = &::spd::ClassAnchor<2581089967024593082ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.cpp
-[[maybe_unused]] char* volatile kAnchor_0414 = &::spd::ClassAnchor<1419378392289038626ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfTenacity.cpp
-[[maybe_unused]] char* volatile kAnchor_0415 = &::spd::ClassAnchor<6047962196893725478ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.cpp
-[[maybe_unused]] char* volatile kAnchor_0416 = &::spd::ClassAnchor<13635094097605157750ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.cpp
-[[maybe_unused]] char* volatile kAnchor_0417 = &::spd::ClassAnchor<1397105098109757015ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.cpp
-[[maybe_unused]] char* volatile kAnchor_0418 = &::spd::ClassAnchor<8271928923734307080ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfLullaby.cpp
-[[maybe_unused]] char* volatile kAnchor_0419 = &::spd::ClassAnchor<9351632861346365472ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.cpp
-[[maybe_unused]] char* volatile kAnchor_0420 = &::spd::ClassAnchor<3855395120080939155ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMirrorImage.cpp
-[[maybe_unused]] char* volatile kAnchor_0421 = &::spd::ClassAnchor<7424890412270378122ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRage.cpp
-[[maybe_unused]] char* volatile kAnchor_0422 = &::spd::ClassAnchor<9231571231751502089ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.cpp
-[[maybe_unused]] char* volatile kAnchor_0423 = &::spd::ClassAnchor<1874385486335687581ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.cpp
-[[maybe_unused]] char* volatile kAnchor_0424 = &::spd::ClassAnchor<15016587711839931250ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRetribution.cpp
-[[maybe_unused]] char* volatile kAnchor_0425 = &::spd::ClassAnchor<11017503789532895883ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.cpp
-[[maybe_unused]] char* volatile kAnchor_0426 = &::spd::ClassAnchor<1336285431460752093ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.cpp
-[[maybe_unused]] char* volatile kAnchor_0427 = &::spd::ClassAnchor<141713008841324042ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.cpp
-[[maybe_unused]] char* volatile kAnchor_0428 = &::spd::ClassAnchor<16259124627482447ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.cpp
-[[maybe_unused]] char* volatile kAnchor_0429 = &::spd::ClassAnchor<12829263363422668239ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.cpp
-[[maybe_unused]] char* volatile kAnchor_0430 = &::spd::ClassAnchor<2300856421187770429ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfAntiMagic.cpp
-[[maybe_unused]] char* volatile kAnchor_0431 = &::spd::ClassAnchor<16127477506175389495ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.cpp
-[[maybe_unused]] char* volatile kAnchor_0432 = &::spd::ClassAnchor<18195296918052566093ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfDivination.cpp
-[[maybe_unused]] char* volatile kAnchor_0433 = &::spd::ClassAnchor<434632516406389958ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfDread.cpp
-[[maybe_unused]] char* volatile kAnchor_0434 = &::spd::ClassAnchor<3726701862954108047ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfEnchantment.cpp
-[[maybe_unused]] char* volatile kAnchor_0435 = &::spd::ClassAnchor<8739599112322673605ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfForesight.cpp
-[[maybe_unused]] char* volatile kAnchor_0436 = &::spd::ClassAnchor<3145085487035090089ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.cpp
-[[maybe_unused]] char* volatile kAnchor_0437 = &::spd::ClassAnchor<16352298835643209556ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMysticalEnergy.cpp
-[[maybe_unused]] char* volatile kAnchor_0438 = &::spd::ClassAnchor<3991252441458475954ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPassage.cpp
-[[maybe_unused]] char* volatile kAnchor_0439 = &::spd::ClassAnchor<11408325113575757881ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPrismaticImage.cpp
-[[maybe_unused]] char* volatile kAnchor_0440 = &::spd::ClassAnchor<12204654577815737405ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPsionicBlast.cpp
-[[maybe_unused]] char* volatile kAnchor_0441 = &::spd::ClassAnchor<6738742506817728583ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfSirensSong.cpp
-[[maybe_unused]] char* volatile kAnchor_0442 = &::spd::ClassAnchor<1802796288799756754ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/Alchemize.cpp
-[[maybe_unused]] char* volatile kAnchor_0443 = &::spd::ClassAnchor<4546514696888599973ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/BeaconOfReturning.cpp
-[[maybe_unused]] char* volatile kAnchor_0444 = &::spd::ClassAnchor<16049380641440113177ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/CurseInfusion.cpp
-[[maybe_unused]] char* volatile kAnchor_0445 = &::spd::ClassAnchor<500224046749202077ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/MagicalInfusion.cpp
-[[maybe_unused]] char* volatile kAnchor_0446 = &::spd::ClassAnchor<1089397385600375651ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/PhaseShift.cpp
-[[maybe_unused]] char* volatile kAnchor_0447 = &::spd::ClassAnchor<11761125485347550276ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/ReclaimTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0448 = &::spd::ClassAnchor<15339005537526205845ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/Recycle.cpp
-[[maybe_unused]] char* volatile kAnchor_0449 = &::spd::ClassAnchor<6982857462405969892ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/SummonElemental.cpp
-[[maybe_unused]] char* volatile kAnchor_0450 = &::spd::ClassAnchor<13217077896548860269ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/TelekineticGrab.cpp
-[[maybe_unused]] char* volatile kAnchor_0451 = &::spd::ClassAnchor<7266284853338384326ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/UnstableSpell.cpp
-[[maybe_unused]] char* volatile kAnchor_0452 = &::spd::ClassAnchor<1331352207299865650ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/WildEnergy.cpp
-[[maybe_unused]] char* volatile kAnchor_0453 = &::spd::ClassAnchor<15339806607059590432ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/Runestone.cpp
-[[maybe_unused]] char* volatile kAnchor_0454 = &::spd::ClassAnchor<10155935112462585765ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAggression.cpp
-[[maybe_unused]] char* volatile kAnchor_0455 = &::spd::ClassAnchor<4099829949684100085ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAugmentation.cpp
-[[maybe_unused]] char* volatile kAnchor_0456 = &::spd::ClassAnchor<13138751727670709379ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlast.cpp
-[[maybe_unused]] char* volatile kAnchor_0457 = &::spd::ClassAnchor<567453028235380835ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlink.cpp
-[[maybe_unused]] char* volatile kAnchor_0458 = &::spd::ClassAnchor<10829537930280513227ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfClairvoyance.cpp
-[[maybe_unused]] char* volatile kAnchor_0459 = &::spd::ClassAnchor<15845813443898781948ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfDeepSleep.cpp
-[[maybe_unused]] char* volatile kAnchor_0460 = &::spd::ClassAnchor<9216920122655967303ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfDetectMagic.cpp
-[[maybe_unused]] char* volatile kAnchor_0461 = &::spd::ClassAnchor<5359812336345132320ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfEnchantment.cpp
-[[maybe_unused]] char* volatile kAnchor_0462 = &::spd::ClassAnchor<141949389025109359ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFear.cpp
-[[maybe_unused]] char* volatile kAnchor_0463 = &::spd::ClassAnchor<6634359640315555788ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFlock.cpp
-[[maybe_unused]] char* volatile kAnchor_0464 = &::spd::ClassAnchor<12239665207410704412ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfIntuition.cpp
-[[maybe_unused]] char* volatile kAnchor_0465 = &::spd::ClassAnchor<4331994611660639043ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfShock.cpp
-[[maybe_unused]] char* volatile kAnchor_0466 = &::spd::ClassAnchor<7902938179894574010ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ChaoticCenser.cpp
-[[maybe_unused]] char* volatile kAnchor_0467 = &::spd::ClassAnchor<9893529201822580958ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/CrackedSpyglass.cpp
-[[maybe_unused]] char* volatile kAnchor_0468 = &::spd::ClassAnchor<7785904684029618884ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.cpp
-[[maybe_unused]] char* volatile kAnchor_0469 = &::spd::ClassAnchor<9682506164661934742ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ExoticCrystals.cpp
-[[maybe_unused]] char* volatile kAnchor_0470 = &::spd::ClassAnchor<8743103536158776337ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/EyeOfNewt.cpp
-[[maybe_unused]] char* volatile kAnchor_0471 = &::spd::ClassAnchor<11418769754739006798ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.cpp
-[[maybe_unused]] char* volatile kAnchor_0472 = &::spd::ClassAnchor<11232672206273371774ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.cpp
-[[maybe_unused]] char* volatile kAnchor_0473 = &::spd::ClassAnchor<7312572043718964947ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MossyClump.cpp
-[[maybe_unused]] char* volatile kAnchor_0474 = &::spd::ClassAnchor<17533730248637794690ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0475 = &::spd::ClassAnchor<3430889193090924630ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/PetrifiedSeed.cpp
-[[maybe_unused]] char* volatile kAnchor_0476 = &::spd::ClassAnchor<16467545326816272311ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.cpp
-[[maybe_unused]] char* volatile kAnchor_0477 = &::spd::ClassAnchor<15964847882539118422ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/SaltCube.cpp
-[[maybe_unused]] char* volatile kAnchor_0478 = &::spd::ClassAnchor<2991623811105101344ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.cpp
-[[maybe_unused]] char* volatile kAnchor_0479 = &::spd::ClassAnchor<11390762544197574225ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ThirteenLeafClover.cpp
-[[maybe_unused]] char* volatile kAnchor_0480 = &::spd::ClassAnchor<15400994578554051335ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrapMechanism.cpp
-[[maybe_unused]] char* volatile kAnchor_0481 = &::spd::ClassAnchor<1750568378676610092ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/Trinket.cpp
-[[maybe_unused]] char* volatile kAnchor_0482 = &::spd::ClassAnchor<16815865029200227823ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrinketCatalyst.cpp
-[[maybe_unused]] char* volatile kAnchor_0483 = &::spd::ClassAnchor<11780446421006886928ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/VialOfBlood.cpp
-[[maybe_unused]] char* volatile kAnchor_0484 = &::spd::ClassAnchor<8634775146437075759ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/WondrousResin.cpp
-[[maybe_unused]] char* volatile kAnchor_0485 = &::spd::ClassAnchor<3102778710730282986ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.cpp
-[[maybe_unused]] char* volatile kAnchor_0486 = &::spd::ClassAnchor<436150194461934224ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.cpp
-[[maybe_unused]] char* volatile kAnchor_0487 = &::spd::ClassAnchor<4714341978203028405ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfCorrosion.cpp
-[[maybe_unused]] char* volatile kAnchor_0488 = &::spd::ClassAnchor<3288194522763671322ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfCorruption.cpp
-[[maybe_unused]] char* volatile kAnchor_0489 = &::spd::ClassAnchor<14293218092168384021ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfDisintegration.cpp
-[[maybe_unused]] char* volatile kAnchor_0490 = &::spd::ClassAnchor<18359306233988248989ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfFireblast.cpp
-[[maybe_unused]] char* volatile kAnchor_0491 = &::spd::ClassAnchor<8455949568023705377ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfFrost.cpp
-[[maybe_unused]] char* volatile kAnchor_0492 = &::spd::ClassAnchor<5534548609722226177ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLightning.cpp
-[[maybe_unused]] char* volatile kAnchor_0493 = &::spd::ClassAnchor<12368533933504797148ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.cpp
-[[maybe_unused]] char* volatile kAnchor_0494 = &::spd::ClassAnchor<15089888192718422842ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.cpp
-[[maybe_unused]] char* volatile kAnchor_0495 = &::spd::ClassAnchor<15219389059704866627ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfPrismaticLight.cpp
-[[maybe_unused]] char* volatile kAnchor_0496 = &::spd::ClassAnchor<10441150054405106537ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.cpp
-[[maybe_unused]] char* volatile kAnchor_0497 = &::spd::ClassAnchor<14426557412321446573ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfTransfusion.cpp
-[[maybe_unused]] char* volatile kAnchor_0498 = &::spd::ClassAnchor<9743480344856111405ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfWarding.cpp
-[[maybe_unused]] char* volatile kAnchor_0499 = &::spd::ClassAnchor<2436657625085339676ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.cpp
-[[maybe_unused]] char* volatile kAnchor_0500 = &::spd::ClassAnchor<14093226383024687642ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Annoying.cpp
-[[maybe_unused]] char* volatile kAnchor_0501 = &::spd::ClassAnchor<297098222326050568ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Dazzling.cpp
-[[maybe_unused]] char* volatile kAnchor_0502 = &::spd::ClassAnchor<17580633269013136979ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Displacing.cpp
-[[maybe_unused]] char* volatile kAnchor_0503 = &::spd::ClassAnchor<1473483931726886848ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.cpp
-[[maybe_unused]] char* volatile kAnchor_0504 = &::spd::ClassAnchor<331289923021231416ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Friendly.cpp
-[[maybe_unused]] char* volatile kAnchor_0505 = &::spd::ClassAnchor<10201215443416410425ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Polarized.cpp
-[[maybe_unused]] char* volatile kAnchor_0506 = &::spd::ClassAnchor<10140535459646430121ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Pressurized.cpp
-[[maybe_unused]] char* volatile kAnchor_0507 = &::spd::ClassAnchor<15508654111455775043ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Sacrificial.cpp
-[[maybe_unused]] char* volatile kAnchor_0508 = &::spd::ClassAnchor<2294962971132891494ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wayward.cpp
-[[maybe_unused]] char* volatile kAnchor_0509 = &::spd::ClassAnchor<6542918184026539296ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wondrous.cpp
-[[maybe_unused]] char* volatile kAnchor_0510 = &::spd::ClassAnchor<9920396258887174933ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blazing.cpp
-[[maybe_unused]] char* volatile kAnchor_0511 = &::spd::ClassAnchor<6728626537884088707ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blocking.cpp
-[[maybe_unused]] char* volatile kAnchor_0512 = &::spd::ClassAnchor<10304860047788620301ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blooming.cpp
-[[maybe_unused]] char* volatile kAnchor_0513 = &::spd::ClassAnchor<6771656410220681762ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Chilling.cpp
-[[maybe_unused]] char* volatile kAnchor_0514 = &::spd::ClassAnchor<8842315256222922019ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Corrupting.cpp
-[[maybe_unused]] char* volatile kAnchor_0515 = &::spd::ClassAnchor<2121690322620696188ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.cpp
-[[maybe_unused]] char* volatile kAnchor_0516 = &::spd::ClassAnchor<6692218796026992529ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Elastic.cpp
-[[maybe_unused]] char* volatile kAnchor_0517 = &::spd::ClassAnchor<11453193713649061757ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Eldritch.cpp
-[[maybe_unused]] char* volatile kAnchor_0518 = &::spd::ClassAnchor<14507020580530698131ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.cpp
-[[maybe_unused]] char* volatile kAnchor_0519 = &::spd::ClassAnchor<11947485658052394769ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Kinetic.cpp
-[[maybe_unused]] char* volatile kAnchor_0520 = &::spd::ClassAnchor<6873242715842752826ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.cpp
-[[maybe_unused]] char* volatile kAnchor_0521 = &::spd::ClassAnchor<10537886451843803823ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Projecting.cpp
-[[maybe_unused]] char* volatile kAnchor_0522 = &::spd::ClassAnchor<7593590165184782034ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Shocking.cpp
-[[maybe_unused]] char* volatile kAnchor_0523 = &::spd::ClassAnchor<9631888653096323892ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Unstable.cpp
-[[maybe_unused]] char* volatile kAnchor_0524 = &::spd::ClassAnchor<14622957583535148167ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vampiric.cpp
-[[maybe_unused]] char* volatile kAnchor_0525 = &::spd::ClassAnchor<2197390225103978414ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Venomous.cpp
-[[maybe_unused]] char* volatile kAnchor_0526 = &::spd::ClassAnchor<9711751249657337268ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.cpp
-[[maybe_unused]] char* volatile kAnchor_0527 = &::spd::ClassAnchor<14113955722172124466ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/AssassinsBlade.cpp
-[[maybe_unused]] char* volatile kAnchor_0528 = &::spd::ClassAnchor<16481703787076239554ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/BattleAxe.cpp
-[[maybe_unused]] char* volatile kAnchor_0529 = &::spd::ClassAnchor<13434871872806959378ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Crossbow.cpp
-[[maybe_unused]] char* volatile kAnchor_0530 = &::spd::ClassAnchor<9101786654236109118ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Cudgel.cpp
-[[maybe_unused]] char* volatile kAnchor_0531 = &::spd::ClassAnchor<9896339738684965756ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.cpp
-[[maybe_unused]] char* volatile kAnchor_0532 = &::spd::ClassAnchor<6640249492912609654ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dirk.cpp
-[[maybe_unused]] char* volatile kAnchor_0533 = &::spd::ClassAnchor<2703065742144538088ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Flail.cpp
-[[maybe_unused]] char* volatile kAnchor_0534 = &::spd::ClassAnchor<12478998631582700132ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Gauntlet.cpp
-[[maybe_unused]] char* volatile kAnchor_0535 = &::spd::ClassAnchor<17504664954011536466ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Glaive.cpp
-[[maybe_unused]] char* volatile kAnchor_0536 = &::spd::ClassAnchor<12821491804822979360ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Gloves.cpp
-[[maybe_unused]] char* volatile kAnchor_0537 = &::spd::ClassAnchor<10891918692210225161ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Greataxe.cpp
-[[maybe_unused]] char* volatile kAnchor_0538 = &::spd::ClassAnchor<13390211116094822260ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Greatshield.cpp
-[[maybe_unused]] char* volatile kAnchor_0539 = &::spd::ClassAnchor<4326178678512290716ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Greatsword.cpp
-[[maybe_unused]] char* volatile kAnchor_0540 = &::spd::ClassAnchor<3028756712110086879ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/HandAxe.cpp
-[[maybe_unused]] char* volatile kAnchor_0541 = &::spd::ClassAnchor<5684195782949250768ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Katana.cpp
-[[maybe_unused]] char* volatile kAnchor_0542 = &::spd::ClassAnchor<3616959601477743611ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Longsword.cpp
-[[maybe_unused]] char* volatile kAnchor_0543 = &::spd::ClassAnchor<665951937894037520ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Mace.cpp
-[[maybe_unused]] char* volatile kAnchor_0544 = &::spd::ClassAnchor<3656641209824246521ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.cpp
-[[maybe_unused]] char* volatile kAnchor_0545 = &::spd::ClassAnchor<16557481658750907900ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.cpp
-[[maybe_unused]] char* volatile kAnchor_0546 = &::spd::ClassAnchor<16900616839673647268ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Quarterstaff.cpp
-[[maybe_unused]] char* volatile kAnchor_0547 = &::spd::ClassAnchor<7226551918335001695ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Rapier.cpp
-[[maybe_unused]] char* volatile kAnchor_0548 = &::spd::ClassAnchor<15588557142001171285ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.cpp
-[[maybe_unused]] char* volatile kAnchor_0549 = &::spd::ClassAnchor<6197777352139675571ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RunicBlade.cpp
-[[maybe_unused]] char* volatile kAnchor_0550 = &::spd::ClassAnchor<111103403315104811ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sai.cpp
-[[maybe_unused]] char* volatile kAnchor_0551 = &::spd::ClassAnchor<5089340037001645128ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Scimitar.cpp
-[[maybe_unused]] char* volatile kAnchor_0552 = &::spd::ClassAnchor<16588345013098235953ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Shortsword.cpp
-[[maybe_unused]] char* volatile kAnchor_0553 = &::spd::ClassAnchor<8808768017166671695ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sickle.cpp
-[[maybe_unused]] char* volatile kAnchor_0554 = &::spd::ClassAnchor<8789301769853916953ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Spear.cpp
-[[maybe_unused]] char* volatile kAnchor_0555 = &::spd::ClassAnchor<16077744093090308977ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sword.cpp
-[[maybe_unused]] char* volatile kAnchor_0556 = &::spd::ClassAnchor<2485980099207842288ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WarHammer.cpp
-[[maybe_unused]] char* volatile kAnchor_0557 = &::spd::ClassAnchor<2546736702801868142ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WarScythe.cpp
-[[maybe_unused]] char* volatile kAnchor_0558 = &::spd::ClassAnchor<7331074188884807676ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Whip.cpp
-[[maybe_unused]] char* volatile kAnchor_0559 = &::spd::ClassAnchor<11915563673800679ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.cpp
-[[maybe_unused]] char* volatile kAnchor_0560 = &::spd::ClassAnchor<8506894563342516308ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Bolas.cpp
-[[maybe_unused]] char* volatile kAnchor_0561 = &::spd::ClassAnchor<15416581099679671322ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/FishingSpear.cpp
-[[maybe_unused]] char* volatile kAnchor_0562 = &::spd::ClassAnchor<5705442161182344011ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ForceCube.cpp
-[[maybe_unused]] char* volatile kAnchor_0563 = &::spd::ClassAnchor<14171097636905876940ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/HeavyBoomerang.cpp
-[[maybe_unused]] char* volatile kAnchor_0564 = &::spd::ClassAnchor<15498277881263121342ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Javelin.cpp
-[[maybe_unused]] char* volatile kAnchor_0565 = &::spd::ClassAnchor<13815466481766233001ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Kunai.cpp
-[[maybe_unused]] char* volatile kAnchor_0566 = &::spd::ClassAnchor<4924333612776393213ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.cpp
-[[maybe_unused]] char* volatile kAnchor_0567 = &::spd::ClassAnchor<15482528929126300746ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Shuriken.cpp
-[[maybe_unused]] char* volatile kAnchor_0568 = &::spd::ClassAnchor<17404539841375575753ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingClub.cpp
-[[maybe_unused]] char* volatile kAnchor_0569 = &::spd::ClassAnchor<3228218907116685871ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingHammer.cpp
-[[maybe_unused]] char* volatile kAnchor_0570 = &::spd::ClassAnchor<11429317529942700924ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.cpp
-[[maybe_unused]] char* volatile kAnchor_0571 = &::spd::ClassAnchor<13752750050361025120ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpear.cpp
-[[maybe_unused]] char* volatile kAnchor_0572 = &::spd::ClassAnchor<17796776510969290111ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpike.cpp
-[[maybe_unused]] char* volatile kAnchor_0573 = &::spd::ClassAnchor<18429113074643317368ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.cpp
-[[maybe_unused]] char* volatile kAnchor_0574 = &::spd::ClassAnchor<2349610497708098971ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Tomahawk.cpp
-[[maybe_unused]] char* volatile kAnchor_0575 = &::spd::ClassAnchor<6254565610009365129ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Trident.cpp
-[[maybe_unused]] char* volatile kAnchor_0576 = &::spd::ClassAnchor<3070745236672865732ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/AdrenalineDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0577 = &::spd::ClassAnchor<10134828163877866062ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/BlindingDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0578 = &::spd::ClassAnchor<4993300090234652037ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ChillingDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0579 = &::spd::ClassAnchor<4133436721878757127ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/CleansingDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0580 = &::spd::ClassAnchor<18137715125749472275ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/Dart.cpp
-[[maybe_unused]] char* volatile kAnchor_0581 = &::spd::ClassAnchor<16943253507185257591ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/DisplacingDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0582 = &::spd::ClassAnchor<2132785544219009419ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/HealingDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0583 = &::spd::ClassAnchor<643855219579069489ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/HolyDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0584 = &::spd::ClassAnchor<13525645905041130773ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/IncendiaryDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0585 = &::spd::ClassAnchor<12038675036847158138ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ParalyticDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0586 = &::spd::ClassAnchor<5828878880264860519ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/PoisonDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0587 = &::spd::ClassAnchor<7615013700047351644ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/RotDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0588 = &::spd::ClassAnchor<11199720191292424993ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ShockingDart.cpp
-[[maybe_unused]] char* volatile kAnchor_0589 = &::spd::ClassAnchor<13852297346178768932ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.cpp
-[[maybe_unused]] char* volatile kAnchor_0590 = &::spd::ClassAnchor<427065039401652278ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesBossLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0591 = &::spd::ClassAnchor<18320950674016640229ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0592 = &::spd::ClassAnchor<15631250766251659581ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CityBossLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0593 = &::spd::ClassAnchor<6901979118882853582ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0594 = &::spd::ClassAnchor<4692005641983535910ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/DeadEndLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0595 = &::spd::ClassAnchor<2779836480914553884ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsBossLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0596 = &::spd::ClassAnchor<14727849523248323451ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0597 = &::spd::ClassAnchor<3094975847354418287ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/LastLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0598 = &::spd::ClassAnchor<14309619288216646523ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/LastShopLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0599 = &::spd::ClassAnchor<8836962006945040187ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/MiningLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0600 = &::spd::ClassAnchor<16343377485864588325ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonBossLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0601 = &::spd::ClassAnchor<9785102393544230310ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0602 = &::spd::ClassAnchor<5171131560015468230ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0603 = &::spd::ClassAnchor<15963048278196655093ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0604 = &::spd::ClassAnchor<4385263597996501447ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.cpp
-[[maybe_unused]] char* volatile kAnchor_0605 = &::spd::ClassAnchor<2218282446923805659ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.cpp
-[[maybe_unused]] char* volatile kAnchor_0606 = &::spd::ClassAnchor<2108266528401670664ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.cpp
-[[maybe_unused]] char* volatile kAnchor_0607 = &::spd::ClassAnchor<3438289428795392007ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.cpp
-[[maybe_unused]] char* volatile kAnchor_0608 = &::spd::ClassAnchor<13095736086123007193ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/BridgeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0609 = &::spd::ClassAnchor<4091186797076929231ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/MazeConnectionRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0610 = &::spd::ClassAnchor<8759380872361066035ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/PerimeterRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0611 = &::spd::ClassAnchor<10417015643766809083ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/RingBridgeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0612 = &::spd::ClassAnchor<367864431240137500ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/RingTunnelRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0613 = &::spd::ClassAnchor<6149741429707343198ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/TunnelRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0614 = &::spd::ClassAnchor<16165626891322572760ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/WalkwayRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0615 = &::spd::ClassAnchor<8084213356861467517ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/AmbitiousImpRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0616 = &::spd::ClassAnchor<3658872638228774626ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/BlacksmithRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0617 = &::spd::ClassAnchor<9316662415227597093ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MassGraveRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0618 = &::spd::ClassAnchor<17231284283698737742ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineEntrance.cpp
-[[maybe_unused]] char* volatile kAnchor_0619 = &::spd::ClassAnchor<4737192453153127984ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineGiantRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0620 = &::spd::ClassAnchor<14438249726082766386ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineLargeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0621 = &::spd::ClassAnchor<18161542294783084323ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineSecretRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0622 = &::spd::ClassAnchor<18421481314947360486ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineSmallRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0623 = &::spd::ClassAnchor<7468569360634789292ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/RitualSiteRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0624 = &::spd::ClassAnchor<17486886285088512892ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/RotGardenRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0625 = &::spd::ClassAnchor<17081980400231439212ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultAlternatingFireRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0626 = &::spd::ClassAnchor<17032268520671233683ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultCircleRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0627 = &::spd::ClassAnchor<11991975690191417485ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultCrossRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0628 = &::spd::ClassAnchor<14303526701873082664ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultEnemyCenterRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0629 = &::spd::ClassAnchor<16396790964076640557ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0630 = &::spd::ClassAnchor<10830007944011965621ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultFinalRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0631 = &::spd::ClassAnchor<11006041540895344047ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultHallwayRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0632 = &::spd::ClassAnchor<15241329535566919015ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultLasersRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0633 = &::spd::ClassAnchor<5082553969989671808ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultLongRingsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0634 = &::spd::ClassAnchor<9466744486544744624ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultQuadrantsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0635 = &::spd::ClassAnchor<7948834874596446705ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultRingRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0636 = &::spd::ClassAnchor<2712932436144495086ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultRingsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0637 = &::spd::ClassAnchor<17006558322638778470ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultSimpleEnemyTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0638 = &::spd::ClassAnchor<4350649701303713525ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultTokensRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0639 = &::spd::ClassAnchor<14776940610263551075ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultBookcaseTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0640 = &::spd::ClassAnchor<5105559906247767483ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultCircleScanTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0641 = &::spd::ClassAnchor<10496062901954340453ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultFlamePathRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0642 = &::spd::ClassAnchor<13928976529867712754ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultFlamesTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0643 = &::spd::ClassAnchor<13910600431934257608ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultHardLaserTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0644 = &::spd::ClassAnchor<7853605794574918999ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultLaserTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0645 = &::spd::ClassAnchor<14341713453523332610ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultManyScansRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0646 = &::spd::ClassAnchor<9444226519836393704ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultMultipleEnemyTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0647 = &::spd::ClassAnchor<6543930453648863356ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultSingleEnemyTreasureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0648 = &::spd::ClassAnchor<16481377103766592952ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/RatKingRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0649 = &::spd::ClassAnchor<2151973872586462382ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretArtilleryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0650 = &::spd::ClassAnchor<12693054428651996949ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretChestChasmRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0651 = &::spd::ClassAnchor<8315245128440069257ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretGardenRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0652 = &::spd::ClassAnchor<16054341603084974146ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretHoardRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0653 = &::spd::ClassAnchor<17567268957009088526ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretHoneypotRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0654 = &::spd::ClassAnchor<17296995023716056409ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretLaboratoryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0655 = &::spd::ClassAnchor<11512932957071124602ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretLarderRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0656 = &::spd::ClassAnchor<14378402172981147783ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretLibraryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0657 = &::spd::ClassAnchor<15282729439926798339ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretMazeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0658 = &::spd::ClassAnchor<10545292569999114501ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRunestoneRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0659 = &::spd::ClassAnchor<465911783701232717ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretSummoningRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0660 = &::spd::ClassAnchor<17967045543544444868ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretWellRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0661 = &::spd::ClassAnchor<3085840129142936868ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/DiamondGooRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0662 = &::spd::ClassAnchor<1746008010886099719ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/GooBossRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0663 = &::spd::ClassAnchor<10123231557171316120ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0664 = &::spd::ClassAnchor<9552425884390258822ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0665 = &::spd::ClassAnchor<10325581513906982216ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThickPillarsGooRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0666 = &::spd::ClassAnchor<17950680067158783948ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThinPillarsGooRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0667 = &::spd::ClassAnchor<12272086221887783601ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/WalledGooRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0668 = &::spd::ClassAnchor<6969070225142415125ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ArmoryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0669 = &::spd::ClassAnchor<13438218805760311117ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CryptRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0670 = &::spd::ClassAnchor<2579969600033923308ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalChoiceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0671 = &::spd::ClassAnchor<14985217681227425792ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalPathRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0672 = &::spd::ClassAnchor<12536569854808626517ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalVaultRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0673 = &::spd::ClassAnchor<17121374116270612814ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/DemonSpawnerRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0674 = &::spd::ClassAnchor<5627239106872099618ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/GardenRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0675 = &::spd::ClassAnchor<5719921471652490998ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/LaboratoryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0676 = &::spd::ClassAnchor<12029572704477608818ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/LibraryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0677 = &::spd::ClassAnchor<44895770196920406ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicWellRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0678 = &::spd::ClassAnchor<16868787123746801527ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicalFireRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0679 = &::spd::ClassAnchor<5253270428508269676ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/PitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0680 = &::spd::ClassAnchor<7586373539042071437ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/PoolRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0681 = &::spd::ClassAnchor<5809534154970663616ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/RunestoneRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0682 = &::spd::ClassAnchor<6331692007737231428ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SacrificeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0683 = &::spd::ClassAnchor<15769326124868090876ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SentryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0684 = &::spd::ClassAnchor<10962123715783344535ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0685 = &::spd::ClassAnchor<15291740425254899299ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/StatueRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0686 = &::spd::ClassAnchor<6581210593749964488ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/StorageRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0687 = &::spd::ClassAnchor<15210715473160675495ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ToxicGasRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0688 = &::spd::ClassAnchor<12057401512963025497ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/TrapsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0689 = &::spd::ClassAnchor<11040349326884689182ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/TreasuryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0690 = &::spd::ClassAnchor<9025042620620232923ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/WeakFloorRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0691 = &::spd::ClassAnchor<6891498168497154484ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/AquariumRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0692 = &::spd::ClassAnchor<589147370384481699ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/BurnedRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0693 = &::spd::ClassAnchor<12466600595713987522ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CaveRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0694 = &::spd::ClassAnchor<4116798707668086470ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CavesFissureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0695 = &::spd::ClassAnchor<282227242843696840ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CellBlockRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0696 = &::spd::ClassAnchor<4807662650411330762ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ChasmBridgeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0697 = &::spd::ClassAnchor<18231226264243336855ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ChasmRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0698 = &::spd::ClassAnchor<11580166134754222500ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CircleBasinRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0699 = &::spd::ClassAnchor<16594750461809116908ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CirclePitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0700 = &::spd::ClassAnchor<13619750946514674431ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CircleWallRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0701 = &::spd::ClassAnchor<16882642249745274600ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/EmptyRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0702 = &::spd::ClassAnchor<7902146287994255738ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/FissureRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0703 = &::spd::ClassAnchor<15400537251120684603ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/GrassyGraveRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0704 = &::spd::ClassAnchor<8339294405502820159ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/HallwayRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0705 = &::spd::ClassAnchor<10069183099239786503ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ImpShopRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0706 = &::spd::ClassAnchor<16947469762800874701ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/LibraryHallRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0707 = &::spd::ClassAnchor<3618324368301871204ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/LibraryRingRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0708 = &::spd::ClassAnchor<540272555974877012ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/MinefieldRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0709 = &::spd::ClassAnchor<1168705621028032744ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PillarsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0710 = &::spd::ClassAnchor<6658249956906836821ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PlantsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0711 = &::spd::ClassAnchor<16898642340194917324ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PlatformRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0712 = &::spd::ClassAnchor<17803124477562407891ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoBridgeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0713 = &::spd::ClassAnchor<6671567928566408512ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoLineRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0714 = &::spd::ClassAnchor<5977603752390499808ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoPatchRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0715 = &::spd::ClassAnchor<188449272527349953ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RingRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0716 = &::spd::ClassAnchor<2242792302919356196ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RitualRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0717 = &::spd::ClassAnchor<14646672845037380790ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RuinsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0718 = &::spd::ClassAnchor<16216857966740405656ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SegmentedLibraryRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0719 = &::spd::ClassAnchor<14808027366349747489ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SegmentedRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0720 = &::spd::ClassAnchor<2981994697775129267ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SewerPipeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0721 = &::spd::ClassAnchor<17510347594107452153ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SkullsRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0722 = &::spd::ClassAnchor<6579222163911059389ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StatueLineRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0723 = &::spd::ClassAnchor<11405510581009022288ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StatuesRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0724 = &::spd::ClassAnchor<2659742391286369374ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StripedRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0725 = &::spd::ClassAnchor<2157566180043716148ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StudyRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0726 = &::spd::ClassAnchor<5382745852467523029ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SuspiciousChestRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0727 = &::spd::ClassAnchor<5623351320623105347ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/WaterBridgeRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0728 = &::spd::ClassAnchor<15284282927264674905ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CaveEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0729 = &::spd::ClassAnchor<2458412577010954745ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CavesFissureEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0730 = &::spd::ClassAnchor<10359241588550859073ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CellBlockEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0731 = &::spd::ClassAnchor<1109087869888215727ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/ChasmBridgeEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0732 = &::spd::ClassAnchor<1044090429264202870ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/ChasmEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0733 = &::spd::ClassAnchor<15460824072674762497ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CircleBasinEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0734 = &::spd::ClassAnchor<17813721757709942008ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0735 = &::spd::ClassAnchor<15362378459949363766ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/HallwayEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0736 = &::spd::ClassAnchor<12081214904587453000ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/LibraryHallEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0737 = &::spd::ClassAnchor<3320224667274269533ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/LibraryRingEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0738 = &::spd::ClassAnchor<3941400460087820221ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/PillarsEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0739 = &::spd::ClassAnchor<17593972836650040840ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoBridgeEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0740 = &::spd::ClassAnchor<9124216299482656543ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoLineEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0741 = &::spd::ClassAnchor<2663042651247255361ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoPatchEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0742 = &::spd::ClassAnchor<7520940302403379642ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RingEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0743 = &::spd::ClassAnchor<5945909128804826035ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RitualEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0744 = &::spd::ClassAnchor<1645078994950971155ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RuinsEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0745 = &::spd::ClassAnchor<5771799931330306030ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/StatueLineEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0746 = &::spd::ClassAnchor<3876820259779078849ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/StatuesEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0747 = &::spd::ClassAnchor<18108460607325684754ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/WaterBridgeEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0748 = &::spd::ClassAnchor<1537259206833374173ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CaveExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0749 = &::spd::ClassAnchor<14855383471983515281ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CavesFissureExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0750 = &::spd::ClassAnchor<6478862276761764725ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CellBlockExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0751 = &::spd::ClassAnchor<14892734678526408219ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ChasmBridgeExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0752 = &::spd::ClassAnchor<5996806714476076134ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ChasmExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0753 = &::spd::ClassAnchor<15720866596916531905ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleBasinExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0754 = &::spd::ClassAnchor<2148115586090916726ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleWallEntranceRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0755 = &::spd::ClassAnchor<6165512152621847580ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleWallExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0756 = &::spd::ClassAnchor<11723355311463115756ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0757 = &::spd::ClassAnchor<15045139470511407906ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/HallwayExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0758 = &::spd::ClassAnchor<18354310441328478908ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/LibraryHallExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0759 = &::spd::ClassAnchor<10981896694870061533ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/LibraryRingExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0760 = &::spd::ClassAnchor<13048634786297871285ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/PillarsExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0761 = &::spd::ClassAnchor<4830764531383104736ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoBridgeExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0762 = &::spd::ClassAnchor<16140450482881875511ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoLineExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0763 = &::spd::ClassAnchor<7221545524578336533ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoPatchExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0764 = &::spd::ClassAnchor<12542764676997850602ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RingExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0765 = &::spd::ClassAnchor<15899408053011283347ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RitualExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0766 = &::spd::ClassAnchor<11632174961573888199ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RuinsExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0767 = &::spd::ClassAnchor<13326645798537497034ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/StatueLineExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0768 = &::spd::ClassAnchor<8857488715439071801ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/StatuesExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0769 = &::spd::ClassAnchor<3683151332705966686ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/WaterBridgeExitRoom.cpp
-[[maybe_unused]] char* volatile kAnchor_0770 = &::spd::ClassAnchor<925791653703004780ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0771 = &::spd::ClassAnchor<15381368009892110534ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BlazingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0772 = &::spd::ClassAnchor<759937612720407094ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BurningTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0773 = &::spd::ClassAnchor<11181307729999230333ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ChillingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0774 = &::spd::ClassAnchor<9433070062731808953ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ConfusionTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0775 = &::spd::ClassAnchor<83704278153506103ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/CorrosionTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0776 = &::spd::ClassAnchor<7376638057948889400ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/CursingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0777 = &::spd::ClassAnchor<2401525359913301527ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/DisarmingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0778 = &::spd::ClassAnchor<9940992875825024085ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/DisintegrationTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0779 = &::spd::ClassAnchor<18384421013135937672ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/DistortionTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0780 = &::spd::ClassAnchor<6293463237682080490ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ExplosiveTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0781 = &::spd::ClassAnchor<18357955541715351573ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FlashingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0782 = &::spd::ClassAnchor<4918963056553564884ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FlockTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0783 = &::spd::ClassAnchor<8090043365047662091ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FrostTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0784 = &::spd::ClassAnchor<18215496408555786991ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GatewayTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0785 = &::spd::ClassAnchor<17841743516072887680ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GeyserTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0786 = &::spd::ClassAnchor<17060143303425088563ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GnollRockfallTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0787 = &::spd::ClassAnchor<17149565950825661480ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GrimTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0788 = &::spd::ClassAnchor<15055723433585488363ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GrippingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0789 = &::spd::ClassAnchor<18316605822862612908ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GuardianTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0790 = &::spd::ClassAnchor<515219823410818296ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/OozeTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0791 = &::spd::ClassAnchor<14737478812124307349ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/PitfallTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0792 = &::spd::ClassAnchor<8222414145948107734ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/PoisonDartTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0793 = &::spd::ClassAnchor<3735867388751457915ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/RockfallTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0794 = &::spd::ClassAnchor<18416132272688370165ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ShockingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0795 = &::spd::ClassAnchor<13939509131219534112ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/StormTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0796 = &::spd::ClassAnchor<11115665024240582472ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/SummoningTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0797 = &::spd::ClassAnchor<7855488920933553217ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TeleportationTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0798 = &::spd::ClassAnchor<2517813657850230831ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TenguDartTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0799 = &::spd::ClassAnchor<11456712799886006230ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ToxicTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0800 = &::spd::ClassAnchor<2738692874726094479ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.cpp
-[[maybe_unused]] char* volatile kAnchor_0801 = &::spd::ClassAnchor<11381128587816667167ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WarpingTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0802 = &::spd::ClassAnchor<13462121172156238340ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WeakeningTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0803 = &::spd::ClassAnchor<6545117818788176204ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WornDartTrap.cpp
-[[maybe_unused]] char* volatile kAnchor_0804 = &::spd::ClassAnchor<9383785286282400511ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/BlandfruitBush.cpp
-[[maybe_unused]] char* volatile kAnchor_0805 = &::spd::ClassAnchor<9973478628081530386ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Blindweed.cpp
-[[maybe_unused]] char* volatile kAnchor_0806 = &::spd::ClassAnchor<13887776378961438992ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.cpp
-[[maybe_unused]] char* volatile kAnchor_0807 = &::spd::ClassAnchor<17966535591762426916ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Fadeleaf.cpp
-[[maybe_unused]] char* volatile kAnchor_0808 = &::spd::ClassAnchor<13676270780998969231ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Firebloom.cpp
-[[maybe_unused]] char* volatile kAnchor_0809 = &::spd::ClassAnchor<11475513035412597999ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Icecap.cpp
-[[maybe_unused]] char* volatile kAnchor_0810 = &::spd::ClassAnchor<12378023066101446417ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Mageroyal.cpp
-[[maybe_unused]] char* volatile kAnchor_0811 = &::spd::ClassAnchor<427368809340457497ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.cpp
-[[maybe_unused]] char* volatile kAnchor_0812 = &::spd::ClassAnchor<6621712170732550069ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Rotberry.cpp
-[[maybe_unused]] char* volatile kAnchor_0813 = &::spd::ClassAnchor<4052518506833722952ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Sorrowmoss.cpp
-[[maybe_unused]] char* volatile kAnchor_0814 = &::spd::ClassAnchor<2202748599581921697ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Starflower.cpp
-[[maybe_unused]] char* volatile kAnchor_0815 = &::spd::ClassAnchor<1659164347650592197ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Stormvine.cpp
-[[maybe_unused]] char* volatile kAnchor_0816 = &::spd::ClassAnchor<9140824453575600758ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Sungrass.cpp
-[[maybe_unused]] char* volatile kAnchor_0817 = &::spd::ClassAnchor<15005390609232963576ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.cpp
-[[maybe_unused]] char* volatile kAnchor_0818 = &::spd::ClassAnchor<5245414311732985190ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.cpp
-[[maybe_unused]] char* volatile kAnchor_0819 = &::spd::ClassAnchor<16768837393172893480ULL>::value;  // game/com/shatteredpixel/shatteredpixeldungeon/tiles/custom/Carpet.cpp
-
 }  // namespace
+
+namespace spd {
+namespace gen {
+
+// Referenced by registeredClassCount() -- see the file comment above.
+// Keeping the anchor pointers in a volatile-observed table inside this
+// externally linked function stops Clang/GCC from dead-stripping them
+// as unused internal-linkage variables.
+int bundleRegistryLinkAnchor() {
+    static char* const kAnchors[] = {
+        &::spd::ClassAnchor<16290506340756548486ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/Rankings.cpp
+        &::spd::ClassAnchor<3628572475825345020ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Alchemy.cpp
+        &::spd::ClassAnchor<9187301394434628273ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blizzard.cpp
+        &::spd::ClassAnchor<16701276473291517176ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Blob.cpp
+        &::spd::ClassAnchor<1640987720675076482ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ConfusionGas.cpp
+        &::spd::ClassAnchor<13637744368091753228ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/CorrosiveGas.cpp
+        &::spd::ClassAnchor<5712538055654274942ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.cpp
+        &::spd::ClassAnchor<9268743187656202475ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.cpp
+        &::spd::ClassAnchor<3095254528920791512ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Foliage.cpp
+        &::spd::ClassAnchor<1989431382175842827ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Freezing.cpp
+        &::spd::ClassAnchor<9873907810332937160ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/GooWarn.cpp
+        &::spd::ClassAnchor<6420854751880458836ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Inferno.cpp
+        &::spd::ClassAnchor<6846959085427174743ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ParalyticGas.cpp
+        &::spd::ClassAnchor<12532661188954019705ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Regrowth.cpp
+        &::spd::ClassAnchor<7809210363998951387ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SacrificialFire.cpp
+        &::spd::ClassAnchor<16554464377786093730ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SmokeScreen.cpp
+        &::spd::ClassAnchor<4650411388423829283ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StenchGas.cpp
+        &::spd::ClassAnchor<10038877693329174761ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/StormCloud.cpp
+        &::spd::ClassAnchor<1993157255501760583ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.cpp
+        &::spd::ClassAnchor<1475605627736622550ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/VaultFlameTraps.cpp
+        &::spd::ClassAnchor<16585550999052578020ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfAwareness.cpp
+        &::spd::ClassAnchor<2071092910024311247ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/WaterOfHealth.cpp
+        &::spd::ClassAnchor<17931864112504671149ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Web.cpp
+        &::spd::ClassAnchor<4776163971950913014ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Adrenaline.cpp
+        &::spd::ClassAnchor<10312072691521387266ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AdrenalineSurge.cpp
+        &::spd::ClassAnchor<16701089018502727085ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Amok.cpp
+        &::spd::ClassAnchor<1035585487342897552ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArcaneArmor.cpp
+        &::spd::ClassAnchor<17041443733258662834ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArtifactRecharge.cpp
+        &::spd::ClassAnchor<13345625298947266065ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.cpp
+        &::spd::ClassAnchor<7392394796104284364ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Awareness.cpp
+        &::spd::ClassAnchor<9119493168877868198ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barkskin.cpp
+        &::spd::ClassAnchor<18054068448128634950ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Barrier.cpp
+        &::spd::ClassAnchor<3157597302190331103ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Berserk.cpp
+        &::spd::ClassAnchor<17616316712546873429ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bleeding.cpp
+        &::spd::ClassAnchor<6186424301273899518ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Bless.cpp
+        &::spd::ClassAnchor<17930938811224412401ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.cpp
+        &::spd::ClassAnchor<6557931345484581128ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/BlobImmunity.cpp
+        &::spd::ClassAnchor<1048311319147307892ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.cpp
+        &::spd::ClassAnchor<16452293323493297466ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.cpp
+        &::spd::ClassAnchor<2978092014141419152ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ChampionEnemy.cpp
+        &::spd::ClassAnchor<14408441940564521150ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.cpp
+        &::spd::ClassAnchor<1973466654178837423ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.cpp
+        &::spd::ClassAnchor<13999513759058444091ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Combo.cpp
+        &::spd::ClassAnchor<12317638783232641595ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corrosion.cpp
+        &::spd::ClassAnchor<8334535188432609564ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Corruption.cpp
+        &::spd::ClassAnchor<13445944484722175588ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/CounterBuff.cpp
+        &::spd::ClassAnchor<8249764187854414478ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Cripple.cpp
+        &::spd::ClassAnchor<2758090640371727971ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Daze.cpp
+        &::spd::ClassAnchor<2622832848536076131ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Degrade.cpp
+        &::spd::ClassAnchor<5631208744762796196ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Doom.cpp
+        &::spd::ClassAnchor<8580126022314493097ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Dread.cpp
+        &::spd::ClassAnchor<2769255272376355713ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Drowsy.cpp
+        &::spd::ClassAnchor<6510210424302317384ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/EnhancedRings.cpp
+        &::spd::ClassAnchor<16915498338763371987ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FireImbue.cpp
+        &::spd::ClassAnchor<5740333804239400177ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FlavourBuff.cpp
+        &::spd::ClassAnchor<10444276017333212034ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Foresight.cpp
+        &::spd::ClassAnchor<7293722557138649799ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.cpp
+        &::spd::ClassAnchor<15887872787501585237ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/FrostImbue.cpp
+        &::spd::ClassAnchor<4643557917286064717ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Fury.cpp
+        &::spd::ClassAnchor<8017066344838826499ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GravityChaosTracker.cpp
+        &::spd::ClassAnchor<3488717921150142368ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/GreaterHaste.cpp
+        &::spd::ClassAnchor<1180407003093623498ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Haste.cpp
+        &::spd::ClassAnchor<1841281792371539259ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Healing.cpp
+        &::spd::ClassAnchor<10840410638417318278ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HeroDisguise.cpp
+        &::spd::ClassAnchor<14269506167295378168ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hex.cpp
+        &::spd::ClassAnchor<5949202303279090050ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.cpp
+        &::spd::ClassAnchor<12708004502501596646ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.cpp
+        &::spd::ClassAnchor<11451764537856514690ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.cpp
+        &::spd::ClassAnchor<10904135890562372590ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invulnerability.cpp
+        &::spd::ClassAnchor<18129066086462214582ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Levitation.cpp
+        &::spd::ClassAnchor<14939838116422551639ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LifeLink.cpp
+        &::spd::ClassAnchor<5972298863353914413ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Light.cpp
+        &::spd::ClassAnchor<2044362409597761417ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LockedFloor.cpp
+        &::spd::ClassAnchor<17278842479334175155ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/LostInventory.cpp
+        &::spd::ClassAnchor<13985925168949247823ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicImmune.cpp
+        &::spd::ClassAnchor<5426837812292654170ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSight.cpp
+        &::spd::ClassAnchor<10940902906242166692ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicalSleep.cpp
+        &::spd::ClassAnchor<14526777194832589285ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MindVision.cpp
+        &::spd::ClassAnchor<788140120936985339ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Momentum.cpp
+        &::spd::ClassAnchor<16851770865502254414ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MonkEnergy.cpp
+        &::spd::ClassAnchor<5121056995965360894ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Ooze.cpp
+        &::spd::ClassAnchor<11454691294994628359ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Paralysis.cpp
+        &::spd::ClassAnchor<2570530391467837233ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PhysicalEmpower.cpp
+        &::spd::ClassAnchor<1093143917182537011ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.cpp
+        &::spd::ClassAnchor<2373045881426848145ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Poison.cpp
+        &::spd::ClassAnchor<11422343827473452788ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Preparation.cpp
+        &::spd::ClassAnchor<8179935879927575376ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PrismaticGuard.cpp
+        &::spd::ClassAnchor<14241847994780718719ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Recharging.cpp
+        &::spd::ClassAnchor<12475438536310663322ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.cpp
+        &::spd::ClassAnchor<10619602949133632440ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/RevealedArea.cpp
+        &::spd::ClassAnchor<11568072034629545252ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.cpp
+        &::spd::ClassAnchor<3187216195485282133ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ScrollEmpower.cpp
+        &::spd::ClassAnchor<1351321420888724872ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Shadows.cpp
+        &::spd::ClassAnchor<1963537803460875530ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Sleep.cpp
+        &::spd::ClassAnchor<9102875566542982776ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Slow.cpp
+        &::spd::ClassAnchor<12779640679771900260ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SnipersMark.cpp
+        &::spd::ClassAnchor<12955595635817944479ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SoulMark.cpp
+        &::spd::ClassAnchor<8541093976214542314ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Speed.cpp
+        &::spd::ClassAnchor<10760724119603538528ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Stamina.cpp
+        &::spd::ClassAnchor<7238183171919716322ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SuperNovaTracker.cpp
+        &::spd::ClassAnchor<9515800909615422733ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/SwarmIntelTracker.cpp
+        &::spd::ClassAnchor<18134269488718122523ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Terror.cpp
+        &::spd::ClassAnchor<1680030482299061219ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/TimeStasis.cpp
+        &::spd::ClassAnchor<253169269642711794ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ToxicImbue.cpp
+        &::spd::ClassAnchor<12564506575845693929ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vertigo.cpp
+        &::spd::ClassAnchor<3001135208019339437ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Vulnerable.cpp
+        &::spd::ClassAnchor<330579936189978668ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WandEmpower.cpp
+        &::spd::ClassAnchor<12701062217304705654ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Weakness.cpp
+        &::spd::ClassAnchor<1880456782797402150ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/WellFed.cpp
+        &::spd::ClassAnchor<9670865500766052031ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.cpp
+        &::spd::ClassAnchor<6002913249396126837ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.cpp
+        &::spd::ClassAnchor<8349064090351272367ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.cpp
+        &::spd::ClassAnchor<13295192707111818538ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/Ratmogrify.cpp
+        &::spd::ClassAnchor<13604899552893828344ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/AscendedForm.cpp
+        &::spd::ClassAnchor<1960520216605662850ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/PowerOfMany.cpp
+        &::spd::ClassAnchor<2776124359848756666ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/cleric/Trinity.cpp
+        &::spd::ClassAnchor<12879786759245637616ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Challenge.cpp
+        &::spd::ClassAnchor<9435053077895023458ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/ElementalStrike.cpp
+        &::spd::ClassAnchor<220266269204721491ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/duelist/Feint.cpp
+        &::spd::ClassAnchor<15328215002369364034ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/NaturesPower.cpp
+        &::spd::ClassAnchor<2832571956906048956ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpectralBlades.cpp
+        &::spd::ClassAnchor<15412768944083164739ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/huntress/SpiritHawk.cpp
+        &::spd::ClassAnchor<5970141131752773562ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/ElementalBlast.cpp
+        &::spd::ClassAnchor<4702474893526674653ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WarpBeacon.cpp
+        &::spd::ClassAnchor<6164895382437719640ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/mage/WildMagic.cpp
+        &::spd::ClassAnchor<13083153567520342082ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/DeathMark.cpp
+        &::spd::ClassAnchor<6483090574491399112ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/ShadowClone.cpp
+        &::spd::ClassAnchor<9629101927440436372ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/rogue/SmokeBomb.cpp
+        &::spd::ClassAnchor<1611703062887349008ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Endure.cpp
+        &::spd::ClassAnchor<13434915620839709215ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/HeroicLeap.cpp
+        &::spd::ClassAnchor<6771248339058929134ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/abilities/warrior/Shockwave.cpp
+        &::spd::ClassAnchor<10435787626933154980ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/AuraOfProtection.cpp
+        &::spd::ClassAnchor<1880929171105072346ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BeamingRay.cpp
+        &::spd::ClassAnchor<6920591378202104543ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/BodyForm.cpp
+        &::spd::ClassAnchor<2435527428109895311ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineIntervention.cpp
+        &::spd::ClassAnchor<879947955220436442ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/DivineSense.cpp
+        &::spd::ClassAnchor<16107455467893709252ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.cpp
+        &::spd::ClassAnchor<10886081768525930ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HallowedGround.cpp
+        &::spd::ClassAnchor<9305554714985740008ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyLance.cpp
+        &::spd::ClassAnchor<1395649282411572253ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWard.cpp
+        &::spd::ClassAnchor<13923386763449019495ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/HolyWeapon.cpp
+        &::spd::ClassAnchor<18355693327018467577ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/LifeLinkSpell.cpp
+        &::spd::ClassAnchor<3623540275636906872ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/RecallInscription.cpp
+        &::spd::ClassAnchor<1138403102350696565ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/ShieldOfLight.cpp
+        &::spd::ClassAnchor<3258701626017376861ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Smite.cpp
+        &::spd::ClassAnchor<14334242104293434470ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/SpiritForm.cpp
+        &::spd::ClassAnchor<16232626530718138202ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.cpp
+        &::spd::ClassAnchor<13912158315012316519ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Sunray.cpp
+        &::spd::ClassAnchor<3029325497311433890ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/WallOfLight.cpp
+        &::spd::ClassAnchor<9344060191717644661ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Acidic.cpp
+        &::spd::ClassAnchor<14851686570229980771ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Albino.cpp
+        &::spd::ClassAnchor<6873923351208770594ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredBrute.cpp
+        &::spd::ClassAnchor<8915251966664939576ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/ArmoredStatue.cpp
+        &::spd::ClassAnchor<5395596759075099966ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bandit.cpp
+        &::spd::ClassAnchor<18103710868865645325ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bat.cpp
+        &::spd::ClassAnchor<11980070329049836738ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Bee.cpp
+        &::spd::ClassAnchor<12410769174915867370ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Brute.cpp
+        &::spd::ClassAnchor<9524648008119243024ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CausticSlime.cpp
+        &::spd::ClassAnchor<8582405431909799786ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Crab.cpp
+        &::spd::ClassAnchor<12881406467629574427ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalGuardian.cpp
+        &::spd::ClassAnchor<13957160628722891815ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalMimic.cpp
+        &::spd::ClassAnchor<14867596166298398733ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalSpire.cpp
+        &::spd::ClassAnchor<6008816453167518687ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalWisp.cpp
+        &::spd::ClassAnchor<17390572402973920552ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM100.cpp
+        &::spd::ClassAnchor<6412521671040311725ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM200.cpp
+        &::spd::ClassAnchor<12097259696310302838ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM201.cpp
+        &::spd::ClassAnchor<5312512250167892446ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DM300.cpp
+        &::spd::ClassAnchor<6857405132233830388ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DelayedRockFall.cpp
+        &::spd::ClassAnchor<4805041408352013505ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DemonSpawner.cpp
+        &::spd::ClassAnchor<15394582171202665785ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/DwarfKing.cpp
+        &::spd::ClassAnchor<16004844109303395138ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/EbonyMimic.cpp
+        &::spd::ClassAnchor<973710934285370095ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Elemental.cpp
+        &::spd::ClassAnchor<12037112937084362691ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Eye.cpp
+        &::spd::ClassAnchor<13109069404335964133ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FetidRat.cpp
+        &::spd::ClassAnchor<13499324549467403596ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FungalCore.cpp
+        &::spd::ClassAnchor<12223378451703252252ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FungalSentry.cpp
+        &::spd::ClassAnchor<26128807407196418ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/FungalSpinner.cpp
+        &::spd::ClassAnchor<15548426781119106807ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Ghoul.cpp
+        &::spd::ClassAnchor<9843426606317037160ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Gnoll.cpp
+        &::spd::ClassAnchor<4726414325678737713ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollExile.cpp
+        &::spd::ClassAnchor<8511806371287456889ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGeomancer.cpp
+        &::spd::ClassAnchor<7383737691965131791ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollGuard.cpp
+        &::spd::ClassAnchor<13391619946172036543ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollSapper.cpp
+        &::spd::ClassAnchor<12720627010539658861ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GnollTrickster.cpp
+        &::spd::ClassAnchor<4954228767342864216ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GoldenMimic.cpp
+        &::spd::ClassAnchor<17624358261475769590ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Golem.cpp
+        &::spd::ClassAnchor<3978902165437243521ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Goo.cpp
+        &::spd::ClassAnchor<9525199088200228893ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GreatCrab.cpp
+        &::spd::ClassAnchor<6049316609089723495ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Guard.cpp
+        &::spd::ClassAnchor<3173879515022932821ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/HermitCrab.cpp
+        &::spd::ClassAnchor<2141365733409112891ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.cpp
+        &::spd::ClassAnchor<1533705024114199666ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/MobSpawner.cpp
+        &::spd::ClassAnchor<17377549765627569223ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Monk.cpp
+        &::spd::ClassAnchor<1914208973801718141ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Necromancer.cpp
+        &::spd::ClassAnchor<17067549595116450412ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/PhantomPiranha.cpp
+        &::spd::ClassAnchor<16343961779597268645ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Piranha.cpp
+        &::spd::ClassAnchor<3857907763044252626ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Pylon.cpp
+        &::spd::ClassAnchor<9669819829258139293ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Rat.cpp
+        &::spd::ClassAnchor<16646760584125934931ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RipperDemon.cpp
+        &::spd::ClassAnchor<15593989466300805403ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RotHeart.cpp
+        &::spd::ClassAnchor<10238643443319528376ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/RotLasher.cpp
+        &::spd::ClassAnchor<15208593021472156979ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Scorpio.cpp
+        &::spd::ClassAnchor<4295471691357777944ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Senior.cpp
+        &::spd::ClassAnchor<6567391934473600026ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Shaman.cpp
+        &::spd::ClassAnchor<15930238225474846107ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Skeleton.cpp
+        &::spd::ClassAnchor<16361341588499119582ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Slime.cpp
+        &::spd::ClassAnchor<1178873882473269862ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Snake.cpp
+        &::spd::ClassAnchor<9982110908273816701ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/SpectralNecromancer.cpp
+        &::spd::ClassAnchor<506665718563202871ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Spinner.cpp
+        &::spd::ClassAnchor<17004231162438619856ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Statue.cpp
+        &::spd::ClassAnchor<15824953896680418877ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Succubus.cpp
+        &::spd::ClassAnchor<3938553373602885746ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Swarm.cpp
+        &::spd::ClassAnchor<17623390929389391517ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Tengu.cpp
+        &::spd::ClassAnchor<14259453971665392030ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Thief.cpp
+        &::spd::ClassAnchor<17657060814592105683ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/TormentedSpirit.cpp
+        &::spd::ClassAnchor<7170957255001198063ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Warlock.cpp
+        &::spd::ClassAnchor<10787108384324457075ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.cpp
+        &::spd::ClassAnchor<13449522329143229286ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogDzewa.cpp
+        &::spd::ClassAnchor<9145466981456136281ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/YogFist.cpp
+        &::spd::ClassAnchor<4841156526124109761ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.cpp
+        &::spd::ClassAnchor<6495751612546714180ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/DirectableAlly.cpp
+        &::spd::ClassAnchor<1135599186212869096ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.cpp
+        &::spd::ClassAnchor<531140848053009345ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.cpp
+        &::spd::ClassAnchor<8135008387849308775ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/ImpShopkeeper.cpp
+        &::spd::ClassAnchor<17462966113259273843ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/MirrorImage.cpp
+        &::spd::ClassAnchor<7417005597110616726ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/PrismaticImage.cpp
+        &::spd::ClassAnchor<7559546176019959115ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/RatKing.cpp
+        &::spd::ClassAnchor<13168754728095384504ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Sheep.cpp
+        &::spd::ClassAnchor<13020650615154342553ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.cpp
+        &::spd::ClassAnchor<7733057932177826936ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultLaser.cpp
+        &::spd::ClassAnchor<9085972717029089568ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultMirror.cpp
+        &::spd::ClassAnchor<16694905095965435716ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultSentry.cpp
+        &::spd::ClassAnchor<18183069762217451462ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/VaultTokenDoor.cpp
+        &::spd::ClassAnchor<18332496878729209549ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Wandmaker.cpp
+        &::spd::ClassAnchor<10082608354285950680ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultBossElemental.cpp
+        &::spd::ClassAnchor<15583693527464065452ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultDM100.cpp
+        &::spd::ClassAnchor<4153420366813276433ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultDM200.cpp
+        &::spd::ClassAnchor<5278133641549544867ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultElemental.cpp
+        &::spd::ClassAnchor<362596783624493531ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultGhoul.cpp
+        &::spd::ClassAnchor<10460181866764580114ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultGolem.cpp
+        &::spd::ClassAnchor<5995480576403425961ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultRat.cpp
+        &::spd::ClassAnchor<2698240731789390070ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultShaman.cpp
+        &::spd::ClassAnchor<9602335054016394903ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultSkeleton.cpp
+        &::spd::ClassAnchor<15668864065031428998ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/effects/TargetedCell.cpp
+        &::spd::ClassAnchor<12340957636190663434ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Amulet.cpp
+        &::spd::ClassAnchor<16153121230896889692ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Ankh.cpp
+        &::spd::ClassAnchor<15740777520153174449ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/ArcaneResin.cpp
+        &::spd::ClassAnchor<15402056733967303568ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.cpp
+        &::spd::ClassAnchor<8688504004792510103ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Dewdrop.cpp
+        &::spd::ClassAnchor<16534331628169507268ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/EnergyCrystal.cpp
+        &::spd::ClassAnchor<18152069294370537290ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Gold.cpp
+        &::spd::ClassAnchor<14473369403784902182ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.cpp
+        &::spd::ClassAnchor<18234817121332395394ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Honeypot.cpp
+        &::spd::ClassAnchor<8372235572543857423ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Item.cpp
+        &::spd::ClassAnchor<16326108006876153071ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/KingsCrown.cpp
+        &::spd::ClassAnchor<9479143506237001345ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/LiquidMetal.cpp
+        &::spd::ClassAnchor<8445416613921208040ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/LostBackpack.cpp
+        &::spd::ClassAnchor<15533065715959125062ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Stylus.cpp
+        &::spd::ClassAnchor<12708236646543500244ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/TengusMask.cpp
+        &::spd::ClassAnchor<6622698171545590472ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Torch.cpp
+        &::spd::ClassAnchor<1387563451819440408ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.cpp
+        &::spd::ClassAnchor<17682252038891170755ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.cpp
+        &::spd::ClassAnchor<11759447302473233797ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClericArmor.cpp
+        &::spd::ClassAnchor<1973074476077811955ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.cpp
+        &::spd::ClassAnchor<13008024426082873189ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/DuelistArmor.cpp
+        &::spd::ClassAnchor<4907961780136993967ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/HuntressArmor.cpp
+        &::spd::ClassAnchor<2180683096704571272ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/LeatherArmor.cpp
+        &::spd::ClassAnchor<11409373120355297115ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MageArmor.cpp
+        &::spd::ClassAnchor<10517805283198287640ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/MailArmor.cpp
+        &::spd::ClassAnchor<2825346017797642475ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/PlateArmor.cpp
+        &::spd::ClassAnchor<10437749767233156361ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/RogueArmor.cpp
+        &::spd::ClassAnchor<4293650892816869857ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ScaleArmor.cpp
+        &::spd::ClassAnchor<14115723572107178541ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/WarriorArmor.cpp
+        &::spd::ClassAnchor<17850242040034951321ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/AntiEntropy.cpp
+        &::spd::ClassAnchor<4053985166655881322ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Bulk.cpp
+        &::spd::ClassAnchor<16412502385275006558ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Corrosion.cpp
+        &::spd::ClassAnchor<6618328230208110733ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Displacement.cpp
+        &::spd::ClassAnchor<10111073301992568623ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Metabolism.cpp
+        &::spd::ClassAnchor<14999303665117177433ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Multiplicity.cpp
+        &::spd::ClassAnchor<7899084640946608231ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Overgrowth.cpp
+        &::spd::ClassAnchor<10392474867453969017ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Stench.cpp
+        &::spd::ClassAnchor<11886272309500791621ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Affection.cpp
+        &::spd::ClassAnchor<6101872843573910275ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.cpp
+        &::spd::ClassAnchor<16702309665667670903ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Brimstone.cpp
+        &::spd::ClassAnchor<2932399024389274750ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Camouflage.cpp
+        &::spd::ClassAnchor<9980177010479592606ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Entanglement.cpp
+        &::spd::ClassAnchor<10704567447801232322ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Flow.cpp
+        &::spd::ClassAnchor<6372003285264396875ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Obfuscation.cpp
+        &::spd::ClassAnchor<10623869123936777514ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Potential.cpp
+        &::spd::ClassAnchor<9757161703607452687ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Repulsion.cpp
+        &::spd::ClassAnchor<13164860319708896073ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Stone.cpp
+        &::spd::ClassAnchor<12310421056722337800ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Swiftness.cpp
+        &::spd::ClassAnchor<5493231489187729968ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Thorns.cpp
+        &::spd::ClassAnchor<6978137074287548163ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/Viscosity.cpp
+        &::spd::ClassAnchor<16380353651139657735ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/AlchemistsToolkit.cpp
+        &::spd::ClassAnchor<8426583904292155626ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/Artifact.cpp
+        &::spd::ClassAnchor<11363841540018226912ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CapeOfThorns.cpp
+        &::spd::ClassAnchor<11197103761080382840ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/ChaliceOfBlood.cpp
+        &::spd::ClassAnchor<5371063318022455854ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/CloakOfShadows.cpp
+        &::spd::ClassAnchor<11775464786938244509ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.cpp
+        &::spd::ClassAnchor<16541337247647640440ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/EtherealChains.cpp
+        &::spd::ClassAnchor<4216791873607572461ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.cpp
+        &::spd::ClassAnchor<146578623149817572ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HornOfPlenty.cpp
+        &::spd::ClassAnchor<10036002516865332225ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/LloydsBeacon.cpp
+        &::spd::ClassAnchor<15174078167005851695ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/MasterThievesArmband.cpp
+        &::spd::ClassAnchor<14963631091454089296ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SandalsOfNature.cpp
+        &::spd::ClassAnchor<10247172989750280200ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/SkeletonKey.cpp
+        &::spd::ClassAnchor<14018144859533073691ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TalismanOfForesight.cpp
+        &::spd::ClassAnchor<16285132268961542706ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/TimekeepersHourglass.cpp
+        &::spd::ClassAnchor<13464602913182090357ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/UnstableSpellbook.cpp
+        &::spd::ClassAnchor<11644359615127139922ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/Bag.cpp
+        &::spd::ClassAnchor<9094492600969982351ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/MagicalHolster.cpp
+        &::spd::ClassAnchor<17087182431101701821ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/PotionBandolier.cpp
+        &::spd::ClassAnchor<15151349904991203405ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/ScrollHolder.cpp
+        &::spd::ClassAnchor<2359657763457640017ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bags/VelvetPouch.cpp
+        &::spd::ClassAnchor<7117842890882886728ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/ArcaneBomb.cpp
+        &::spd::ClassAnchor<357851628217726522ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Bomb.cpp
+        &::spd::ClassAnchor<17181316138031085222ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Firebomb.cpp
+        &::spd::ClassAnchor<10175418287117640576ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/FlashBangBomb.cpp
+        &::spd::ClassAnchor<4166422605142656594ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/FrostBomb.cpp
+        &::spd::ClassAnchor<13639184204699778072ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/HolyBomb.cpp
+        &::spd::ClassAnchor<16763251183437600676ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/Noisemaker.cpp
+        &::spd::ClassAnchor<10760910572638952168ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/RegrowthBomb.cpp
+        &::spd::ClassAnchor<1405348565260876443ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/ShrapnelBomb.cpp
+        &::spd::ClassAnchor<14133831251593009365ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/SmokeBomb.cpp
+        &::spd::ClassAnchor<127053651142632080ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/bombs/WoollyBomb.cpp
+        &::spd::ClassAnchor<4460669319218205223ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Berry.cpp
+        &::spd::ClassAnchor<8917124287823254100ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Blandfruit.cpp
+        &::spd::ClassAnchor<5589284314182548237ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/ChargrilledMeat.cpp
+        &::spd::ClassAnchor<15162481767264569427ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Food.cpp
+        &::spd::ClassAnchor<3564371208002469350ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/FrozenCarpaccio.cpp
+        &::spd::ClassAnchor<10360724392794480956ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/MeatPie.cpp
+        &::spd::ClassAnchor<9136333029804329897ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/MysteryMeat.cpp
+        &::spd::ClassAnchor<7815996346141520436ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/Pasty.cpp
+        &::spd::ClassAnchor<2770329205402036449ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/PhantomMeat.cpp
+        &::spd::ClassAnchor<10742213475555481291ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/SmallRation.cpp
+        &::spd::ClassAnchor<16881465742099177058ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/StewedMeat.cpp
+        &::spd::ClassAnchor<5713043232994390471ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/food/SupplyRation.cpp
+        &::spd::ClassAnchor<11094937043608688366ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/AlchemyPage.cpp
+        &::spd::ClassAnchor<6835314711040828377ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/GuidePage.cpp
+        &::spd::ClassAnchor<13388689007768755115ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/Guidebook.cpp
+        &::spd::ClassAnchor<14829174701881370447ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/journal/RegionLorePage.cpp
+        &::spd::ClassAnchor<13183251410886414174ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/CrystalKey.cpp
+        &::spd::ClassAnchor<14068129540835759307ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/GoldenKey.cpp
+        &::spd::ClassAnchor<5887387481620995554ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/IronKey.cpp
+        &::spd::ClassAnchor<4034324294498529090ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/keys/WornKey.cpp
+        &::spd::ClassAnchor<13972377447554593794ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.cpp
+        &::spd::ClassAnchor<12539337537503770851ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfExperience.cpp
+        &::spd::ClassAnchor<2986009318021234697ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfFrost.cpp
+        &::spd::ClassAnchor<4681250383217429432ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHaste.cpp
+        &::spd::ClassAnchor<17915484007744034437ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfHealing.cpp
+        &::spd::ClassAnchor<13393533256262001800ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfInvisibility.cpp
+        &::spd::ClassAnchor<13675578843524211304ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLevitation.cpp
+        &::spd::ClassAnchor<13489247489469786272ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfLiquidFlame.cpp
+        &::spd::ClassAnchor<7435006809626926647ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfMindVision.cpp
+        &::spd::ClassAnchor<8894528485350478271ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfParalyticGas.cpp
+        &::spd::ClassAnchor<5402435590365511462ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfPurity.cpp
+        &::spd::ClassAnchor<16222377595064842438ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfStrength.cpp
+        &::spd::ClassAnchor<15787384833948205039ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/PotionOfToxicGas.cpp
+        &::spd::ClassAnchor<15901397827128721119ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/AquaBrew.cpp
+        &::spd::ClassAnchor<17500586738394223637ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/BlizzardBrew.cpp
+        &::spd::ClassAnchor<10731702904961746743ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/CausticBrew.cpp
+        &::spd::ClassAnchor<2427805210128298012ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/InfernalBrew.cpp
+        &::spd::ClassAnchor<18260147427519774409ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/ShockingBrew.cpp
+        &::spd::ClassAnchor<6608147847152600515ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/brews/UnstableBrew.cpp
+        &::spd::ClassAnchor<6416076906717677674ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfAquaticRejuvenation.cpp
+        &::spd::ClassAnchor<9667645522900105037ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfArcaneArmor.cpp
+        &::spd::ClassAnchor<425517959963899118ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfDragonsBlood.cpp
+        &::spd::ClassAnchor<5822960505874568150ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfFeatherFall.cpp
+        &::spd::ClassAnchor<328669100259167602ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfHoneyedHealing.cpp
+        &::spd::ClassAnchor<8303912677289900824ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfIcyTouch.cpp
+        &::spd::ClassAnchor<13779312107621785959ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfMight.cpp
+        &::spd::ClassAnchor<4176356753713036701ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/elixirs/ElixirOfToxicEssence.cpp
+        &::spd::ClassAnchor<16032242016845980851ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/ExoticPotion.cpp
+        &::spd::ClassAnchor<913209487925107224ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfCleansing.cpp
+        &::spd::ClassAnchor<7751436827420475783ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfCorrosiveGas.cpp
+        &::spd::ClassAnchor<12385252471664344931ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDivineInspiration.cpp
+        &::spd::ClassAnchor<340947756497002504ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfDragonsBreath.cpp
+        &::spd::ClassAnchor<10820873080943492594ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfEarthenArmor.cpp
+        &::spd::ClassAnchor<10530916552835047251ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfMagicalSight.cpp
+        &::spd::ClassAnchor<668689641208436211ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfMastery.cpp
+        &::spd::ClassAnchor<3997807660020882593ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfShielding.cpp
+        &::spd::ClassAnchor<12338168715233759457ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfShroudingFog.cpp
+        &::spd::ClassAnchor<5090921302560888263ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfSnapFreeze.cpp
+        &::spd::ClassAnchor<2490803760326035931ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStamina.cpp
+        &::spd::ClassAnchor<7767668117199299229ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/potions/exotic/PotionOfStormClouds.cpp
+        &::spd::ClassAnchor<12202870536657817223ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/CeremonialCandle.cpp
+        &::spd::ClassAnchor<5484975163358408583ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/CorpseDust.cpp
+        &::spd::ClassAnchor<14337380200129810561ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DarkGold.cpp
+        &::spd::ClassAnchor<12158043115706749018ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/DwarfToken.cpp
+        &::spd::ClassAnchor<11824028828103954127ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Embers.cpp
+        &::spd::ClassAnchor<10809846213468430924ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/EscapeCrystal.cpp
+        &::spd::ClassAnchor<8214283723037687987ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/GooBlob.cpp
+        &::spd::ClassAnchor<2214991695840067441ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/ImpStatue.cpp
+        &::spd::ClassAnchor<3582841376890580378ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.cpp
+        &::spd::ClassAnchor<9501777076371484540ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/Pickaxe.cpp
+        &::spd::ClassAnchor<16857920994795638023ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/quest/VaultBeacon.cpp
+        &::spd::ClassAnchor<6032606870421780884ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/BowFragment.cpp
+        &::spd::ClassAnchor<13949537163147646420ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/BrokenHilt.cpp
+        &::spd::ClassAnchor<16291897478484935937ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/BrokenStaff.cpp
+        &::spd::ClassAnchor<1434736658882790627ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/CloakScrap.cpp
+        &::spd::ClassAnchor<11127636878395207147ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/SealShard.cpp
+        &::spd::ClassAnchor<18313623141011690592ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/remains/TornPage.cpp
+        &::spd::ClassAnchor<18366258367107362098ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.cpp
+        &::spd::ClassAnchor<4195974729337089778ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfAccuracy.cpp
+        &::spd::ClassAnchor<432102685619448121ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfArcana.cpp
+        &::spd::ClassAnchor<10419563636442307238ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfElements.cpp
+        &::spd::ClassAnchor<2514992236390267955ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEnergy.cpp
+        &::spd::ClassAnchor<13120832193449249080ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfEvasion.cpp
+        &::spd::ClassAnchor<6922178940136303840ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfForce.cpp
+        &::spd::ClassAnchor<11500674510567152115ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfFuror.cpp
+        &::spd::ClassAnchor<10828415422115115336ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfHaste.cpp
+        &::spd::ClassAnchor<919046398418546696ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfMight.cpp
+        &::spd::ClassAnchor<2581089967024593082ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfSharpshooting.cpp
+        &::spd::ClassAnchor<1419378392289038626ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfTenacity.cpp
+        &::spd::ClassAnchor<6047962196893725478ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/rings/RingOfWealth.cpp
+        &::spd::ClassAnchor<13635094097605157750ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.cpp
+        &::spd::ClassAnchor<1397105098109757015ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfIdentify.cpp
+        &::spd::ClassAnchor<8271928923734307080ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfLullaby.cpp
+        &::spd::ClassAnchor<9351632861346365472ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMagicMapping.cpp
+        &::spd::ClassAnchor<3855395120080939155ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfMirrorImage.cpp
+        &::spd::ClassAnchor<7424890412270378122ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRage.cpp
+        &::spd::ClassAnchor<9231571231751502089ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRecharging.cpp
+        &::spd::ClassAnchor<1874385486335687581ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.cpp
+        &::spd::ClassAnchor<15016587711839931250ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRetribution.cpp
+        &::spd::ClassAnchor<11017503789532895883ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.cpp
+        &::spd::ClassAnchor<1336285431460752093ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTerror.cpp
+        &::spd::ClassAnchor<141713008841324042ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTransmutation.cpp
+        &::spd::ClassAnchor<16259124627482447ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfUpgrade.cpp
+        &::spd::ClassAnchor<12829263363422668239ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ExoticScroll.cpp
+        &::spd::ClassAnchor<2300856421187770429ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfAntiMagic.cpp
+        &::spd::ClassAnchor<16127477506175389495ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfChallenge.cpp
+        &::spd::ClassAnchor<18195296918052566093ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfDivination.cpp
+        &::spd::ClassAnchor<434632516406389958ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfDread.cpp
+        &::spd::ClassAnchor<3726701862954108047ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfEnchantment.cpp
+        &::spd::ClassAnchor<8739599112322673605ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfForesight.cpp
+        &::spd::ClassAnchor<3145085487035090089ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMetamorphosis.cpp
+        &::spd::ClassAnchor<16352298835643209556ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfMysticalEnergy.cpp
+        &::spd::ClassAnchor<3991252441458475954ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPassage.cpp
+        &::spd::ClassAnchor<11408325113575757881ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPrismaticImage.cpp
+        &::spd::ClassAnchor<12204654577815737405ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfPsionicBlast.cpp
+        &::spd::ClassAnchor<6738742506817728583ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/exotic/ScrollOfSirensSong.cpp
+        &::spd::ClassAnchor<1802796288799756754ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/Alchemize.cpp
+        &::spd::ClassAnchor<4546514696888599973ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/BeaconOfReturning.cpp
+        &::spd::ClassAnchor<16049380641440113177ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/CurseInfusion.cpp
+        &::spd::ClassAnchor<500224046749202077ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/MagicalInfusion.cpp
+        &::spd::ClassAnchor<1089397385600375651ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/PhaseShift.cpp
+        &::spd::ClassAnchor<11761125485347550276ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/ReclaimTrap.cpp
+        &::spd::ClassAnchor<15339005537526205845ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/Recycle.cpp
+        &::spd::ClassAnchor<6982857462405969892ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/SummonElemental.cpp
+        &::spd::ClassAnchor<13217077896548860269ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/TelekineticGrab.cpp
+        &::spd::ClassAnchor<7266284853338384326ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/UnstableSpell.cpp
+        &::spd::ClassAnchor<1331352207299865650ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/spells/WildEnergy.cpp
+        &::spd::ClassAnchor<15339806607059590432ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/Runestone.cpp
+        &::spd::ClassAnchor<10155935112462585765ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAggression.cpp
+        &::spd::ClassAnchor<4099829949684100085ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfAugmentation.cpp
+        &::spd::ClassAnchor<13138751727670709379ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlast.cpp
+        &::spd::ClassAnchor<567453028235380835ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfBlink.cpp
+        &::spd::ClassAnchor<10829537930280513227ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfClairvoyance.cpp
+        &::spd::ClassAnchor<15845813443898781948ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfDeepSleep.cpp
+        &::spd::ClassAnchor<9216920122655967303ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfDetectMagic.cpp
+        &::spd::ClassAnchor<5359812336345132320ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfEnchantment.cpp
+        &::spd::ClassAnchor<141949389025109359ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFear.cpp
+        &::spd::ClassAnchor<6634359640315555788ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfFlock.cpp
+        &::spd::ClassAnchor<12239665207410704412ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfIntuition.cpp
+        &::spd::ClassAnchor<4331994611660639043ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfShock.cpp
+        &::spd::ClassAnchor<7902938179894574010ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ChaoticCenser.cpp
+        &::spd::ClassAnchor<9893529201822580958ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/CrackedSpyglass.cpp
+        &::spd::ClassAnchor<7785904684029618884ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/DimensionalSundial.cpp
+        &::spd::ClassAnchor<9682506164661934742ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ExoticCrystals.cpp
+        &::spd::ClassAnchor<8743103536158776337ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/EyeOfNewt.cpp
+        &::spd::ClassAnchor<11418769754739006798ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/FerretTuft.cpp
+        &::spd::ClassAnchor<11232672206273371774ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MimicTooth.cpp
+        &::spd::ClassAnchor<7312572043718964947ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/MossyClump.cpp
+        &::spd::ClassAnchor<17533730248637794690ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ParchmentScrap.cpp
+        &::spd::ClassAnchor<3430889193090924630ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/PetrifiedSeed.cpp
+        &::spd::ClassAnchor<16467545326816272311ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/RatSkull.cpp
+        &::spd::ClassAnchor<15964847882539118422ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/SaltCube.cpp
+        &::spd::ClassAnchor<2991623811105101344ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ShardOfOblivion.cpp
+        &::spd::ClassAnchor<11390762544197574225ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/ThirteenLeafClover.cpp
+        &::spd::ClassAnchor<15400994578554051335ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrapMechanism.cpp
+        &::spd::ClassAnchor<1750568378676610092ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/Trinket.cpp
+        &::spd::ClassAnchor<16815865029200227823ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/TrinketCatalyst.cpp
+        &::spd::ClassAnchor<11780446421006886928ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/VialOfBlood.cpp
+        &::spd::ClassAnchor<8634775146437075759ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/WondrousResin.cpp
+        &::spd::ClassAnchor<3102778710730282986ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.cpp
+        &::spd::ClassAnchor<436150194461934224ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfBlastWave.cpp
+        &::spd::ClassAnchor<4714341978203028405ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfCorrosion.cpp
+        &::spd::ClassAnchor<3288194522763671322ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfCorruption.cpp
+        &::spd::ClassAnchor<14293218092168384021ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfDisintegration.cpp
+        &::spd::ClassAnchor<18359306233988248989ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfFireblast.cpp
+        &::spd::ClassAnchor<8455949568023705377ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfFrost.cpp
+        &::spd::ClassAnchor<5534548609722226177ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLightning.cpp
+        &::spd::ClassAnchor<12368533933504797148ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.cpp
+        &::spd::ClassAnchor<15089888192718422842ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfMagicMissile.cpp
+        &::spd::ClassAnchor<15219389059704866627ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfPrismaticLight.cpp
+        &::spd::ClassAnchor<10441150054405106537ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfRegrowth.cpp
+        &::spd::ClassAnchor<14426557412321446573ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfTransfusion.cpp
+        &::spd::ClassAnchor<9743480344856111405ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfWarding.cpp
+        &::spd::ClassAnchor<2436657625085339676ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/SpiritBow.cpp
+        &::spd::ClassAnchor<14093226383024687642ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Annoying.cpp
+        &::spd::ClassAnchor<297098222326050568ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Dazzling.cpp
+        &::spd::ClassAnchor<17580633269013136979ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Displacing.cpp
+        &::spd::ClassAnchor<1473483931726886848ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Explosive.cpp
+        &::spd::ClassAnchor<331289923021231416ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Friendly.cpp
+        &::spd::ClassAnchor<10201215443416410425ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Polarized.cpp
+        &::spd::ClassAnchor<10140535459646430121ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Pressurized.cpp
+        &::spd::ClassAnchor<15508654111455775043ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Sacrificial.cpp
+        &::spd::ClassAnchor<2294962971132891494ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wayward.cpp
+        &::spd::ClassAnchor<6542918184026539296ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/curses/Wondrous.cpp
+        &::spd::ClassAnchor<9920396258887174933ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blazing.cpp
+        &::spd::ClassAnchor<6728626537884088707ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blocking.cpp
+        &::spd::ClassAnchor<10304860047788620301ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Blooming.cpp
+        &::spd::ClassAnchor<6771656410220681762ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Chilling.cpp
+        &::spd::ClassAnchor<8842315256222922019ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Corrupting.cpp
+        &::spd::ClassAnchor<2121690322620696188ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Crystal.cpp
+        &::spd::ClassAnchor<6692218796026992529ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Elastic.cpp
+        &::spd::ClassAnchor<11453193713649061757ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Eldritch.cpp
+        &::spd::ClassAnchor<14507020580530698131ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Grim.cpp
+        &::spd::ClassAnchor<11947485658052394769ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Kinetic.cpp
+        &::spd::ClassAnchor<6873242715842752826ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Lucky.cpp
+        &::spd::ClassAnchor<10537886451843803823ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Projecting.cpp
+        &::spd::ClassAnchor<7593590165184782034ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Shocking.cpp
+        &::spd::ClassAnchor<9631888653096323892ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Unstable.cpp
+        &::spd::ClassAnchor<14622957583535148167ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vampiric.cpp
+        &::spd::ClassAnchor<2197390225103978414ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Venomous.cpp
+        &::spd::ClassAnchor<9711751249657337268ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vorpal.cpp
+        &::spd::ClassAnchor<14113955722172124466ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/AssassinsBlade.cpp
+        &::spd::ClassAnchor<16481703787076239554ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/BattleAxe.cpp
+        &::spd::ClassAnchor<13434871872806959378ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Crossbow.cpp
+        &::spd::ClassAnchor<9101786654236109118ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Cudgel.cpp
+        &::spd::ClassAnchor<9896339738684965756ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dagger.cpp
+        &::spd::ClassAnchor<6640249492912609654ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Dirk.cpp
+        &::spd::ClassAnchor<2703065742144538088ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Flail.cpp
+        &::spd::ClassAnchor<12478998631582700132ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Gauntlet.cpp
+        &::spd::ClassAnchor<17504664954011536466ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Glaive.cpp
+        &::spd::ClassAnchor<12821491804822979360ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Gloves.cpp
+        &::spd::ClassAnchor<10891918692210225161ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Greataxe.cpp
+        &::spd::ClassAnchor<13390211116094822260ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Greatshield.cpp
+        &::spd::ClassAnchor<4326178678512290716ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Greatsword.cpp
+        &::spd::ClassAnchor<3028756712110086879ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/HandAxe.cpp
+        &::spd::ClassAnchor<5684195782949250768ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Katana.cpp
+        &::spd::ClassAnchor<3616959601477743611ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Longsword.cpp
+        &::spd::ClassAnchor<665951937894037520ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Mace.cpp
+        &::spd::ClassAnchor<3656641209824246521ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MagesStaff.cpp
+        &::spd::ClassAnchor<16557481658750907900ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.cpp
+        &::spd::ClassAnchor<16900616839673647268ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Quarterstaff.cpp
+        &::spd::ClassAnchor<7226551918335001695ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Rapier.cpp
+        &::spd::ClassAnchor<15588557142001171285ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RoundShield.cpp
+        &::spd::ClassAnchor<6197777352139675571ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/RunicBlade.cpp
+        &::spd::ClassAnchor<111103403315104811ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sai.cpp
+        &::spd::ClassAnchor<5089340037001645128ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Scimitar.cpp
+        &::spd::ClassAnchor<16588345013098235953ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Shortsword.cpp
+        &::spd::ClassAnchor<8808768017166671695ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sickle.cpp
+        &::spd::ClassAnchor<8789301769853916953ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Spear.cpp
+        &::spd::ClassAnchor<16077744093090308977ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Sword.cpp
+        &::spd::ClassAnchor<2485980099207842288ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WarHammer.cpp
+        &::spd::ClassAnchor<2546736702801868142ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WarScythe.cpp
+        &::spd::ClassAnchor<7331074188884807676ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/Whip.cpp
+        &::spd::ClassAnchor<11915563673800679ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.cpp
+        &::spd::ClassAnchor<8506894563342516308ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Bolas.cpp
+        &::spd::ClassAnchor<15416581099679671322ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/FishingSpear.cpp
+        &::spd::ClassAnchor<5705442161182344011ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ForceCube.cpp
+        &::spd::ClassAnchor<14171097636905876940ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/HeavyBoomerang.cpp
+        &::spd::ClassAnchor<15498277881263121342ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Javelin.cpp
+        &::spd::ClassAnchor<13815466481766233001ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Kunai.cpp
+        &::spd::ClassAnchor<4924333612776393213ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.cpp
+        &::spd::ClassAnchor<15482528929126300746ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Shuriken.cpp
+        &::spd::ClassAnchor<17404539841375575753ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingClub.cpp
+        &::spd::ClassAnchor<3228218907116685871ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingHammer.cpp
+        &::spd::ClassAnchor<11429317529942700924ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingKnife.cpp
+        &::spd::ClassAnchor<13752750050361025120ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpear.cpp
+        &::spd::ClassAnchor<17796776510969290111ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingSpike.cpp
+        &::spd::ClassAnchor<18429113074643317368ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/ThrowingStone.cpp
+        &::spd::ClassAnchor<2349610497708098971ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Tomahawk.cpp
+        &::spd::ClassAnchor<6254565610009365129ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/Trident.cpp
+        &::spd::ClassAnchor<3070745236672865732ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/AdrenalineDart.cpp
+        &::spd::ClassAnchor<10134828163877866062ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/BlindingDart.cpp
+        &::spd::ClassAnchor<4993300090234652037ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ChillingDart.cpp
+        &::spd::ClassAnchor<4133436721878757127ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/CleansingDart.cpp
+        &::spd::ClassAnchor<18137715125749472275ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/Dart.cpp
+        &::spd::ClassAnchor<16943253507185257591ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/DisplacingDart.cpp
+        &::spd::ClassAnchor<2132785544219009419ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/HealingDart.cpp
+        &::spd::ClassAnchor<643855219579069489ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/HolyDart.cpp
+        &::spd::ClassAnchor<13525645905041130773ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/IncendiaryDart.cpp
+        &::spd::ClassAnchor<12038675036847158138ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ParalyticDart.cpp
+        &::spd::ClassAnchor<5828878880264860519ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/PoisonDart.cpp
+        &::spd::ClassAnchor<7615013700047351644ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/RotDart.cpp
+        &::spd::ClassAnchor<11199720191292424993ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/darts/ShockingDart.cpp
+        &::spd::ClassAnchor<13852297346178768932ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.cpp
+        &::spd::ClassAnchor<427065039401652278ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesBossLevel.cpp
+        &::spd::ClassAnchor<18320950674016640229ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CavesLevel.cpp
+        &::spd::ClassAnchor<15631250766251659581ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CityBossLevel.cpp
+        &::spd::ClassAnchor<6901979118882853582ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/CityLevel.cpp
+        &::spd::ClassAnchor<4692005641983535910ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/DeadEndLevel.cpp
+        &::spd::ClassAnchor<2779836480914553884ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsBossLevel.cpp
+        &::spd::ClassAnchor<14727849523248323451ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/HallsLevel.cpp
+        &::spd::ClassAnchor<3094975847354418287ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/LastLevel.cpp
+        &::spd::ClassAnchor<14309619288216646523ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/LastShopLevel.cpp
+        &::spd::ClassAnchor<8836962006945040187ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/MiningLevel.cpp
+        &::spd::ClassAnchor<16343377485864588325ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonBossLevel.cpp
+        &::spd::ClassAnchor<9785102393544230310ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/PrisonLevel.cpp
+        &::spd::ClassAnchor<5171131560015468230ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerBossLevel.cpp
+        &::spd::ClassAnchor<15963048278196655093ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/SewerLevel.cpp
+        &::spd::ClassAnchor<4385263597996501447ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.cpp
+        &::spd::ClassAnchor<2218282446923805659ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.cpp
+        &::spd::ClassAnchor<2108266528401670664ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.cpp
+        &::spd::ClassAnchor<3438289428795392007ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.cpp
+        &::spd::ClassAnchor<13095736086123007193ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/BridgeRoom.cpp
+        &::spd::ClassAnchor<4091186797076929231ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/MazeConnectionRoom.cpp
+        &::spd::ClassAnchor<8759380872361066035ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/PerimeterRoom.cpp
+        &::spd::ClassAnchor<10417015643766809083ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/RingBridgeRoom.cpp
+        &::spd::ClassAnchor<367864431240137500ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/RingTunnelRoom.cpp
+        &::spd::ClassAnchor<6149741429707343198ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/TunnelRoom.cpp
+        &::spd::ClassAnchor<16165626891322572760ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/connection/WalkwayRoom.cpp
+        &::spd::ClassAnchor<8084213356861467517ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/AmbitiousImpRoom.cpp
+        &::spd::ClassAnchor<3658872638228774626ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/BlacksmithRoom.cpp
+        &::spd::ClassAnchor<9316662415227597093ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MassGraveRoom.cpp
+        &::spd::ClassAnchor<17231284283698737742ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineEntrance.cpp
+        &::spd::ClassAnchor<4737192453153127984ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineGiantRoom.cpp
+        &::spd::ClassAnchor<14438249726082766386ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineLargeRoom.cpp
+        &::spd::ClassAnchor<18161542294783084323ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineSecretRoom.cpp
+        &::spd::ClassAnchor<18421481314947360486ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/MineSmallRoom.cpp
+        &::spd::ClassAnchor<7468569360634789292ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/RitualSiteRoom.cpp
+        &::spd::ClassAnchor<17486886285088512892ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/RotGardenRoom.cpp
+        &::spd::ClassAnchor<17081980400231439212ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultAlternatingFireRoom.cpp
+        &::spd::ClassAnchor<17032268520671233683ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultCircleRoom.cpp
+        &::spd::ClassAnchor<11991975690191417485ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultCrossRoom.cpp
+        &::spd::ClassAnchor<14303526701873082664ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultEnemyCenterRoom.cpp
+        &::spd::ClassAnchor<16396790964076640557ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultEntranceRoom.cpp
+        &::spd::ClassAnchor<10830007944011965621ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultFinalRoom.cpp
+        &::spd::ClassAnchor<11006041540895344047ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultHallwayRoom.cpp
+        &::spd::ClassAnchor<15241329535566919015ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultLasersRoom.cpp
+        &::spd::ClassAnchor<5082553969989671808ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultLongRingsRoom.cpp
+        &::spd::ClassAnchor<9466744486544744624ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultQuadrantsRoom.cpp
+        &::spd::ClassAnchor<7948834874596446705ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultRingRoom.cpp
+        &::spd::ClassAnchor<2712932436144495086ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultRingsRoom.cpp
+        &::spd::ClassAnchor<17006558322638778470ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultSimpleEnemyTreasureRoom.cpp
+        &::spd::ClassAnchor<4350649701303713525ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/VaultTokensRoom.cpp
+        &::spd::ClassAnchor<14776940610263551075ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultBookcaseTreasureRoom.cpp
+        &::spd::ClassAnchor<5105559906247767483ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultCircleScanTreasureRoom.cpp
+        &::spd::ClassAnchor<10496062901954340453ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultFlamePathRoom.cpp
+        &::spd::ClassAnchor<13928976529867712754ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultFlamesTreasureRoom.cpp
+        &::spd::ClassAnchor<13910600431934257608ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultHardLaserTreasureRoom.cpp
+        &::spd::ClassAnchor<7853605794574918999ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultLaserTreasureRoom.cpp
+        &::spd::ClassAnchor<14341713453523332610ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultManyScansRoom.cpp
+        &::spd::ClassAnchor<9444226519836393704ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultMultipleEnemyTreasureRoom.cpp
+        &::spd::ClassAnchor<6543930453648863356ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/quest/vault/treasure/VaultSingleEnemyTreasureRoom.cpp
+        &::spd::ClassAnchor<16481377103766592952ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/RatKingRoom.cpp
+        &::spd::ClassAnchor<2151973872586462382ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretArtilleryRoom.cpp
+        &::spd::ClassAnchor<12693054428651996949ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretChestChasmRoom.cpp
+        &::spd::ClassAnchor<8315245128440069257ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretGardenRoom.cpp
+        &::spd::ClassAnchor<16054341603084974146ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretHoardRoom.cpp
+        &::spd::ClassAnchor<17567268957009088526ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretHoneypotRoom.cpp
+        &::spd::ClassAnchor<17296995023716056409ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretLaboratoryRoom.cpp
+        &::spd::ClassAnchor<11512932957071124602ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretLarderRoom.cpp
+        &::spd::ClassAnchor<14378402172981147783ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretLibraryRoom.cpp
+        &::spd::ClassAnchor<15282729439926798339ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretMazeRoom.cpp
+        &::spd::ClassAnchor<10545292569999114501ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRunestoneRoom.cpp
+        &::spd::ClassAnchor<465911783701232717ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretSummoningRoom.cpp
+        &::spd::ClassAnchor<17967045543544444868ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretWellRoom.cpp
+        &::spd::ClassAnchor<3085840129142936868ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/DiamondGooRoom.cpp
+        &::spd::ClassAnchor<1746008010886099719ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/GooBossRoom.cpp
+        &::spd::ClassAnchor<10123231557171316120ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossEntranceRoom.cpp
+        &::spd::ClassAnchor<9552425884390258822ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossExitRoom.cpp
+        &::spd::ClassAnchor<10325581513906982216ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThickPillarsGooRoom.cpp
+        &::spd::ClassAnchor<17950680067158783948ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/ThinPillarsGooRoom.cpp
+        &::spd::ClassAnchor<12272086221887783601ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/WalledGooRoom.cpp
+        &::spd::ClassAnchor<6969070225142415125ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ArmoryRoom.cpp
+        &::spd::ClassAnchor<13438218805760311117ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CryptRoom.cpp
+        &::spd::ClassAnchor<2579969600033923308ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalChoiceRoom.cpp
+        &::spd::ClassAnchor<14985217681227425792ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalPathRoom.cpp
+        &::spd::ClassAnchor<12536569854808626517ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/CrystalVaultRoom.cpp
+        &::spd::ClassAnchor<17121374116270612814ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/DemonSpawnerRoom.cpp
+        &::spd::ClassAnchor<5627239106872099618ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/GardenRoom.cpp
+        &::spd::ClassAnchor<5719921471652490998ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/LaboratoryRoom.cpp
+        &::spd::ClassAnchor<12029572704477608818ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/LibraryRoom.cpp
+        &::spd::ClassAnchor<44895770196920406ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicWellRoom.cpp
+        &::spd::ClassAnchor<16868787123746801527ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/MagicalFireRoom.cpp
+        &::spd::ClassAnchor<5253270428508269676ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/PitRoom.cpp
+        &::spd::ClassAnchor<7586373539042071437ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/PoolRoom.cpp
+        &::spd::ClassAnchor<5809534154970663616ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/RunestoneRoom.cpp
+        &::spd::ClassAnchor<6331692007737231428ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SacrificeRoom.cpp
+        &::spd::ClassAnchor<15769326124868090876ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SentryRoom.cpp
+        &::spd::ClassAnchor<10962123715783344535ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ShopRoom.cpp
+        &::spd::ClassAnchor<15291740425254899299ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/StatueRoom.cpp
+        &::spd::ClassAnchor<6581210593749964488ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/StorageRoom.cpp
+        &::spd::ClassAnchor<15210715473160675495ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/ToxicGasRoom.cpp
+        &::spd::ClassAnchor<12057401512963025497ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/TrapsRoom.cpp
+        &::spd::ClassAnchor<11040349326884689182ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/TreasuryRoom.cpp
+        &::spd::ClassAnchor<9025042620620232923ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/WeakFloorRoom.cpp
+        &::spd::ClassAnchor<6891498168497154484ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/AquariumRoom.cpp
+        &::spd::ClassAnchor<589147370384481699ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/BurnedRoom.cpp
+        &::spd::ClassAnchor<12466600595713987522ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CaveRoom.cpp
+        &::spd::ClassAnchor<4116798707668086470ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CavesFissureRoom.cpp
+        &::spd::ClassAnchor<282227242843696840ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CellBlockRoom.cpp
+        &::spd::ClassAnchor<4807662650411330762ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ChasmBridgeRoom.cpp
+        &::spd::ClassAnchor<18231226264243336855ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ChasmRoom.cpp
+        &::spd::ClassAnchor<11580166134754222500ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CircleBasinRoom.cpp
+        &::spd::ClassAnchor<16594750461809116908ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CirclePitRoom.cpp
+        &::spd::ClassAnchor<13619750946514674431ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/CircleWallRoom.cpp
+        &::spd::ClassAnchor<16882642249745274600ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/EmptyRoom.cpp
+        &::spd::ClassAnchor<7902146287994255738ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/FissureRoom.cpp
+        &::spd::ClassAnchor<15400537251120684603ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/GrassyGraveRoom.cpp
+        &::spd::ClassAnchor<8339294405502820159ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/HallwayRoom.cpp
+        &::spd::ClassAnchor<10069183099239786503ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/ImpShopRoom.cpp
+        &::spd::ClassAnchor<16947469762800874701ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/LibraryHallRoom.cpp
+        &::spd::ClassAnchor<3618324368301871204ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/LibraryRingRoom.cpp
+        &::spd::ClassAnchor<540272555974877012ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/MinefieldRoom.cpp
+        &::spd::ClassAnchor<1168705621028032744ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PillarsRoom.cpp
+        &::spd::ClassAnchor<6658249956906836821ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PlantsRoom.cpp
+        &::spd::ClassAnchor<16898642340194917324ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/PlatformRoom.cpp
+        &::spd::ClassAnchor<17803124477562407891ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoBridgeRoom.cpp
+        &::spd::ClassAnchor<6671567928566408512ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoLineRoom.cpp
+        &::spd::ClassAnchor<5977603752390499808ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RegionDecoPatchRoom.cpp
+        &::spd::ClassAnchor<188449272527349953ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RingRoom.cpp
+        &::spd::ClassAnchor<2242792302919356196ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RitualRoom.cpp
+        &::spd::ClassAnchor<14646672845037380790ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/RuinsRoom.cpp
+        &::spd::ClassAnchor<16216857966740405656ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SegmentedLibraryRoom.cpp
+        &::spd::ClassAnchor<14808027366349747489ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SegmentedRoom.cpp
+        &::spd::ClassAnchor<2981994697775129267ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SewerPipeRoom.cpp
+        &::spd::ClassAnchor<17510347594107452153ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SkullsRoom.cpp
+        &::spd::ClassAnchor<6579222163911059389ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StatueLineRoom.cpp
+        &::spd::ClassAnchor<11405510581009022288ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StatuesRoom.cpp
+        &::spd::ClassAnchor<2659742391286369374ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StripedRoom.cpp
+        &::spd::ClassAnchor<2157566180043716148ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StudyRoom.cpp
+        &::spd::ClassAnchor<5382745852467523029ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/SuspiciousChestRoom.cpp
+        &::spd::ClassAnchor<5623351320623105347ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/WaterBridgeRoom.cpp
+        &::spd::ClassAnchor<15284282927264674905ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CaveEntranceRoom.cpp
+        &::spd::ClassAnchor<2458412577010954745ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CavesFissureEntranceRoom.cpp
+        &::spd::ClassAnchor<10359241588550859073ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CellBlockEntranceRoom.cpp
+        &::spd::ClassAnchor<1109087869888215727ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/ChasmBridgeEntranceRoom.cpp
+        &::spd::ClassAnchor<1044090429264202870ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/ChasmEntranceRoom.cpp
+        &::spd::ClassAnchor<15460824072674762497ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/CircleBasinEntranceRoom.cpp
+        &::spd::ClassAnchor<17813721757709942008ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/EntranceRoom.cpp
+        &::spd::ClassAnchor<15362378459949363766ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/HallwayEntranceRoom.cpp
+        &::spd::ClassAnchor<12081214904587453000ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/LibraryHallEntranceRoom.cpp
+        &::spd::ClassAnchor<3320224667274269533ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/LibraryRingEntranceRoom.cpp
+        &::spd::ClassAnchor<3941400460087820221ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/PillarsEntranceRoom.cpp
+        &::spd::ClassAnchor<17593972836650040840ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoBridgeEntranceRoom.cpp
+        &::spd::ClassAnchor<9124216299482656543ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoLineEntranceRoom.cpp
+        &::spd::ClassAnchor<2663042651247255361ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RegionDecoPatchEntranceRoom.cpp
+        &::spd::ClassAnchor<7520940302403379642ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RingEntranceRoom.cpp
+        &::spd::ClassAnchor<5945909128804826035ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RitualEntranceRoom.cpp
+        &::spd::ClassAnchor<1645078994950971155ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/RuinsEntranceRoom.cpp
+        &::spd::ClassAnchor<5771799931330306030ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/StatueLineEntranceRoom.cpp
+        &::spd::ClassAnchor<3876820259779078849ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/StatuesEntranceRoom.cpp
+        &::spd::ClassAnchor<18108460607325684754ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/entrance/WaterBridgeEntranceRoom.cpp
+        &::spd::ClassAnchor<1537259206833374173ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CaveExitRoom.cpp
+        &::spd::ClassAnchor<14855383471983515281ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CavesFissureExitRoom.cpp
+        &::spd::ClassAnchor<6478862276761764725ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CellBlockExitRoom.cpp
+        &::spd::ClassAnchor<14892734678526408219ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ChasmBridgeExitRoom.cpp
+        &::spd::ClassAnchor<5996806714476076134ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ChasmExitRoom.cpp
+        &::spd::ClassAnchor<15720866596916531905ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleBasinExitRoom.cpp
+        &::spd::ClassAnchor<2148115586090916726ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleWallEntranceRoom.cpp
+        &::spd::ClassAnchor<6165512152621847580ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/CircleWallExitRoom.cpp
+        &::spd::ClassAnchor<11723355311463115756ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/ExitRoom.cpp
+        &::spd::ClassAnchor<15045139470511407906ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/HallwayExitRoom.cpp
+        &::spd::ClassAnchor<18354310441328478908ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/LibraryHallExitRoom.cpp
+        &::spd::ClassAnchor<10981896694870061533ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/LibraryRingExitRoom.cpp
+        &::spd::ClassAnchor<13048634786297871285ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/PillarsExitRoom.cpp
+        &::spd::ClassAnchor<4830764531383104736ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoBridgeExitRoom.cpp
+        &::spd::ClassAnchor<16140450482881875511ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoLineExitRoom.cpp
+        &::spd::ClassAnchor<7221545524578336533ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RegionDecoPatchExitRoom.cpp
+        &::spd::ClassAnchor<12542764676997850602ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RingExitRoom.cpp
+        &::spd::ClassAnchor<15899408053011283347ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RitualExitRoom.cpp
+        &::spd::ClassAnchor<11632174961573888199ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/RuinsExitRoom.cpp
+        &::spd::ClassAnchor<13326645798537497034ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/StatueLineExitRoom.cpp
+        &::spd::ClassAnchor<8857488715439071801ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/StatuesExitRoom.cpp
+        &::spd::ClassAnchor<3683151332705966686ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/exit/WaterBridgeExitRoom.cpp
+        &::spd::ClassAnchor<925791653703004780ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/AlarmTrap.cpp
+        &::spd::ClassAnchor<15381368009892110534ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BlazingTrap.cpp
+        &::spd::ClassAnchor<759937612720407094ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BurningTrap.cpp
+        &::spd::ClassAnchor<11181307729999230333ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ChillingTrap.cpp
+        &::spd::ClassAnchor<9433070062731808953ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ConfusionTrap.cpp
+        &::spd::ClassAnchor<83704278153506103ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/CorrosionTrap.cpp
+        &::spd::ClassAnchor<7376638057948889400ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/CursingTrap.cpp
+        &::spd::ClassAnchor<2401525359913301527ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/DisarmingTrap.cpp
+        &::spd::ClassAnchor<9940992875825024085ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/DisintegrationTrap.cpp
+        &::spd::ClassAnchor<18384421013135937672ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/DistortionTrap.cpp
+        &::spd::ClassAnchor<6293463237682080490ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ExplosiveTrap.cpp
+        &::spd::ClassAnchor<18357955541715351573ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FlashingTrap.cpp
+        &::spd::ClassAnchor<4918963056553564884ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FlockTrap.cpp
+        &::spd::ClassAnchor<8090043365047662091ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/FrostTrap.cpp
+        &::spd::ClassAnchor<18215496408555786991ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GatewayTrap.cpp
+        &::spd::ClassAnchor<17841743516072887680ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GeyserTrap.cpp
+        &::spd::ClassAnchor<17060143303425088563ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GnollRockfallTrap.cpp
+        &::spd::ClassAnchor<17149565950825661480ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GrimTrap.cpp
+        &::spd::ClassAnchor<15055723433585488363ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GrippingTrap.cpp
+        &::spd::ClassAnchor<18316605822862612908ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/GuardianTrap.cpp
+        &::spd::ClassAnchor<515219823410818296ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/OozeTrap.cpp
+        &::spd::ClassAnchor<14737478812124307349ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/PitfallTrap.cpp
+        &::spd::ClassAnchor<8222414145948107734ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/PoisonDartTrap.cpp
+        &::spd::ClassAnchor<3735867388751457915ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/RockfallTrap.cpp
+        &::spd::ClassAnchor<18416132272688370165ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ShockingTrap.cpp
+        &::spd::ClassAnchor<13939509131219534112ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/StormTrap.cpp
+        &::spd::ClassAnchor<11115665024240582472ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/SummoningTrap.cpp
+        &::spd::ClassAnchor<7855488920933553217ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TeleportationTrap.cpp
+        &::spd::ClassAnchor<2517813657850230831ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/TenguDartTrap.cpp
+        &::spd::ClassAnchor<11456712799886006230ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/ToxicTrap.cpp
+        &::spd::ClassAnchor<2738692874726094479ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.cpp
+        &::spd::ClassAnchor<11381128587816667167ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WarpingTrap.cpp
+        &::spd::ClassAnchor<13462121172156238340ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WeakeningTrap.cpp
+        &::spd::ClassAnchor<6545117818788176204ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WornDartTrap.cpp
+        &::spd::ClassAnchor<9383785286282400511ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/BlandfruitBush.cpp
+        &::spd::ClassAnchor<9973478628081530386ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Blindweed.cpp
+        &::spd::ClassAnchor<13887776378961438992ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Earthroot.cpp
+        &::spd::ClassAnchor<17966535591762426916ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Fadeleaf.cpp
+        &::spd::ClassAnchor<13676270780998969231ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Firebloom.cpp
+        &::spd::ClassAnchor<11475513035412597999ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Icecap.cpp
+        &::spd::ClassAnchor<12378023066101446417ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Mageroyal.cpp
+        &::spd::ClassAnchor<427368809340457497ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.cpp
+        &::spd::ClassAnchor<6621712170732550069ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Rotberry.cpp
+        &::spd::ClassAnchor<4052518506833722952ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Sorrowmoss.cpp
+        &::spd::ClassAnchor<2202748599581921697ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Starflower.cpp
+        &::spd::ClassAnchor<1659164347650592197ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Stormvine.cpp
+        &::spd::ClassAnchor<9140824453575600758ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Sungrass.cpp
+        &::spd::ClassAnchor<15005390609232963576ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/plants/Swiftthistle.cpp
+        &::spd::ClassAnchor<5245414311732985190ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/sprites/TenguSprite.cpp
+        &::spd::ClassAnchor<16768837393172893480ULL>::value,  // game/com/shatteredpixel/shatteredpixeldungeon/tiles/custom/Carpet.cpp
+    };
+    static char* const* volatile sink = kAnchors;
+    return sink != nullptr
+               ? static_cast<int>(sizeof(kAnchors) / sizeof(kAnchors[0]))
+               : 0;
+}
+
+}  // namespace gen
+}  // namespace spd
