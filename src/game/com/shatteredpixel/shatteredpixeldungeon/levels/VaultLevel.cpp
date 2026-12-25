@@ -19,7 +19,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultDM100.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultDM200.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultElemental.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultGhoul.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultGolem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultShaman.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/quest/vault/VaultSkeleton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
@@ -125,6 +131,28 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 // thunk keeps VaultFlameTraps.cpp (and its registration) in the link.
 spd::Ref<actors::blobs::VaultFlameTraps> (*volatile const kLinkVaultFlameTraps)() =
 	[]() { return spd::makeRef<actors::blobs::VaultFlameTraps>(); };
+
+// VaultLevel::createMob() names the vault mobs only through the registry, so
+// these thunks keep their TUs (and SPD_REGISTER_CLASS initializers) in the
+// static-archive link (see the kLink* reads in createMob()).
+spd::Ref<actors::mobs::quest::vault::VaultSkeleton> (*volatile const kLinkVaultSkeleton)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultSkeleton>(); };
+spd::Ref<actors::mobs::quest::vault::VaultDM100> (*volatile const kLinkVaultDM100)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultDM100>(); };
+spd::Ref<actors::mobs::quest::vault::VaultShaman> (*volatile const kLinkVaultShaman)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultShaman>(); };
+spd::Ref<actors::mobs::quest::vault::VaultDM200> (*volatile const kLinkVaultDM200)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultDM200>(); };
+spd::Ref<actors::mobs::quest::vault::VaultGhoul> (*volatile const kLinkVaultGhoul)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultGhoul>(); };
+spd::Ref<actors::mobs::quest::vault::VaultGolem> (*volatile const kLinkVaultGolem)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultGolem>(); };
+spd::Ref<actors::mobs::quest::vault::VaultElemental::Fire> (*volatile const kLinkVaultElementalFire)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultElemental::Fire>(); };
+spd::Ref<actors::mobs::quest::vault::VaultElemental::Frost> (*volatile const kLinkVaultElementalFrost)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultElemental::Frost>(); };
+spd::Ref<actors::mobs::quest::vault::VaultElemental::Shock> (*volatile const kLinkVaultElementalShock)() =
+	[]() { return spd::makeRef<actors::mobs::quest::vault::VaultElemental::Shock>(); };
 
 // Java: unseal()'s anonymous Callback (:666-676) -- end the music once the 5s
 // fade-out completes.
@@ -349,6 +377,16 @@ spd::Ref<actors::Actor> VaultLevel::addRespawner() { return nullptr; }
 // rotation, the extra oneOf picks, the shuffle and the VaultElemental branch
 // run in Java's exact draw order.
 spd::Ref<actors::mobs::Mob> VaultLevel::createMob() {
+	(void)kLinkVaultSkeleton;
+	(void)kLinkVaultDM100;
+	(void)kLinkVaultShaman;
+	(void)kLinkVaultDM200;
+	(void)kLinkVaultGhoul;
+	(void)kLinkVaultGolem;
+	(void)kLinkVaultElementalFire;
+	(void)kLinkVaultElementalFrost;
+	(void)kLinkVaultElementalShock;
+
 	// Java's T1Mobs/T2Mobs/T3Mobs (:528-543).
 	static const char* const kT1Mobs[] = {
 		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.quest.vault."

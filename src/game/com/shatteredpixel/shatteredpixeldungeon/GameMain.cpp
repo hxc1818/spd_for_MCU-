@@ -7,6 +7,7 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "compat/Bundle.h"
 #include "debug/Replay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -145,6 +146,11 @@ extern "C" int spd_game_main(int argc, char** argv) {
 	} else {
 		maxFrames = INT_MAX;  // run until the backend asks to quit
 	}
+
+	// Boot: pull bundle_class_registry.generated.cpp (all 820 Bundlable
+	// ClassAnchor TUs and Bundle save aliases) into the link so Generator and
+	// save/load never miss unreferenced classes.
+	(void)spd::registeredClassCount();
 
 	spd::game::com::shatteredpixel::shatteredpixeldungeon::scenes::
 	    HeroSelectScene::setStartSceneFactory(

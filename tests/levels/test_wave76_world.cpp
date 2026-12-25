@@ -16,6 +16,7 @@
 #include <set>
 #include <string>
 
+#include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/VaultLevel.h"
@@ -108,6 +109,7 @@ void testEquipment() {
 }  // namespace
 
 int main() {
+	(void)spd::registeredClassCount();
 	items::Generator::fullReset();
 
 	testConsumables();
