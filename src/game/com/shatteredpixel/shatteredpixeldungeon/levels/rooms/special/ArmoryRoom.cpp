@@ -153,12 +153,9 @@ spd::Ref<Item> ArmoryRoom::prize(Level& level) {
 			spd::makeRef<items::bombs::Bomb>();
 		Item& rolled = bomb->random();
 		if (&rolled != static_cast<Item*>(bomb.get())) {
-			// Java returns the fresh item; the port's Item::random() has no
-			// owning return type yet (Bomb::random documents the refusal).
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"ArmoryRoom::prize: Bomb::random returned another item, "
-				"which the port cannot own");
+			// Bomb::random() stores any fresh DoubleBomb in randomResult_, so
+			// it is already Ref-owned and selfRef() hands it back safely.
+			return rolled.selfRef();
 		}
 		return bomb;
 	}

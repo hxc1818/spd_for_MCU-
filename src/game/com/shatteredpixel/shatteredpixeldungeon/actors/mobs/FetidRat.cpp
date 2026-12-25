@@ -183,15 +183,9 @@ int32_t FetidRat::defenseProc(Char* enemy, int32_t damage) {
 	// none) -- Burning.cpp's Fire seeding.
 	const spd::Ref<blobs::Blob> gas =
 		blobs::Blob::seed(pos, 20, stenchGasClass);
-	Actor::add(gas);
+	scenes::GameScene::add(gas);
 	// Linker anchor, not a call: see kLinkStenchGas.
 	(void)kLinkStenchGas;
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"FetidRat::defenseProc: GameScene::addBlobSprite is not ported "
-			"(FetidRat.java:81, GameScene.java:1147-1152)");
-	}
 
 	// Rat does not override defenseProc(), so super is Mob's.
 	return Mob::defenseProc(enemy, damage);

@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/generated_food.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -230,19 +231,14 @@ void Frost::fx(bool on) {
 		return;
 	}
 	if (on) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Frost::fx(true): com.shatteredpixel.shatteredpixeldungeon."
-			"sprites.CharSprite is not ported (Java: sprite.add(State.FROZEN) "
-			"and add(State.PARALYSED), Frost.java:133-134)");
+		target->sprite->add(sprites::CharSprite::State::FROZEN);
+		target->sprite->add(sprites::CharSprite::State::PARALYSED);
+	} else {
+		target->sprite->remove(sprites::CharSprite::State::FROZEN);
+		if (target->paralysed <= 1) {
+			target->sprite->remove(sprites::CharSprite::State::PARALYSED);
+		}
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Frost::fx(false): com.shatteredpixel.shatteredpixeldungeon.sprites."
-		"CharSprite is not ported (Java: sprite.remove(State.FROZEN) and, "
-		"when paralysed <= 1, remove(State.PARALYSED), Frost.java:136-137; "
-		"paralysed is %d)",
-		target->paralysed);
 }
 
 const char* Frost::javaClassName() const {

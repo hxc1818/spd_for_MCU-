@@ -229,15 +229,9 @@ int32_t GnollTrickster::attackProc(Char* enemy, int32_t damage) {
 			if (Dungeon::level->flamable[static_cast<size_t>(enemy->pos)]) {
 				const spd::Ref<blobs::Blob> fire =
 					blobs::Blob::seed(enemy->pos, 4, fireClass());
-				Actor::add(fire);
+				scenes::GameScene::add(fire);
 				// Linker anchor, not a call: see kLinkFire.
 				(void)kLinkFire;
-				if (scenes::GameScene::scene != nullptr) {
-					spd::throwJavaException(
-						"UnsupportedOperationException",
-						"GnollTrickster::attackProc: GameScene::addBlobSprite "
-						"is not ported (GnollTrickster.java:94)");
-				}
 			}
 			// Java: Buff.affect(enemy, Burning.class).reignite( enemy );
 			// (:96)

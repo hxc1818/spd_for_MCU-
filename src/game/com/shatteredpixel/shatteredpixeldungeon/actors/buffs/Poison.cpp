@@ -11,9 +11,12 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/CellEmitter.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/PoisonParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -95,12 +98,13 @@ spd::String Poison::desc() {
 bool Poison::attachTo(Char& target) {
 	const bool attached = Buff::attachTo(target);
 	if (attached && target.sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Poison::attachTo: CellEmitter/PoisonParticle are not ported "
-			"(Poison.java:95)");
+		if (watabou::noosa::particles::Emitter* const e =
+		        effects::CellEmitter::center(target.pos)) {
+			e->burst(effects::particles::PoisonParticle::SPLASH, 5);
+		}
+		return true;
 	}
-	return attached && target.sprite != nullptr;
+	return false;
 }
 
 // Java (:102-105).

@@ -6,6 +6,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -71,12 +72,11 @@ float Chill::iconFadePercent() {
 // unported, so a real sprite call has nowhere to go; refusing is loud.
 void Chill::fx(bool on) {
 	if (target != nullptr && target->sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Chill::fx(%s): com.shatteredpixel.shatteredpixeldungeon.sprites."
-			"CharSprite is not ported (Java: sprite.%s(State.CHILLED), "
-			"Chill.java:62-63)",
-			on ? "true" : "false", on ? "add" : "remove");
+		if (on) {
+			target->sprite->add(sprites::CharSprite::State::CHILLED);
+		} else {
+			target->sprite->remove(sprites::CharSprite::State::CHILLED);
+		}
 	}
 }
 

@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
 namespace game {
@@ -120,11 +121,13 @@ int32_t Kinetic::ConservedDamage::icon() {
 
 // Java (:84-94) -- Image is unported.
 void Kinetic::ConservedDamage::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Kinetic$ConservedDamage::tintIcon: com.watabou.noosa.Image is not "
-		"ported (Java: icon.hardlight(...), Kinetic.java:86-94)");
+	if (preservedDamage >= 10.0f) {
+		icon.hardlight(1.0f, 0.0f, 0.0f);
+	} else if (preservedDamage >= 5.0f) {
+		icon.hardlight(1.0f, 1.0f - (preservedDamage - 5.0f) * 0.2f, 0.0f);
+	} else {
+		icon.hardlight(1.0f, 1.0f, 1.0f - preservedDamage * 0.2f);
+	}
 }
 
 // Java (:96-99).

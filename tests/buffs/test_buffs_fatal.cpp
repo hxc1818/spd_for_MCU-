@@ -7,18 +7,16 @@
 //   the original plumbing).
 //
 // WHAT IS FATAL ON PURPOSE
-//   * fx() on a buff whose target HAS a sprite: most buffs still refuse
-//     because their sprite-state hook is unported (CharSprite's state queue
-//     exists, but the per-state effect of each buff is not wired), so the port
-//     refuses instead of silently dropping the visual state. SoulMark's
-//     State.MARKED hook IS wired now and is covered by runParityChecks()
-//     below instead of a fatal case.
 //   * act() of LockedFloor/SwarmIntelTracker with Dungeon.level == null --
 //     Java NPEs on the dereference, the port refuses loudly.
 //   * Invisibility attaching to an Assassin hero: Preparation is unported.
 //   * processDamage on a Paralysis whose resist check needs Dungeon.level.
 //   * a mob with a pos outside the target's field of view in the swarm scan:
 //     Java throws ArrayIndexOutOfBoundsException.
+//   * HoldFast (Barrier), VialOfBlood (Healing) and unmanaged Chars (Chill).
+//
+// Most buff fx() hooks and Poison::attachTo are wired now and covered by
+// runParityChecks() below instead of fatal cases.
 
 #include <cstdio>
 #include <cstdlib>
@@ -68,47 +66,10 @@ namespace levels = spd::game::com::shatteredpixel::shatteredpixeldungeon::
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Dungeon;
 
-// A non-null sprite sentinel: the still-unported per-buff fx hooks only
-// null-test it before refusing, so no CharSprite object is needed here.
-actors::sprites::CharSprite* const kFakeSprite =
-    reinterpret_cast<actors::sprites::CharSprite*>(1);
-
 std::shared_ptr<levels::BuffTestLevel> makeLevel() {
     auto level = spd::makeRef<levels::BuffTestLevel>();
     level->setSize(5, 5);
     return level;
-}
-
-void caseParalysisFx() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::Paralysis>();
-    b->attachTo(*ch);  // paralysed == 1
-    ch->sprite = kFakeSprite;
-    b->fx(true);
-}
-
-void caseInvisibilityFx() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::Invisibility>();
-    b->attachTo(*ch);  // invisible == 1
-    ch->sprite = kFakeSprite;
-    b->fx(true);
-}
-
-void caseInvulnerabilityFx() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::Invulnerability>();
-    b->attachTo(*ch);
-    ch->sprite = kFakeSprite;
-    b->fx(false);
-}
-
-void caseSleepFx() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::Sleep>();
-    b->attachTo(*ch);
-    ch->sprite = kFakeSprite;
-    b->fx(true);
 }
 
 void caseLockedFloorNullLevel() {
@@ -188,31 +149,12 @@ void caseHealingVial() {
     b->setHeal(5, 0.0f, 1, true);
 }
 
-void casePoisonAttachSprite() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    ch->sprite = kFakeSprite;
-    auto b = std::make_shared<buffs::Poison>();
-    b->attachTo(*ch);
-}
-
-void caseBarrierFx() {
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    auto b = std::make_shared<buffs::Barrier>();
-    b->attachTo(*ch);
-    ch->sprite = kFakeSprite;
-    b->fx(true);
-}
-
 struct Case {
     const char* name;
     void (*fn)();
 };
 
 const Case kCases[] = {
-    {"paralysis-fx", caseParalysisFx},
-    {"invisibility-fx", caseInvisibilityFx},
-    {"invulnerability-fx", caseInvulnerabilityFx},
-    {"sleep-fx", caseSleepFx},
     {"lockedfloor-null-level", caseLockedFloorNullLevel},
     {"swarm-null-level", caseSwarmNullLevel},
     {"swarm-mob-pos-oob", caseSwarmMobPosOutOfBounds},
@@ -222,57 +164,184 @@ const Case kCases[] = {
     {"chill-unmanaged-char", caseChillDetachNeedsSharedChar},
     {"barrier-holdfast", caseBarrierHoldFast},
     {"healing-vial", caseHealingVial},
-    {"poison-attach-sprite", casePoisonAttachSprite},
-    {"barrier-fx", caseBarrierFx},
 };
 
 // -- parity checks for cases that used to be fatal ---------------------------
 //
-// SoulMark::fx is implemented: it drives CharSprite's State.MARKED queue.
-// CharSprite's per-state particle effect for MARKED is itself a documented
-// no-op, so this pins the queue traffic (the part Java's fx() is responsible
-// for), not the unported VFX.
+// SoulMark, Paralysis, Invisibility, Invulnerability, Sleep, Barrier and
+// Poison::attachTo are all wired to CharSprite/CellEmitter now. Headless
+// (no active GameScene), the emitter pool returns nullptr and CharSprite
+// processes its state queue directly.
 class RecordingCharSprite : public actors::sprites::CharSprite {
 public:
     bool markedAdded = false;
     bool markedRemoved = false;
+    bool invisAdded = false;
+    bool invisRemoved = false;
+    bool auraAdded = false;
+    bool auraRemoved = false;
+    bool shieldAdded = false;
+    bool shieldRemoved = false;
 
 protected:
     void processStateAddition(State state) override {
         if (state == State::MARKED) markedAdded = true;
+        if (state == State::INVISIBLE) invisAdded = true;
+        if (state == State::AURA) auraAdded = true;
+        if (state == State::SHIELDED) shieldAdded = true;
         CharSprite::processStateAddition(state);
     }
     void processStateRemoval(State state) override {
         if (state == State::MARKED) markedRemoved = true;
+        if (state == State::INVISIBLE) invisRemoved = true;
+        if (state == State::AURA) auraRemoved = true;
+        if (state == State::SHIELDED) shieldRemoved = true;
         CharSprite::processStateRemoval(state);
     }
 };
 
 int runParityChecks() {
     int failures = 0;
-    auto ch = std::make_shared<actors::BuffTestChar>();
-    const spd::Ref<RecordingCharSprite> sprite =
-        spd::makeRef<RecordingCharSprite>();
-    auto b = std::make_shared<buffs::SoulMark>();
-    b->attachTo(*ch);
-    // Attach first: Char::add refuses announced buffs when a sprite is already
-    // attached (Char.cpp's documented showStatus seam), and SoulMark is
-    // announced. The sprite only needs to exist for fx().
-    ch->sprite = sprite.get();
 
-    b->fx(true);
-    sprite->update();
-    if (!sprite->markedAdded) {
-        std::fprintf(stderr, "FAIL: SoulMark::fx(true) adds State.MARKED\n");
-        ++failures;
+    // SoulMark
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        const spd::Ref<RecordingCharSprite> sprite =
+            spd::makeRef<RecordingCharSprite>();
+        auto b = std::make_shared<buffs::SoulMark>();
+        b->attachTo(*ch);
+        ch->sprite = sprite.get();
+
+        b->fx(true);
+        sprite->update();
+        if (!sprite->markedAdded) {
+            std::fprintf(stderr, "FAIL: SoulMark::fx(true) adds State.MARKED\n");
+            ++failures;
+        }
+
+        b->fx(false);
+        sprite->update();
+        if (!sprite->markedRemoved) {
+            std::fprintf(stderr, "FAIL: SoulMark::fx(false) removes State.MARKED\n");
+            ++failures;
+        }
     }
 
-    b->fx(false);
-    sprite->update();
-    if (!sprite->markedRemoved) {
-        std::fprintf(stderr, "FAIL: SoulMark::fx(false) removes State.MARKED\n");
-        ++failures;
+    // Paralysis
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        const spd::Ref<RecordingCharSprite> sprite =
+            spd::makeRef<RecordingCharSprite>();
+        auto b = std::make_shared<buffs::Paralysis>();
+        b->attachTo(*ch);  // paralysed == 1
+        ch->sprite = sprite.get();
+
+        b->fx(true);
+        if (!sprite->paused) {
+            std::fprintf(stderr, "FAIL: Paralysis::fx(true) pauses sprite\n");
+            ++failures;
+        }
+        b->fx(false);
+        if (sprite->paused) {
+            std::fprintf(stderr, "FAIL: Paralysis::fx(false) unpauses sprite\n");
+            ++failures;
+        }
     }
+
+    // Invisibility
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        const spd::Ref<RecordingCharSprite> sprite =
+            spd::makeRef<RecordingCharSprite>();
+        auto b = std::make_shared<buffs::Invisibility>();
+        b->attachTo(*ch);  // invisible == 1
+        ch->sprite = sprite.get();
+
+        b->fx(true);
+        sprite->update();
+        if (!sprite->invisAdded) {
+            std::fprintf(stderr, "FAIL: Invisibility::fx(true) adds State.INVISIBLE\n");
+            ++failures;
+        }
+        ch->invisible = 0;
+        b->fx(false);
+        sprite->update();
+        if (!sprite->invisRemoved) {
+            std::fprintf(stderr, "FAIL: Invisibility::fx(false) removes State.INVISIBLE\n");
+            ++failures;
+        }
+    }
+
+    // Invulnerability
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        const spd::Ref<RecordingCharSprite> sprite =
+            spd::makeRef<RecordingCharSprite>();
+        auto b = std::make_shared<buffs::Invulnerability>();
+        b->attachTo(*ch);
+        ch->sprite = sprite.get();
+
+        b->fx(true);
+        sprite->update();
+        if (!sprite->auraAdded) {
+            std::fprintf(stderr, "FAIL: Invulnerability::fx(true) adds State.AURA\n");
+            ++failures;
+        }
+        b->fx(false);
+        sprite->update();
+        if (!sprite->auraRemoved) {
+            std::fprintf(stderr, "FAIL: Invulnerability::fx(false) removes State.AURA\n");
+            ++failures;
+        }
+    }
+
+    // Sleep
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        const spd::Ref<RecordingCharSprite> sprite =
+            spd::makeRef<RecordingCharSprite>();
+        auto b = std::make_shared<buffs::Sleep>();
+        b->attachTo(*ch);
+        ch->sprite = sprite.get();
+        b->fx(true);
+    }
+
+    // Barrier
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        const spd::Ref<RecordingCharSprite> sprite =
+            spd::makeRef<RecordingCharSprite>();
+        auto b = std::make_shared<buffs::Barrier>();
+        b->attachTo(*ch);
+        ch->sprite = sprite.get();
+
+        b->fx(true);
+        sprite->update();
+        if (!sprite->shieldAdded) {
+            std::fprintf(stderr, "FAIL: Barrier::fx(true) adds State.SHIELDED\n");
+            ++failures;
+        }
+        b->fx(false);
+        sprite->update();
+        if (!sprite->shieldRemoved) {
+            std::fprintf(stderr, "FAIL: Barrier::fx(false) removes State.SHIELDED\n");
+            ++failures;
+        }
+    }
+
+    // Poison::attachTo with a real sprite (headless CellEmitter returns null)
+    {
+        auto ch = std::make_shared<actors::BuffTestChar>();
+        const spd::Ref<RecordingCharSprite> sprite =
+            spd::makeRef<RecordingCharSprite>();
+        ch->sprite = sprite.get();
+        auto b = std::make_shared<buffs::Poison>();
+        if (!b->attachTo(*ch)) {
+            std::fprintf(stderr, "FAIL: Poison::attachTo returns true with sprite\n");
+            ++failures;
+        }
+    }
+
     return failures;
 }
 

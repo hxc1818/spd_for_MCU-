@@ -7,7 +7,10 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Chill.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Frost.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/SnowParticle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 
 namespace spd {
 namespace game {
@@ -71,10 +74,10 @@ void FrostImbue::proc(Char& enemy) {
 	(void)kLinkChill;
 	(void)kLinkFrost;
 	if (enemy.sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"FrostImbue::proc: CellEmitter/SnowParticle are not ported "
-			"(FrostImbue.java:40)");
+		if (watabou::noosa::particles::Emitter* const e =
+		        enemy.sprite->emitter()) {
+			e->burst(effects::particles::SnowParticle::FACTORY, 3);
+		}
 	}
 }
 

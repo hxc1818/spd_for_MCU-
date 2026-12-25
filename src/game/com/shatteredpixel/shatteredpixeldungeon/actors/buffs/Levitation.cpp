@@ -8,6 +8,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Roots.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -150,12 +151,11 @@ void Levitation::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Levitation::fx(%s): com.shatteredpixel.shatteredpixeldungeon.sprites."
-		"CharSprite is not ported (Java: sprite.%s(State.LEVITATING), "
-		"Levitation.java:93-94)",
-		on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::LEVITATING);
+	} else {
+		target->sprite->remove(sprites::CharSprite::State::LEVITATING);
+	}
 }
 
 const char* Levitation::javaClassName() const {

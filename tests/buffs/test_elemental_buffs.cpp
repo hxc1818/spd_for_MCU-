@@ -15,11 +15,12 @@
 //
 // FATAL PATHS (documented, run as subprocesses -- throwJavaException aborts):
 //   * Blindness::detach without a hero: Dungeon.observe() needs Hero.
-//   * Burning::fx / Frost::fx with a sprite: CharSprite is unported.
 //   * Burning burning a hero's scroll: Item::detachAll, GLog, collect/drop and
 //     Heap.burnFX are unported.
 //   * Frost freezing a hero's potion: the same item tail plus
 //     Potion::shatter.
+// Burning::fx and Frost::fx are wired to CharSprite now and tested directly in
+// testElementalFx().
 //
 // The parent accepts a child only when it died with a code that is none of
 // 0, -1 (system() failure), kSurvived or kBadCase. Never `rc > 0`: on Windows
@@ -47,6 +48,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -317,12 +319,79 @@ void testFrost() {
 	}
 }
 
-// -- fatal paths -------------------------------------------------------------
+// -- positive sprite-fx parity check ----------------------------------------
 
-// A non-null sprite pointer: the code only null-tests it before refusing, so
-// no CharSprite object is needed (the class is unported).
-actors::sprites::CharSprite* const kFakeSprite =
-	reinterpret_cast<actors::sprites::CharSprite*>(1);
+class RecordingCharSprite : public actors::sprites::CharSprite {
+public:
+	bool burningAdded = false;
+	bool burningRemoved = false;
+	bool frozenAdded = false;
+	bool frozenRemoved = false;
+
+protected:
+	void processStateAddition(State state) override {
+		if (state == State::BURNING) burningAdded = true;
+		if (state == State::FROZEN) frozenAdded = true;
+		CharSprite::processStateAddition(state);
+	}
+	void processStateRemoval(State state) override {
+		if (state == State::BURNING) burningRemoved = true;
+		if (state == State::FROZEN) frozenRemoved = true;
+		CharSprite::processStateRemoval(state);
+	}
+};
+
+void testElementalFx() {
+	// Burning::fx
+	{
+		resetWorld();
+		const auto ch = newChar();
+		const spd::Ref<RecordingCharSprite> sprite =
+			spd::makeRef<RecordingCharSprite>();
+		const auto b = std::make_shared<buffs::Burning>();
+		b->attachTo(*ch);
+		ch->sprite = sprite.get();
+
+		b->fx(true);
+		sprite->update();
+		check(sprite->burningAdded, "Burning::fx(true) adds State.BURNING");
+		b->fx(false);
+		sprite->update();
+		check(sprite->burningRemoved,
+		      "Burning::fx(false) removes State.BURNING");
+	}
+
+	// Frost::fx
+	{
+		resetWorld();
+		const auto ch = newChar();
+		const spd::Ref<RecordingCharSprite> sprite =
+			spd::makeRef<RecordingCharSprite>();
+		const auto b = std::make_shared<buffs::Frost>();
+		b->attachTo(*ch);  // paralysed == 1
+		ch->sprite = sprite.get();
+
+		b->fx(true);
+		sprite->update();
+		check(sprite->frozenAdded, "Frost::fx(true) adds State.FROZEN");
+		check(sprite->paused, "Frost::fx(true) adds State.PARALYSED");
+
+		ch->paralysed = 2;
+		b->fx(false);
+		sprite->update();
+		check(sprite->frozenRemoved, "Frost::fx(false) removes State.FROZEN");
+		check(sprite->paused,
+		      "Frost::fx(false) keeps PARALYSED when paralysed > 1");
+
+		ch->paralysed = 1;
+		b->fx(false);
+		sprite->update();
+		check(!sprite->paused,
+		      "Frost::fx(false) removes PARALYSED when paralysed <= 1");
+	}
+}
+
+// -- fatal paths -------------------------------------------------------------
 
 void caseBlindnessDetach() {
 	resetWorld();
@@ -330,24 +399,6 @@ void caseBlindnessDetach() {
 	const auto b = std::make_shared<buffs::Blindness>();
 	b->attachTo(*ch);
 	b->detach();  // Dungeon.hero is null -> NPE, then observe() is a stub
-}
-
-void caseBurningFx() {
-	resetWorld();
-	const auto ch = newChar();
-	const auto b = std::make_shared<buffs::Burning>();
-	b->attachTo(*ch);
-	ch->sprite = kFakeSprite;
-	b->fx(true);
-}
-
-void caseFrostFx() {
-	resetWorld();
-	const auto ch = newChar();
-	const auto b = std::make_shared<buffs::Frost>();
-	b->attachTo(*ch);
-	ch->sprite = kFakeSprite;
-	b->fx(true);
 }
 
 void caseBurningBurnsHeroItem() {
@@ -395,8 +446,6 @@ struct Case {
 
 const Case kCases[] = {
 	{"blindness-detach", caseBlindnessDetach},
-	{"burning-fx", caseBurningFx},
-	{"frost-fx", caseFrostFx},
 	{"burning-burns-hero-item", caseBurningBurnsHeroItem},
 	{"frost-freezes-hero-item", caseFrostFreezesHeroItem},
 };
@@ -459,6 +508,7 @@ int main(int argc, char** argv) {
 	testBurning();
 	testBurningSeedsFire();
 	testFrost();
+	testElementalFx();
 
 	const std::string exe = selfExePath();
 	if (exe.empty()) {

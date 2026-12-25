@@ -4,6 +4,8 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+
 namespace spd {
 namespace game {
 namespace com {
@@ -24,11 +26,7 @@ const char* const kName =
 // one (Buff::attachTo gates on sprite != null).
 void Sleep::fx(bool on) {
 	if (on && target != nullptr && target->sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Sleep::fx(true): com.shatteredpixel.shatteredpixeldungeon."
-			"sprites.CharSprite is not ported (Java: target.sprite.idle(), "
-			"Sleep.java:28)");
+		target->sprite->idle();
 	}
 }
 

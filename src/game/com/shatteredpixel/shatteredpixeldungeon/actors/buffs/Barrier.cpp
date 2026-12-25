@@ -8,6 +8,7 @@
 #include <string>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -81,16 +82,11 @@ void Barrier::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	if (!on && target->buff(kBlockBuff) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Barrier::fx(false): Blocking$BlockBuff and CharSprite are not "
-			"ported (Barrier.java:74-75)");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::SHIELDED);
+	} else if (target->buff(kBlockBuff) == nullptr) {
+		target->sprite->remove(sprites::CharSprite::State::SHIELDED);
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Barrier::fx(%s): CharSprite is not ported (Barrier.java:72-75)",
-		on ? "true" : "false");
 }
 
 // Java (:79-82).

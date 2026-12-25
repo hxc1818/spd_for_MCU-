@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -298,16 +299,10 @@ bool Burning::act() {
 	    blobs::Blob::volumeAt(target->pos, fireClass()) == 0) {
 		const spd::Ref<blobs::Blob> gas =
 			blobs::Blob::seed(target->pos, 4, fireClass());
-		Actor::add(gas);
+		scenes::GameScene::add(gas);
 		// Linker anchor, not a call: see kLinkFire. The volatile load is
 		// what keeps Fire.cpp.obj (and its registration) in the link.
 		(void)kLinkFire;
-		if (scenes::GameScene::scene != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Burning::act: GameScene::addBlobSprite is not ported "
-				"(Burning.java:172, GameScene.java:1147-1152)");
-		}
 	}
 
 	spend(TICK);
@@ -405,12 +400,11 @@ void Burning::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Burning::fx(%s): com.shatteredpixel.shatteredpixeldungeon.sprites."
-		"CharSprite is not ported (Java: sprite.%s(State.BURNING), "
-		"Burning.java:243-244)",
-		on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::BURNING);
+	} else {
+		target->sprite->remove(sprites::CharSprite::State::BURNING);
+	}
 }
 
 // Java (:247-250).

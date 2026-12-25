@@ -8,12 +8,15 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Burning.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/particles/FlameParticle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -131,10 +134,10 @@ void FireImbue::proc(Char& enemy) {
 			->reignite(enemy);
 	}
 	if (enemy.sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"FireImbue::proc: CellEmitter/FlameParticle are not ported "
-			"(FireImbue.java:89)");
+		if (watabou::noosa::particles::Emitter* const e =
+		        enemy.sprite->emitter()) {
+			e->burst(effects::particles::FlameParticle::FACTORY, 2);
+		}
 	}
 }
 

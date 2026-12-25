@@ -12,7 +12,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -131,17 +133,11 @@ void Blocking::BlockBuff::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	if (!on && target->buff(kBarrier) != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Blocking$BlockBuff::fx(false): Barrier and CharSprite are not "
-			"ported (Blocking.java:104-106)");
+	if (on) {
+		target->sprite->add(actors::sprites::CharSprite::State::SHIELDED);
+	} else if (target->buff(kBarrier) == nullptr) {
+		target->sprite->remove(actors::sprites::CharSprite::State::SHIELDED);
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Blocking$BlockBuff::fx(%s): CharSprite is not ported "
-		"(Blocking.java:102-108)",
-		on ? "true" : "false");
 }
 
 // Java (:111-114).
@@ -151,11 +147,7 @@ int32_t Blocking::BlockBuff::icon() {
 
 // Java (:116-119) -- Image is unported.
 void Blocking::BlockBuff::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Blocking$BlockBuff::tintIcon: com.watabou.noosa.Image is not "
-		"ported (Java: icon.hardlight(0.5f, 1f, 2f), Blocking.java:118)");
+	icon.hardlight(0.5f, 1.0f, 2.0f);
 }
 
 // Java (:121-124).

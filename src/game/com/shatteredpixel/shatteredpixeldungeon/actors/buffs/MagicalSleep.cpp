@@ -7,6 +7,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -127,11 +128,7 @@ void MagicalSleep::fx(bool on) {
 		return;
 	}
 	if (!on && target->paralysed <= 1) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"MagicalSleep::fx(false): com.shatteredpixel.shatteredpixeldungeon."
-			"sprites.CharSprite is not ported (Java: sprite.remove(State."
-			"PARALYSED), MagicalSleep.java:102)");
+		target->sprite->remove(sprites::CharSprite::State::PARALYSED);
 	}
 }
 

@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/Multiplicity.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -133,12 +134,8 @@ void Corrupting::CorruptingTracker::detach() {
 		const spd::Ref<actors::mobs::Mob> corrupted =
 			armor::curses::Multiplicity::duplicate(mob);
 		if (corrupted != nullptr) {
-			// Java: target.sprite.killAndErase(); -- CharSprite is unported.
 			if (target->sprite != nullptr) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Corrupting$CorruptingTracker::detach: CharSprite is "
-					"not ported (Corrupting.java:84)");
+				target->sprite->killAndErase();
 			}
 
 			corrupted->timeToNow();

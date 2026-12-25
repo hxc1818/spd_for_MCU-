@@ -7,6 +7,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/GameMath.h"
 
@@ -113,10 +114,11 @@ void Healing::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Healing::fx(%s): CharSprite is not ported (Healing.java:117-118)",
-		on ? "true" : "false");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::HEALING);
+	} else {
+		target->sprite->remove(sprites::CharSprite::State::HEALING);
+	}
 }
 
 // Java (:122-143).

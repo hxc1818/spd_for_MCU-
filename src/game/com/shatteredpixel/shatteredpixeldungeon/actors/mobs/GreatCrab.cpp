@@ -2,10 +2,16 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GreatCrab.h"
 
 #include "compat/Bundle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/watabou/utils/Random.h"
 
 namespace spd {
 namespace game {
@@ -29,6 +35,25 @@ const char* const kWand =
 	"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
 const char* const kClericSpell =
 	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.ClericSpell";
+
+const messages::MessageClass* greatCrabMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+		&kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char",
+		&kActorClass};
+	static const messages::MessageClass kMobClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob",
+		&kCharClass};
+	static const messages::MessageClass kCrabClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Crab",
+		&kMobClass};
+	static const messages::MessageClass kGreatCrabClass{kName, &kCrabClass};
+	return &kGreatCrabClass;
+}
 
 // Registered by hand, so the generated registry drops its stub. The literal
 // must be spelled here (not through kName): tools/gen_class_registry.py
@@ -123,18 +148,16 @@ void GreatCrab::damage(int32_t dmg, const Char::DamageSource& src) {
 	}
 
 	if (blocked) {
-		// Java: GLog.n( Messages.get(this, "noticed") ); -- text only, GLog
-		// is unported (the Elemental precedent).
-		// Java: sprite.showStatus(...) -- sprite-side; the headless sprite is
-		// null and a real one refuses.
+		utils::GLog::n(
+			messages::Messages::get(greatCrabMessageClass(), "noticed"));
 		if (static_cast<Char&>(*this).sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"GreatCrab::damage: CharSprite::showStatus is not ported "
-				"(GreatCrab.java:86)");
+			static_cast<Char&>(*this).sprite->showStatus(
+				sprites::CharSprite::NEUTRAL,
+				messages::Messages::get(greatCrabMessageClass(), "def_verb"));
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::HIT_PARRY, 1.0f,
+				watabou::utils::Random::Float(0.96f, 1.05f));
 		}
-		// Java: Sample.INSTANCE.play( Assets.Sounds.HIT_PARRY, ... ) -- audio
-		// only, skipped (the Shaman DEBUFF precedent).
 		if (Statistics::questScores.empty()) {
 			spd::throwJavaException(
 				"ArrayIndexOutOfBoundsException",
@@ -177,14 +200,13 @@ int32_t GreatCrab::defenseSkill(Char* enemy) {
 	}
 
 	if (blocked) {
-		// Java: if (sprite != null && sprite.visible) { Sample...; GLog...; }
-		// -- sprite/audio side; the headless sprite is null and a real one
-		// refuses.
-		if (static_cast<Char&>(*this).sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"GreatCrab::defenseSkill: CharSprite::visible, Sample and "
-				"GLog are not ported (GreatCrab.java:102-105)");
+		if (static_cast<Char&>(*this).sprite != nullptr &&
+		    static_cast<Char&>(*this).sprite->visible) {
+			watabou::noosa::Sample::instance().play(
+				Assets::Sounds::HIT_PARRY, 1.0f,
+				watabou::utils::Random::Float(0.96f, 1.05f));
+			utils::GLog::n(
+				messages::Messages::get(greatCrabMessageClass(), "noticed"));
 		}
 		if (enemy == Dungeon::heroChar()) {
 			if (Statistics::questScores.empty()) {

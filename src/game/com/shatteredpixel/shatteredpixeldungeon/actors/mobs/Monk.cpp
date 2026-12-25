@@ -5,10 +5,14 @@
 
 #include "compat/Bundle.h"
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/watabou/noosa/Image.h"
+#include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -201,12 +205,11 @@ spd::String Monk::defenseVerb() {
 
 	// Java reads Char's `sprite` field; Mob::sprite() hides it, so the field
 	// is read through a base-qualified cast (never the method).
-	if (static_cast<Char&>(*this).sprite != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Monk::defenseVerb(): the parry sound needs Sample, "
-			"Assets.Sounds.HIT_PARRY and CharSprite.visible "
-			"(Monk.java:121-123), which are not ported");
+	if (static_cast<Char&>(*this).sprite != nullptr &&
+	    static_cast<Char&>(*this).sprite->visible) {
+		watabou::noosa::Sample::instance().play(
+			Assets::Sounds::HIT_PARRY, 1.0f,
+			Random::Float(0.96f, 1.05f));
 	}
 
 	focusCooldown = Random::NormalFloat(6, 7);
@@ -250,11 +253,7 @@ int32_t Monk::Focus::icon() {
 // Java (:155-158): icon.hardlight(0.25f, 1.5f, 1f). Image is unported;
 // refuse loudly like the other buffs.
 void Monk::Focus::tintIcon(watabou::noosa::Image& icon) {
-	(void)icon;
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Monk$Focus::tintIcon: com.watabou.noosa.Image is not ported (Java: "
-		"icon.hardlight(0.25f, 1.5f, 1f), Monk.java:157)");
+	icon.hardlight(0.25f, 1.5f, 1.0f);
 }
 
 const char* Monk::Focus::javaClassName() const {

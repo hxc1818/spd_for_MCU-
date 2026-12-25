@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM200Sprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -306,16 +307,12 @@ bool DM200::Hunting::act(bool enemyInFOV, bool justAlerted) {
 	if (dm_.distance(*dm_.enemy) >= 1 &&
 	    Random::Int(100 / dm_.distance(*dm_.enemy)) == 0 &&
 	    dm_.canVent(dm_.target)) {
-		// Java: if (sprite != null && (sprite.visible || enemy.sprite.visible))
-		// { sprite.zap(enemy.pos); return false; } else { zap(); return true; }
-		// With a null sprite the condition is false and the else branch is
-		// exact. A non-null sprite would need CharSprite.visible, which is
-		// not ported, so refuse instead of guessing the branch.
-		if (dm_.Char::sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"DM200::Hunting::act(): the sprite.zap branch needs "
-				"CharSprite, which is not ported (DM200.java:158-160)");
+		if (dm_.Char::sprite != nullptr &&
+		    (dm_.Char::sprite->visible ||
+		     (dm_.enemy->sprite != nullptr && dm_.enemy->sprite->visible))) {
+			static_cast<sprites::DM200Sprite*>(dm_.Char::sprite)
+				->zap(dm_.enemy->pos);
+			return false;
 		}
 		dm_.zap();
 		return true;
@@ -323,12 +320,12 @@ bool DM200::Hunting::act(bool enemyInFOV, bool justAlerted) {
 		dm_.spend(1.0f / dm_.speed());
 		return dm_.moveSprite(oldPos, dm_.pos);
 	} else if (dm_.canVent(dm_.target)) {
-		// Same sprite guard as above (DM200.java:171-174).
-		if (dm_.Char::sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"DM200::Hunting::act(): the sprite.zap branch needs "
-				"CharSprite, which is not ported (DM200.java:171-174)");
+		if (dm_.Char::sprite != nullptr &&
+		    (dm_.Char::sprite->visible ||
+		     (dm_.enemy->sprite != nullptr && dm_.enemy->sprite->visible))) {
+			static_cast<sprites::DM200Sprite*>(dm_.Char::sprite)
+				->zap(dm_.enemy->pos);
+			return false;
 		}
 		dm_.zap();
 		return true;

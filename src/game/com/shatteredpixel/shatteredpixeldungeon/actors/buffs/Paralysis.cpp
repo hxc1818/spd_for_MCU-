@@ -8,6 +8,8 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -81,12 +83,9 @@ void Paralysis::processDamage(int32_t damage) {
 		}
 		if (Dungeon::level->heroFOV[static_cast<size_t>(target->pos)]) {
 			if (target->sprite != nullptr) {
-				spd::throwJavaException(
-					"UnsupportedOperationException",
-					"Paralysis::processDamage: com.shatteredpixel."
-					"shatteredpixeldungeon.sprites.CharSprite is not ported "
-					"(Java: sprite.showStatus(NEUTRAL, ...), "
-					"Paralysis.java:62)");
+				target->sprite->showStatus(
+					sprites::CharSprite::NEUTRAL,
+					messages::Messages::get(messageClass(), "out"));
 			}
 		}
 		r->processJustResisted();
@@ -119,13 +118,10 @@ void Paralysis::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	if (on || target->paralysed <= 1) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Paralysis::fx(%s): com.shatteredpixel.shatteredpixeldungeon."
-			"sprites.CharSprite is not ported (Java: sprite.%s(State."
-			"PARALYSED), Paralysis.java:88-89)",
-			on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::PARALYSED);
+	} else if (target->paralysed <= 1) {
+		target->sprite->remove(sprites::CharSprite::State::PARALYSED);
 	}
 }
 

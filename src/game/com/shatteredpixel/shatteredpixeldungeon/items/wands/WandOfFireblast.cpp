@@ -116,15 +116,9 @@ void seedFire(int32_t cell, int32_t amount) {
 			"WandOfFireblast::onZap: Blob.seed returned null (Fire is not "
 			"constructible)");
 	}
-	actors::Actor::add(fire);
+	scenes::GameScene::add(fire);
 	// Linker anchor, not a call: see kLinkFire.
 	(void)kLinkFire;
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"WandOfFireblast::onZap: GameScene::addBlobSprite is not ported "
-			"(GameScene.java:1147-1152)");
-	}
 }
 
 }  // namespace

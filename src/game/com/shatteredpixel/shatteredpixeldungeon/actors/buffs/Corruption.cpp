@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -71,11 +72,11 @@ void Corruption::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Corruption::fx(%s): CharSprite is not ported (Java: sprite.%s("
-		"State.DARKENED), Corruption.java:72-73)",
-		on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::DARKENED);
+	} else {
+		target->sprite->remove(sprites::CharSprite::State::DARKENED);
+	}
 }
 
 // Java (:77-80).

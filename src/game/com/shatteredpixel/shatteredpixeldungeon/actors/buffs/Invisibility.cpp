@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -112,13 +113,10 @@ void Invisibility::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	if (on || target->invisible == 0) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Invisibility::fx(%s): com.shatteredpixel.shatteredpixeldungeon."
-			"sprites.CharSprite is not ported (Java: sprite.%s(State."
-			"INVISIBLE), Invisibility.java:80-81)",
-			on ? "true" : "false", on ? "add" : "remove");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::INVISIBLE);
+	} else if (target->invisible == 0) {
+		target->sprite->remove(sprites::CharSprite::State::INVISIBLE);
 	}
 }
 

@@ -96,13 +96,7 @@ spd::Ref<Char> requireCharRef(Char& ch, const char* where) {
 // ported and the sprite half is guarded when a scene exists (Burning.cpp's
 // rule -- the headless build has none).
 void addGas(const spd::Ref<blobs::Blob>& gas) {
-	Actor::add(gas);
-	if (scenes::GameScene::scene != nullptr) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"ToxicImbue::act: GameScene::addBlobSprite is not ported "
-			"(ToxicImbue.java:76/81, GameScene.java:1147-1152)");
-	}
+	scenes::GameScene::add(gas);
 }
 
 }  // namespace

@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/BArray.h"
@@ -202,11 +203,11 @@ void ChampionEnemy::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"ChampionEnemy::fx(%s): CharSprite.aura/clearAura are not ported "
-		"(ChampionEnemy.java:60-63)",
-		on ? "true" : "false");
+	if (on) {
+		target->sprite->aura(color, rays);
+	} else {
+		target->sprite->clearAura();
+	}
 }
 
 // Java (:66-68).

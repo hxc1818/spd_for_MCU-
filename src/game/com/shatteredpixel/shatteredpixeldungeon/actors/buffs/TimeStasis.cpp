@@ -7,6 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Hunger.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 
 namespace spd {
 namespace game {
@@ -123,12 +124,15 @@ void TimeStasis::fx(bool on) {
 	if (target == nullptr || target->sprite == nullptr) {
 		return;
 	}
-	if (on || target->paralysed == 0 || target->invisible == 0) {
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"TimeStasis::fx(%s): com.shatteredpixel.shatteredpixeldungeon."
-			"sprites.CharSprite is not ported (TimeStasis.java:76-80)",
-			on ? "true" : "false");
+	if (on) {
+		target->sprite->add(sprites::CharSprite::State::PARALYSED);
+	} else {
+		if (target->paralysed == 0) {
+			target->sprite->remove(sprites::CharSprite::State::PARALYSED);
+		}
+		if (target->invisible == 0) {
+			target->sprite->remove(sprites::CharSprite::State::INVISIBLE);
+		}
 	}
 }
 

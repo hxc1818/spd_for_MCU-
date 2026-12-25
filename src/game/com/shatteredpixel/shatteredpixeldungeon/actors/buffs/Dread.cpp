@@ -10,6 +10,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -123,13 +124,8 @@ bool Dread::act() {
 			static_cast<mobs::Mob*>(targetRef.get())->EXP /= 2;
 		}
 		targetRef->destroy();
-		// Java: target.sprite.killAndErase(); -- CharSprite is unported.
 		if (targetRef->sprite != nullptr) {
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Dread::act(): com.shatteredpixel.shatteredpixeldungeon."
-				"sprites.CharSprite is not ported (Java: sprite.killAndErase(), "
-				"Dread.java:68)");
+			targetRef->sprite->killAndErase();
 		}
 		// Java: Dungeon.level.mobs.remove(target); (:69). Mob::destroy
 		// already did this; keeping the line is faithful and a no-op. For a
