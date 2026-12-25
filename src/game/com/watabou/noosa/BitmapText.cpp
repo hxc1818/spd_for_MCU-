@@ -570,6 +570,10 @@ void BitmapText::draw() {
 	Renderer* renderer = Game::renderer();
 	if (renderer == nullptr) return;
 
+	texture_->filter((scale.x < 0.99f || scale.y < 0.99f)
+	                     ? Texture::Filter::LINEAR
+	                     : Texture::Filter::NEAREST);
+
 	renderer->drawTexture(*texture_, utils::RectF(0, 0, 1, 1), width, height,
 	                      matrix_, *cam, false, false, lighting());
 }

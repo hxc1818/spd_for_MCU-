@@ -223,21 +223,16 @@ watabou::noosa::particles::Emitter* acquireEmitter(
 	return emitter.get();
 }
 
-// Java's `group.recycle(Class)`: reuse the first dead member or create a new
-// one. The port's Group::recycle() has no class filter (-fno-rtti); every group
-// passed here is homogeneous by construction, so the first dead member IS the
-// requested type (the same seam MagicMissile::boltFromChar documents).
+// Java's `group.recycle(Class)`: reuse the first dead member of exact type T
+// or create a new one. Group::recycle<T>() uses a reflection-free type token
+// (-fno-rtti) so mixed groups like `heaps` (ItemSprite + DiscardedItemSprite)
+// never confuse types.
 template <class T>
 spd::Ref<T> acquireTyped(const spd::Ref<watabou::noosa::Group>& group) {
 	if (group == nullptr) {
 		return nullptr;
 	}
-	if (spd::Ref<watabou::noosa::Gizmo> member = group->recycle()) {
-		return std::static_pointer_cast<T>(member);
-	}
-	spd::Ref<T> fresh = spd::makeRef<T>();
-	group->add(fresh);
-	return fresh;
+	return group->recycle<T>();
 }
 
 // Defined after the examine helpers below; the default listener's right-click

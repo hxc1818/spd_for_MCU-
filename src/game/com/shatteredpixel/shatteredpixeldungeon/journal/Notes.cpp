@@ -152,9 +152,17 @@ const char* Notes::landmarkName(Landmark l) {
 }
 
 Notes::Landmark Notes::landmarkValueOf(const char* name) {
-	for (int32_t i = 0; i < LANDMARK_COUNT; i++) {
-		if (std::strcmp(LANDMARK_NAMES[i], name) == 0) {
-			return static_cast<Landmark>(i);
+	if (name != nullptr) {
+		static constexpr const char* kPrefix =
+		    "com.shatteredpixel.shatteredpixeldungeon.journal.Notes$Landmark.";
+		const size_t prefixLen = std::strlen(kPrefix);
+		const char* lookup =
+		    std::strncmp(name, kPrefix, prefixLen) == 0 ? name + prefixLen
+		                                                : name;
+		for (int32_t i = 0; i < LANDMARK_COUNT; i++) {
+			if (std::strcmp(LANDMARK_NAMES[i], lookup) == 0) {
+				return static_cast<Landmark>(i);
+			}
 		}
 	}
 	spd::throwJavaException("IllegalArgumentException",

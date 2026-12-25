@@ -503,7 +503,7 @@ WndHero::WndHero() : WndTabbed() {
 
 WndHero::~WndHero() {
 	if (infoListener_) {
-		infoListener_->invalidate();
+		static_cast<InfoKeyListener*>(infoListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(infoListener_);
 		infoListener_ = nullptr;
 	}
@@ -511,7 +511,7 @@ WndHero::~WndHero() {
 
 void WndHero::destroy() {
 	if (infoListener_) {
-		infoListener_->invalidate();
+		static_cast<InfoKeyListener*>(infoListener_.get())->invalidate();
 		watabou::input::KeyEvent::removeKeyListener(infoListener_);
 		infoListener_ = nullptr;
 	}
