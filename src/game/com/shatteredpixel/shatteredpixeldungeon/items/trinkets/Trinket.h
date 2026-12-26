@@ -85,10 +85,11 @@ public:
 	const messages::MessageClass* messageClass() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
 
-protected:
 	// Java (:46): protected abstract int upgradeEnergyCost();
+	// Public in C++ so Recipe.cpp's UpgradeTrinketRecipe can invoke it.
 	virtual int32_t upgradeEnergyCost() = 0;
 
+protected:
 	// Java (:48-60): protected static int trinketLevel(Class<? extends
 	// Trinket>). Without RTTI the Class is its JVM binary name.
 	static int32_t trinketLevel(const char* trinketType);

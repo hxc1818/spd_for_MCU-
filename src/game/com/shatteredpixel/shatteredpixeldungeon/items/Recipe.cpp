@@ -345,7 +345,7 @@ public:
 	bool testIngredients(
 		const spd::ArrayList<spd::Ref<Item>>& ingredients) override {
 		return ingredients.size() == 1 && ingredients.get(0) != nullptr &&
-		       potions::ExoticPotion::regToExo().containsKey(
+		       potions::exotic::ExoticPotion::regToExo().containsKey(
 		           ingredients.get(0)->javaClassName());
 	}
 
@@ -363,7 +363,7 @@ public:
 		const spd::Ref<Item> ing = ingredients.get(0);
 		ing->quantity(ing->quantity() - 1);
 		return createRegisteredItem(
-			potions::ExoticPotion::regToExo().get(ing->javaClassName()).c_str());
+			potions::exotic::ExoticPotion::regToExo().get(ing->javaClassName()).c_str());
 	}
 
 	spd::Ref<Item> sampleOutput(
@@ -372,7 +372,7 @@ public:
 			return nullptr;
 		}
 		return createRegisteredItem(
-			potions::ExoticPotion::regToExo()
+			potions::exotic::ExoticPotion::regToExo()
 				.get(ingredients.get(0)->javaClassName())
 				.c_str());
 	}
@@ -384,7 +384,7 @@ public:
 	bool testIngredients(
 		const spd::ArrayList<spd::Ref<Item>>& ingredients) override {
 		return ingredients.size() == 1 && ingredients.get(0) != nullptr &&
-		       scrolls::ExoticScroll::regToExo().containsKey(
+		       scrolls::exotic::ExoticScroll::regToExo().containsKey(
 		           ingredients.get(0)->javaClassName());
 	}
 
@@ -402,7 +402,7 @@ public:
 		const spd::Ref<Item> ing = ingredients.get(0);
 		ing->quantity(ing->quantity() - 1);
 		return createRegisteredItem(
-			scrolls::ExoticScroll::regToExo().get(ing->javaClassName()).c_str());
+			scrolls::exotic::ExoticScroll::regToExo().get(ing->javaClassName()).c_str());
 	}
 
 	spd::Ref<Item> sampleOutput(
@@ -411,7 +411,7 @@ public:
 			return nullptr;
 		}
 		return createRegisteredItem(
-			scrolls::ExoticScroll::regToExo()
+			scrolls::exotic::ExoticScroll::regToExo()
 				.get(ingredients.get(0)->javaClassName())
 				.c_str());
 	}
@@ -703,9 +703,9 @@ public:
 			}
 			if (item->isInstanceOf(kSeedName)) {
 				seed = true;
-			} else if (potions::ExoticPotion::regToExo().containsKey(
+			} else if (potions::exotic::ExoticPotion::regToExo().containsKey(
 			               item->javaClassName()) ||
-			           potions::ExoticPotion::regToExo().containsValue(
+			           potions::exotic::ExoticPotion::regToExo().containsValue(
 			               item->javaClassName())) {
 				potion = true;
 			}
@@ -751,9 +751,9 @@ public:
 			}
 			if (item->isInstanceOf(kRunestoneName)) {
 				stone = true;
-			} else if (scrolls::ExoticScroll::regToExo().containsKey(
+			} else if (scrolls::exotic::ExoticScroll::regToExo().containsKey(
 			               item->javaClassName()) ||
-			           scrolls::ExoticScroll::regToExo().containsValue(
+			           scrolls::exotic::ExoticScroll::regToExo().containsValue(
 			               item->javaClassName())) {
 				scroll = true;
 			}
