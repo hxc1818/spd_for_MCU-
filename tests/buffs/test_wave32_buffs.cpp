@@ -534,8 +534,8 @@ void testBerserk() {
 	check(b->attachTo(*Dungeon::hero), "Berserk attaches");
 	check(b->type == buffs::Buff::buffType::POSITIVE, "Berserk is POSITIVE");
 	check(!b->revivePersists, "Berserk does not persist through revive");
-	checkInt(b->icon(), ui::BuffIndicator::NONE,
-	         "BERSERK is not a ported BuffIndicator constant");
+	checkInt(b->icon(), ui::BuffIndicator::BERSERK,
+	         "Berserk uses the ported BERSERK icon");
 
 	checkNear(b->damageFactor(10.0f), 10.0f, "no power -> no damage bonus");
 	checkNear(b->enchantFactor(0.1f), 0.1f, "no talent -> no enchant bonus");
@@ -791,8 +791,8 @@ void testHeroDisguise() {
 	check(d->announced, "HeroDisguise is announced");
 	check(d->type == buffs::Buff::buffType::NEUTRAL,
 	      "HeroDisguise keeps Java's default NEUTRAL type");
-	// DISGUISE is ported now (Wave 50). The other three NONE checks above
-	// (AMULET, BERSERK, MONK_ENERGY) still pin the sentinel for constants
+	// DISGUISE and BERSERK are ported now. The remaining NONE checks above
+	// (AMULET, MONK_ENERGY) still pin the sentinel for constants
 	// ui/BuffIndicator.h genuinely does not carry.
 	checkInt(d->icon(), ui::BuffIndicator::DISGUISE,
 	         "HeroDisguise uses the ported DISGUISE icon");

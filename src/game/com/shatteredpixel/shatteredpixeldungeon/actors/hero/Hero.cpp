@@ -1388,7 +1388,10 @@ bool Hero::actPickUp(HeroAction::PickUp& action) {
 					heap->sprite->drop();
 				}
 
-				// Java: GLog.newLine(); GLog.n(you_cant_have) -- UI.
+				spd_utils::GLog::newLine();
+				spd_utils::GLog::n(messages::Messages::capitalize(
+					messages::Messages::get(heroMessages(), "you_cant_have",
+					                        item->name())));
 				ready();
 			}
 		} else {
@@ -1425,7 +1428,8 @@ bool Hero::actOpenChest(HeroAction::OpenChest& action) {
 			}
 
 			if (noKey) {
-				// Java: GLog.w(Messages.get(this, "locked_chest")).
+				spd_utils::GLog::w(
+					messages::Messages::get(heroMessages(), "locked_chest"));
 				ready();
 				return false;
 			}
@@ -1491,8 +1495,9 @@ bool Hero::actUnlock(HeroAction::Unlock& action) {
 					"com.shatteredpixel.shatteredpixeldungeon.items."
 					"artifacts.SkeletonKey");
 			if (skele != nullptr && !skele->cursed) {
-				// Java: GLog.i(SkeletonKey "locked_with_key") -- GLog
-				// unported.
+				spd_utils::GLog::i(messages::Messages::get(
+					items::artifacts::SkeletonKey::staticMessageClass(),
+					"locked_with_key"));
 				ready();
 				return false;
 			} else {
@@ -1518,7 +1523,8 @@ bool Hero::actUnlock(HeroAction::Unlock& action) {
 			}
 			watabou::noosa::Sample::instance().play(Assets::Sounds::UNLOCK);
 		} else {
-			// Java: GLog.w(locked_door).
+			spd_utils::GLog::w(
+				messages::Messages::get(heroMessages(), "locked_door"));
 			ready();
 		}
 
@@ -1770,7 +1776,10 @@ bool Hero::actAttack(HeroAction::Attack& action) {
 	}
 
 	if (isCharmedBy(*attackTarget_)) {
-		// Java: GLog.w(Messages.get(Charm.class, "cant_attack")).
+		static const messages::MessageClass kCharmMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm",
+			nullptr};
+		spd_utils::GLog::w(messages::Messages::get(&kCharmMsg, "cant_attack"));
 		ready();
 		return false;
 	}
@@ -3590,7 +3599,8 @@ void Hero::damage(int32_t dmg, const Char::DamageSource& src) {
 		std::static_pointer_cast<actors::buffs::Drowsy>(buff(kDrowsy));
 	if (drowsy != nullptr) {
 		drowsy->detach();
-		// Java: GLog.w(Messages.get(this, "pain_resist")) -- GLog unported.
+		spd_utils::GLog::w(
+			messages::Messages::get(heroMessages(), "pain_resist"));
 	}
 
 	// temporarily assign to a float to avoid rounding a bunch

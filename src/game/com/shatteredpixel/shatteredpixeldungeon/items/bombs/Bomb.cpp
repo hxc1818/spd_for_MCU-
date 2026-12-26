@@ -148,13 +148,13 @@ void Bomb::onThrow(int32_t cell) {
 	Item::onThrow(cell);
 }
 
-// Java (:128-136). GLog.w(Messages.get(this, "snuff_fuse")) is text-only and
-// GLog is unported; the fuse is still snuffed before the pickup.
+// Java (:128-136).
 bool Bomb::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	if (fuse != nullptr) {
 		spd::Ref<Fuse> f = fuse;
 		f->snuff();
 		fuse = nullptr;
+		utils::GLog::w(messages::Messages::get(messageClass(), "snuff_fuse"));
 	}
 	return Item::doPickUp(hero, pos);
 }

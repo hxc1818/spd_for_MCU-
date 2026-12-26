@@ -7,8 +7,10 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -49,13 +51,17 @@ bool MagicalSleep::attachTo(Char& target) {
 
 	if (target.alignment == Char::Alignment::ALLY) {
 		if (target.HP == target.HT) {
-			// Java: if (target instanceof Hero) GLog.i(...toohealthy);
-			// GLog is unported -- message only, skipped.
+			if (target.asHero() != nullptr) {
+				utils::GLog::i(
+					messages::Messages::get(messageClass(), "toohealthy"));
+			}
 			detach();
 			return true;
 		}
-		// Java: else if (target instanceof Hero) GLog.i(...fallasleep);
-		// skipped for the same reason.
+		if (target.asHero() != nullptr) {
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "fallasleep"));
+		}
 	}
 
 	// Java: if (target instanceof Mob) ((Mob) target).state = SLEEPING;
@@ -84,8 +90,10 @@ bool MagicalSleep::act() {
 			hero->resting = true;
 		}
 		if (target->HP == target->HT) {
-			// Java: if (target instanceof Hero) GLog.p(...wakeup);
-			// GLog is unported -- message only, skipped.
+			if (target->asHero() != nullptr) {
+				utils::GLog::p(
+					messages::Messages::get(messageClass(), "wakeup"));
+			}
 			detach();
 		}
 	}

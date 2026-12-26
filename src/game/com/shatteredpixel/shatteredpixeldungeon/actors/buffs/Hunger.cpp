@@ -111,14 +111,14 @@ bool Hunger::act() {
 
 			float newLevel = level + (1.0f / hungerDelay);
 			if (newLevel >= STARVING) {
-				// Java: GLog.n(Messages.get(this, "onstarving")) -- GLog is
-				// unported (message only).
+				utils::GLog::n(
+					messages::Messages::get(messageClass(), "onstarving"));
 				hero->damage(1, *this);
 				hero->interrupt();
 				newLevel = STARVING;
 			} else if (newLevel >= HUNGRY && level < HUNGRY) {
-				// Java: GLog.w(...) and the Adventurer's Guide popup
-				// (GameScene.flashForDocument) -- both unported.
+				utils::GLog::w(
+					messages::Messages::get(messageClass(), "onhungry"));
 			}
 			level = newLevel;
 		}
@@ -159,8 +159,7 @@ void Hunger::affectHunger(float energy, bool overrideLimits) {
 			// assignment narrows back to int, so the sum is truncated.
 			WellFed* const fed = static_cast<WellFed*>(wellFed.get());
 			fed->left = truncate(static_cast<float>(fed->left) + energy);
-			// Java: BuffIndicator.refreshHero(); -- the HUD instance is
-			// unported (BuffIndicator.h is constants only).
+			ui::BuffIndicator::refreshHero();
 			return;
 		}
 	}
@@ -182,13 +181,13 @@ void Hunger::affectHunger(float energy, bool overrideLimits) {
 	}
 
 	if (oldLevel < HUNGRY && level >= HUNGRY) {
-		// Java: GLog.w(Messages.get(this, "onhungry")); -- unported.
+		utils::GLog::w(messages::Messages::get(messageClass(), "onhungry"));
 	} else if (oldLevel < STARVING && level >= STARVING) {
-		// Java: GLog.n(Messages.get(this, "onstarving")); -- unported.
+		utils::GLog::n(messages::Messages::get(messageClass(), "onstarving"));
 		target->damage(1, *this);
 	}
 
-	// Java: BuffIndicator.refreshHero(); -- unported.
+	ui::BuffIndicator::refreshHero();
 }
 
 // Java (:169-171).

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "compat/java_math.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/HoldFast.h"
@@ -369,11 +370,12 @@ void Combo::hit(Char& enemy) {
 
 	if (getHighestMove().has_value()) {
 		// Java: ActionIndicator.setAction(this);
-		// Badges.validateMasteryCombo(count);
-		// GLog.p(Messages.get(this, "combo", count)); -- unported UI/meta.
+		Badges::validateMasteryCombo(count);
+		utils::GLog::p(
+			messages::Messages::get(messageClass(), "combo", count));
 	}
 
-	// Java: BuffIndicator.refreshHero(); -- unported UI.
+	ui::BuffIndicator::refreshHero();
 }
 
 // Java (:119-121).

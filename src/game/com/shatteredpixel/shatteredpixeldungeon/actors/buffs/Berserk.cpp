@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/Random.h"
@@ -373,14 +374,13 @@ void Berserk::doAction() {
 		startBerserking();
 		// Java: ActionIndicator.clearAction(this); -- unported UI.
 	} else {
-		// Java: GLog.w(Messages.get(this, "no_seal")); -- unported UI.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_seal"));
 	}
 }
 
-// Java (:311-314): BuffIndicator.BERSERK (40) is not in the ported constants,
-// and ui/BuffIndicator.h is read-only in this wave.
+// Java (:311-314).
 int32_t Berserk::icon() {
-	return ui::BuffIndicator::NONE;
+	return ui::BuffIndicator::BERSERK;
 }
 
 // Java (:316-327).
