@@ -1,6 +1,7 @@
 // SPD-MCU -- port of ...items.stones.StoneOfIntuition. See StoneOfIntuition.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/StoneOfIntuition.h"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -191,7 +192,6 @@ void StoneOfIntuition::onItemSelected(Item& item) {
 			guessBtn_->icon(
 				spd::makeRef<sprites::ItemSprite>(target_.get()));
 			guessBtn_->enable(false);
-			guessBtn_->setRect(0.0f, 80.0f, static_cast<float>(kWidth), 20.0f);
 			guessBtn_->setOnClick([this]() {
 				stone_->useAnimation();
 				if (!curGuess_.empty() &&
@@ -230,7 +230,6 @@ void StoneOfIntuition::onItemSelected(Item& item) {
 				curGuess_.clear();
 				hide();
 			});
-			add(guessBtn_);
 
 			float top = body->bottom() + 5.0f;
 			float left = 0.0f;
@@ -276,6 +275,7 @@ void StoneOfIntuition::onItemSelected(Item& item) {
 				sprites::ItemSpriteSheet::Icons::ensureFilm();
 
 			int placed = 0;
+			float maxIconBottom = top;
 			for (const std::string& clsName : candidates) {
 				spd::Bundlable* const raw = spd::newInstance(clsName.c_str());
 				if (raw == nullptr) {
@@ -304,6 +304,7 @@ void StoneOfIntuition::onItemSelected(Item& item) {
 				             static_cast<float>(kBtnSize),
 				             static_cast<float>(kBtnSize));
 				add(btn);
+				maxIconBottom = std::max(maxIconBottom, btn->bottom());
 
 				++placed;
 				if (rows == 2 && placed == (count + 1) / 2) {
@@ -315,7 +316,10 @@ void StoneOfIntuition::onItemSelected(Item& item) {
 				}
 			}
 
-			resize(kWidth, 100);
+			const float guessY = std::max(80.0f, maxIconBottom + 4.0f);
+			guessBtn_->setRect(0.0f, guessY, static_cast<float>(kWidth), 20.0f);
+			add(guessBtn_);
+			resize(kWidth, static_cast<int>(guessBtn_->bottom()));
 		}
 
 		void selectGuess(const std::string& clsName,

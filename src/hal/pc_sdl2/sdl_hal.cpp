@@ -670,10 +670,31 @@ void hal_display_invalidate(int y0, int y1) {
  * 0xAARRGGBB, one row at a time from the top. SDL hands back ARGB8888, whose
  * 32-bit value is exactly 0xAARRGGBB on every endianness, but its rows are
  * padded to the surface pitch, so the copy below walks rows. Headless/dummy
- * runs have no renderer and get HAL_ERR_IO instead of a crash. */
+ * runs have no renderer and read back directly from the software RGB565
+ * framebuffer `g_fb` so replay capture works without opening a window. */
 int hal_pc_capture_argb(std::uint32_t* out, int width, int height) {
 	if (!out || width <= 0 || height <= 0) return HAL_ERR_INVAL;
-	if (g_headless || !g_renderer) return HAL_ERR_IO;
+	if (g_headless || !g_renderer) {
+		if (!g_disp_init || !g_fb) return HAL_ERR_IO;
+		memset(out, 0, (size_t)width * (size_t)height * sizeof(std::uint32_t));
+		const int copyW = (width < g_disp_w) ? width : g_disp_w;
+		const int copyH = (height < g_disp_h) ? height : g_disp_h;
+		for (int y = 0; y < copyH; ++y) {
+			const uint16_t* srcRow = g_fb + (size_t)y * (size_t)g_disp_w;
+			std::uint32_t* dstRow = out + (size_t)y * (size_t)width;
+			for (int x = 0; x < copyW; ++x) {
+				const uint16_t p = srcRow[x];
+				const std::uint32_t r5 = (p >> 11) & 0x1Fu;
+				const std::uint32_t g6 = (p >> 5) & 0x3Fu;
+				const std::uint32_t b5 = p & 0x1Fu;
+				const std::uint32_t r8 = (r5 << 3) | (r5 >> 2);
+				const std::uint32_t g8 = (g6 << 2) | (g6 >> 4);
+				const std::uint32_t b8 = (b5 << 3) | (b5 >> 2);
+				dstRow[x] = 0xFF000000u | (r8 << 16) | (g8 << 8) | b8;
+			}
+		}
+		return HAL_OK;
+	}
 
 	int targetW = 0;
 	int targetH = 0;
