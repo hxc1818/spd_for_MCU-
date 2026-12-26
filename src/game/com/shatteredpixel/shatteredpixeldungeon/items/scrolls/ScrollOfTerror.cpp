@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -108,15 +109,16 @@ void ScrollOfTerror::doRead() {
 		}
 	}
 
-	// Java's switch only feeds GLog (Messages "none"/"one"/"many"), which is
-	// unported. The count is still Java's; `affected` would be its name.
 	switch (count) {
 	case 0:
+		utils::GLog::i(messages::Messages::get(messageClass(), "none"));
 		break;
 	case 1:
-		(void)affected;
+		utils::GLog::i(
+			messages::Messages::get(messageClass(), "one", affected->name()));
 		break;
 	default:
+		utils::GLog::i(messages::Messages::get(messageClass(), "many"));
 		break;
 	}
 

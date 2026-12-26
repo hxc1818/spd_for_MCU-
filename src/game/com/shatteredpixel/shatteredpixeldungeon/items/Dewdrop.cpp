@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -170,8 +171,8 @@ bool Dewdrop::consumeDew(int32_t quantity, actors::hero::Hero* hero,
 			// hero.sprite.showStatusWithIcon(...) -- sprite layer.
 		}
 	} else if (!force) {
-		// Java: GLog.i( Messages.get(Dewdrop.class, "already_full") );
-		// The message log is unported; the boolean result is the real state.
+		utils::GLog::i(
+			messages::Messages::get(staticMessageClass(), "already_full"));
 		return false;
 	}
 

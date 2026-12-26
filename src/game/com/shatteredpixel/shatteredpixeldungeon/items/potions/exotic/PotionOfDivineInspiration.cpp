@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -161,8 +162,8 @@ void PotionOfDivineInspiration::drink(actors::hero::Hero* hero) {
 		}
 
 		if (allBoosted) {
-			// Java (:88): GLog.w(Messages.get(this, "no_more_points")) -- UI
-			// log only; the early return is real.
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "no_more_points"));
 			return;
 		}
 	}
@@ -238,8 +239,9 @@ void PotionOfDivineInspiration::boostTier(actors::hero::Hero& hero,
 
 	// Java (:181-188): the unspent-talents scan only sets StatusPane's blink
 	// and WndHero's last index -- UI state, unported.
-	// Java (:190-204): GameScene.showlevelUpStars(), Sample, Flare and GLog --
+	// Java (:190-204): GameScene.showlevelUpStars(), Sample, and Flare --
 	// UI/audio/VFX only.
+	utils::GLog::p(messages::Messages::get(staticMessageClass(), "bonus"));
 
 	if (!anonymous) {
 		// Java (:206): Catalog.countUse( PotionOfDivineInspiration.class ) --

@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Waterskin.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -93,7 +94,7 @@ void Ankh::execute(actors::hero::Hero* hero, const spd::String& action) {
 		if (waterskin != nullptr) {
 			blessed = true;
 			waterskin->empty();
-			// Java: GLog.p( Messages.get(this, "bless") ); -- log only.
+			utils::GLog::p(messages::Messages::get(messageClass(), "bless"));
 			hero->spend(1.0f);
 			hero->busy();
 			// Java: Sample.INSTANCE.play(Assets.Sounds.DRINK);

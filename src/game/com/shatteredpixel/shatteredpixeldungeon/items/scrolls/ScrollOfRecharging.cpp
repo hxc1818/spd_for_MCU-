@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -75,7 +76,7 @@ void ScrollOfRecharging::doRead() {
 	charge(*curUser);
 
 	// Sample READ/CHARGEUP -- audio.
-	// GLog.i(Messages.get(this, "surge")) -- the message log.
+	utils::GLog::i(messages::Messages::get(messageClass(), "surge"));
 	// SpellSprite.show(curUser, SpellSprite.CHARGE) -- VFX.
 
 	// Java's identify() is Item's final no-arg form; Scroll only overrides

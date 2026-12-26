@@ -9,10 +9,12 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Game.h"
 
 namespace spd {
@@ -57,9 +59,8 @@ void ScrollOfPassage::doRead() {
 	}
 
 	if (!Dungeon::interfloorTeleportAllowed()) {
-		// GLog.w(Messages.get(ScrollOfTeleportation.class, "no_tele")) --
-		// the message log is unported. The text stays reachable through
-		// Messages by the class chain.
+		utils::GLog::w(messages::Messages::get(
+			ScrollOfTeleportation::staticMessageClass(), "no_tele"));
 		return;
 	}
 

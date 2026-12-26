@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
@@ -176,7 +177,10 @@ bool ScrollOfTeleportation::teleportToLocation(actors::Char& ch, int pos) {
 	if (spd::game::com::watabou::utils::PathFinder::distance[
 			static_cast<size_t>(ch.pos)] == INT32_MAX ||
 	    badTarget || (occupant != nullptr && occupant != &ch)) {
-		// GLog.w(Messages.get(this, "cant_reach")) -- the message log.
+		if (isHero(ch)) {
+			utils::GLog::w(
+				messages::Messages::get(staticMessageClass(), "cant_reach"));
+		}
 		return false;
 	}
 
@@ -215,7 +219,8 @@ bool ScrollOfTeleportation::teleportChar(actors::Char& ch,
 
 	if (actors::Char::hasProp(&ch, actors::Char::Property::IMMOVABLE) ||
 	    ch.isImmune(actors::Char::DamageSource(sourceClassName))) {
-		// GLog.w(Messages.get(this, "no_tele")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "no_tele"));
 		return false;
 	}
 
@@ -229,7 +234,8 @@ bool ScrollOfTeleportation::teleportChar(actors::Char& ch,
 	} while (pos == -1 || boolAt(level.secret, pos, "secret") != 0);
 
 	if (pos == -1) {
-		// GLog.w(Messages.get(this, "no_tele")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "no_tele"));
 		return false;
 	}
 
@@ -238,7 +244,7 @@ bool ScrollOfTeleportation::teleportChar(actors::Char& ch,
 	detachRoots(ch);
 
 	if (isHero(ch)) {
-		// GLog.i(Messages.get(this, "tele")) -- the message log.
+		utils::GLog::i(messages::Messages::get(staticMessageClass(), "tele"));
 		Dungeon::observe();
 		scenes::GameScene::updateFog();
 		if (Dungeon::hero) {
@@ -397,7 +403,7 @@ bool ScrollOfTeleportation::teleportPreferringUnseen(
 		}
 	}
 
-	// GLog.i(Messages.get(this, "tele")) -- the message log.
+	utils::GLog::i(messages::Messages::get(staticMessageClass(), "tele"));
 	appear(hero, pos);
 	level.occupyCell(hero);
 	detachRoots(hero);
@@ -421,7 +427,8 @@ bool ScrollOfTeleportation::teleportInNonRegularLevel(actors::Char& ch,
 	levels::Level& level = requireLevel();
 
 	if (actors::Char::hasProp(&ch, actors::Char::Property::IMMOVABLE)) {
-		// GLog.w(Messages.get(this, "no_tele")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "no_tele"));
 		return false;
 	}
 
@@ -468,7 +475,8 @@ bool ScrollOfTeleportation::teleportInNonRegularLevel(actors::Char& ch,
 	} else if (!visibleValid.empty()) {
 		pos = *spd::game::com::watabou::utils::Random::element(visibleValid);
 	} else {
-		// GLog.w(Messages.get(this, "no_tele")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "no_tele"));
 		return false;
 	}
 
@@ -477,7 +485,7 @@ bool ScrollOfTeleportation::teleportInNonRegularLevel(actors::Char& ch,
 	detachRoots(ch);
 
 	if (isHero(ch)) {
-		// GLog.i(Messages.get(this, "tele")) -- the message log.
+		utils::GLog::i(messages::Messages::get(staticMessageClass(), "tele"));
 		Dungeon::observe();
 		scenes::GameScene::updateFog();
 		if (Dungeon::hero) {

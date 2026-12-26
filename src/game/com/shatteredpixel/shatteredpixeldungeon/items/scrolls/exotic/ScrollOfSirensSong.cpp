@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -162,8 +163,8 @@ void ScrollOfSirensSong::onCellSelected(std::optional<int32_t> cell) {
 	}
 
 	if (target == nullptr && !anonymous && !identifiedByUse) {
-		// GLog.w(Messages.get(ScrollOfSirensSong.class, "cancel")) --
-		// message log.
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "cancel"));
 		return;
 	}
 
@@ -215,8 +216,8 @@ void ScrollOfSirensSong::onCellSelected(std::optional<int32_t> cell) {
 		}
 		// target.sprite.centerEmitter().burst(Speck.HEART, 10) -- VFX.
 	} else {
-		// GLog.w(Messages.get(ScrollOfSirensSong.class, "no_target")) --
-		// message log.
+		utils::GLog::w(
+			messages::Messages::get(staticMessageClass(), "no_target"));
 	}
 
 	if (!identifiedByUse) {

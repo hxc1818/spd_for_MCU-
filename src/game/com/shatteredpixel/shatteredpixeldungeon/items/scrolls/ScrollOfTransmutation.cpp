@@ -37,6 +37,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -506,7 +507,7 @@ void ScrollOfTransmutation::onItemSelected(Item& item) {
 
 	if (result == nullptr) {
 		// This shouldn't ever trigger (Java comment).
-		// GLog.n(Messages.get(this, "nothing")) -- the message log.
+		utils::GLog::n(messages::Messages::get(messageClass(), "nothing"));
 		if (curItem == nullptr || curUser == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",
@@ -608,8 +609,8 @@ void ScrollOfTransmutation::onItemSelected(Item& item) {
 			Statistics::itemTypesDiscovered.add(cls);
 		}
 	}
-	// Transmuting.show(), the Speck CHANGE particles and GLog.p() --
-	// VFX and the message log.
+	// Transmuting.show() and the Speck CHANGE particles -- VFX only.
+	utils::GLog::p(messages::Messages::get(messageClass(), "morph"));
 }
 
 // Java (:157-201).

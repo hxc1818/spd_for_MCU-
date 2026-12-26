@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -101,7 +102,7 @@ void ScrollOfRetribution::doRead() {
 	const float power = spd::Math::min(4.0f, 4.45f * hpPercent);
 
 	// Sample BLAST -- audio.
-	// GLog.i(Messages.get(this, "blast")) -- the message log.
+	utils::GLog::i(messages::Messages::get(messageClass(), "blast"));
 
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(

@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Weakness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRetribution.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
@@ -91,7 +92,8 @@ void ScrollOfPsionicBlast::doRead() {
 	detach(&curUser->belongings.backpack);
 	scenes::GameScene::flash(static_cast<int>(0x80FFFFFFu));
 	// Sample.INSTANCE.play(Assets.Sounds.BLAST) -- audio.
-	// GLog.i(Messages.get(ScrollOfRetribution.class, "blast")) -- message log.
+	utils::GLog::i(messages::Messages::get(
+		ScrollOfRetribution::staticMessageClass(), "blast"));
 
 	if (Dungeon::level == nullptr) {
 		spd::throwJavaException(
