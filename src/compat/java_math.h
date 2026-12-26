@@ -48,8 +48,12 @@ constexpr double E  = 2.7182818284590452354;
 // --- int/long -----------------------------------------------
 inline int   min(int a, int b) { return a < b ? a : b; }
 inline long  min(long a, long b) { return a < b ? a : b; }
+inline long  min(long a, int b) { return a < static_cast<long>(b) ? a : static_cast<long>(b); }
+inline long  min(int a, long b) { return static_cast<long>(a) < b ? static_cast<long>(a) : b; }
 inline int   max(int a, int b) { return a > b ? a : b; }
 inline long  max(long a, long b) { return a > b ? a : b; }
+inline long  max(long a, int b) { return a > static_cast<long>(b) ? a : static_cast<long>(b); }
+inline long  max(int a, long b) { return static_cast<long>(a) > b ? static_cast<long>(a) : b; }
 
 // Java's Math.min/max(float|double) are NOT a plain comparison: a NaN
 // argument wins (the result is NaN), and the signed zero follows the JDK's

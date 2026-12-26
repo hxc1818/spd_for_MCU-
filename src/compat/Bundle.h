@@ -23,6 +23,7 @@
 
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "compat/json.h"
@@ -284,6 +285,24 @@ public:
 
     void putIntArray(const char* key, const int* values, size_t count);
     void putIntArray(const char* key, const std::vector<int>& values);
+    template <typename T,
+              typename std::enable_if<std::is_same<T, int32_t>::value &&
+                                          !std::is_same<int32_t, int>::value,
+                                      int>::type = 0>
+    void putIntArray(const char* key, const T* values, size_t count) {
+        std::vector<int> tmp(count);
+        for (size_t i = 0; i < count; ++i) {
+            tmp[i] = static_cast<int>(values[i]);
+        }
+        putIntArray(key, tmp);
+    }
+    template <typename T,
+              typename std::enable_if<std::is_same<T, int32_t>::value &&
+                                          !std::is_same<int32_t, int>::value,
+                                      int>::type = 0>
+    void putIntArray(const char* key, const std::vector<T>& values) {
+        putIntArray(key, values.data(), values.size());
+    }
     void putLongArray(const char* key, const int64_t* values, size_t count);
     void putFloatArray(const char* key, const float* values, size_t count);
     void putFloatArray(const char* key, const std::vector<float>& values);

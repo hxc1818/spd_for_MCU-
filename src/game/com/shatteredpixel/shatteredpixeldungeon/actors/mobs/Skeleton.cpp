@@ -182,7 +182,7 @@ void Skeleton::die() {
 					        hero::Talent::SHIELD_OF_LIGHT);
 				damage -= Random::NormalIntRange(min, 2 * min);
 				damage -= Random::NormalIntRange(min, 2 * min);  // twice
-				damage = std::max(damage, 0);
+				damage = std::max<int32_t>(damage, 0);
 			} else if (ch == Dungeon::hero.get() &&
 			           Dungeon::hero->heroClass != hero::HeroClass::CLERIC &&
 			           Dungeon::hero->hasTalent(

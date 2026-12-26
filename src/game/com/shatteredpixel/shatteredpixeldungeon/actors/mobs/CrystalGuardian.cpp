@@ -282,7 +282,7 @@ int32_t CrystalGuardian::defenseProc(Char* enemy, int32_t damage) {
 				spd::String(std::to_string(damage)),
 				effects::FloatingText::PHYS_DMG_NO_BLOCK);
 		}
-		HP = std::max(1, HP - damage);
+		HP = std::max<int32_t>(1, HP - damage);
 		damage = -1;
 	}
 	return Mob::defenseProc(enemy, damage);

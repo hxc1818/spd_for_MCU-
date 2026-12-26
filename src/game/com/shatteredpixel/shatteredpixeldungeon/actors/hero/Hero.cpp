@@ -548,7 +548,7 @@ void Hero::updateHT(bool boostHP) {
 	}
 
 	if (boostHP) {
-		HP += std::max(HT - curHT, 0);
+		HP += std::max<int32_t>(HT - curHT, 0);
 	}
 	HP = std::min(HP, HT);
 }
