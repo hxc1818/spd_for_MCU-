@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -103,7 +104,7 @@ void SmokeBomb::explode(int32_t cell) {
 				"NullPointerException",
 				"SmokeBomb::explode: Blob.seed returned null");
 		}
-		actors::Actor::add(gas);
+		scenes::GameScene::add(gas);
 		centerVolume -= 40;
 	}
 
@@ -117,7 +118,7 @@ void SmokeBomb::explode(int32_t cell) {
 				"NullPointerException",
 				"SmokeBomb::explode: Blob.seed returned null");
 		}
-		actors::Actor::add(gas);
+		scenes::GameScene::add(gas);
 	}
 }
 

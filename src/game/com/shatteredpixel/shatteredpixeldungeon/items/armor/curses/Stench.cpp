@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ToxicGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/curses/GlyphCurseSupport.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -68,9 +69,7 @@ int Stench::proc(Armor& armor, actors::Char& attacker, actors::Char& defender,
 				"NullPointerException",
 				"Stench::proc: Blob.seed returned null");
 		}
-		// GameScene.add(gas)'s real half is the scheduler insert; the blob
-		// sprite is rendering.
-		actors::Actor::add(gas);
+		scenes::GameScene::add(gas);
 	}
 
 	// Linker anchor, not a call: see kLinkToxicGas.

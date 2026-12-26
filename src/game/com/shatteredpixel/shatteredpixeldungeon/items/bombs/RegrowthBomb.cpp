@@ -36,6 +36,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/plants/generated_plants.generated.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -277,7 +278,7 @@ void RegrowthBomb::explode(int32_t cell) {
 				"NullPointerException",
 				"RegrowthBomb::explode: Blob.seed returned null");
 		}
-		actors::Actor::add(gas);
+		scenes::GameScene::add(gas);
 	}
 
 	// Java: int plants = Random.chances(new float[]{0, 0, 2, 1}); (:90)

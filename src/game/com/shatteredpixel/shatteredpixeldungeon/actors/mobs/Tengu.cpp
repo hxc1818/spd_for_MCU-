@@ -377,10 +377,9 @@ const spd::Class* shockerBlobClass() {
 	return classOf(kShockerBlob, "Tengu.ShockerAbility");
 }
 
-// Java: GameScene.add(blob) -- Actor.add plus a blob sprite. The sprite half is
-// rendering-only and unported (DM300.cpp's addGas precedent).
+// Java: GameScene.add(blob) -- Actor.add plus a blob sprite.
 void addGas(const spd::Ref<blobs::Blob>& gas) {
-	Actor::add(gas);
+	scenes::GameScene::add(gas);
 }
 
 // Java: fields are read and written through plain array indexing; these wrappers

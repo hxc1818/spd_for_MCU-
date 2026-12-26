@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/MetalShard.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -63,9 +64,9 @@ spd::Ref<blobs::CorrosiveGas> (*volatile const kLinkCorrosiveGas)() = []() {
 //   Actor.add(gas);
 //   if (scene != null) scene.addBlobSprite(gas);
 // The sprite half is rendering-only; Actor.add is the scheduler half, exactly
-// like DM200.cpp's addGas().
+// Java: GameScene.add(blob) -- Actor.add plus a blob sprite.
 void addGas(const spd::Ref<blobs::Blob>& gas) {
-	Actor::add(gas);
+	scenes::GameScene::add(gas);
 }
 
 // Java: Blob.seed(cell, amount, CorrosiveGas.class).setStrength(8) -- the

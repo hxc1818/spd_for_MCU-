@@ -700,10 +700,10 @@ void CityBossLevel::unseal() {
 	}
 
 	Level::set(bottomDoor, Terrain::DOOR);
-	// Java: GameScene.updateMap(bottomDoor) -- rendering only.
+	scenes::GameScene::updateMap(bottomDoor);
 
 	Level::set(topDoor, Terrain::DOOR);
-	// Java: GameScene.updateMap(topDoor) -- rendering only.
+	scenes::GameScene::updateMap(topDoor);
 
 	// Java: if (Imp.Quest.earnedShop()) spawnShop();
 	// Imp and ImpShopRoom are unported: no quest state exists in this build

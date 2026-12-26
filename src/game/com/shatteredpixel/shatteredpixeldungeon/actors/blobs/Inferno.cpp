@@ -192,7 +192,7 @@ void Inferno::evolve() {
 					// GameScene::add(Blob) is not in the M1 port: Actor::add
 					// is its scheduler half, the sprite half is rendering-only
 					// (DM200.cpp's addGas note).
-					Actor::add(Blob::seed(cell, 4, fireClass));
+					scenes::GameScene::add(Blob::seed(cell, 4, fireClass));
 				}
 			}
 		}

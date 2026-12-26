@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -125,7 +126,7 @@ void FrostBomb::explode(int32_t cell) {
 				"NullPointerException",
 				"FrostBomb::explode: Blob.seed returned null");
 		}
-		actors::Actor::add(gas);
+		scenes::GameScene::add(gas);
 
 		// Java: Char ch = Actor.findChar(i);
 		//       if (ch != null) Buff.affect(ch, Frost.class, 2f); (:54-57)

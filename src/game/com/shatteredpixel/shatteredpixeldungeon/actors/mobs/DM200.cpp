@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DM200Sprite.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -55,10 +56,9 @@ const bool kRegistered = SPD_REGISTER_CLASS(
 //   Actor.add(gas);
 //   if (scene != null) scene.addBlobSprite(gas);
 // GameScene::add(Blob) is not in the M1 GameScene port. Actor.add is the
-// scheduler half; addBlobSprite is rendering-only and the sprite layer is
-// unported, so it has no headless state to update.
+// Java: GameScene.add(blob) -- Actor.add plus a blob sprite.
 void addGas(const spd::Ref<blobs::Blob>& gas) {
-	Actor::add(gas);
+	scenes::GameScene::add(gas);
 }
 
 // The registry entry for ToxicGas lives in ToxicGas.cpp together with its

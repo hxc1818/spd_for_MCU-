@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -117,7 +118,7 @@ void ScrollOfMagicMapping::doRead() {
 		}
 	}
 
-	// GameScene.updateFog() -- rendering.
+	scenes::GameScene::updateFog();
 	// Java: GLog.i( Messages.get(this, "layout") );
 	utils::GLog::i(messages::Messages::get(messageClass(), "layout"));
 	if (noticed) {

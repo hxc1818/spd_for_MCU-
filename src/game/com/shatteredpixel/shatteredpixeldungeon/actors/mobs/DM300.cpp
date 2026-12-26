@@ -367,10 +367,9 @@ const spd::Class* toxicGasClass() {
 //   Actor.add(gas);
 //   if (scene != null) scene.addBlobSprite(gas);
 // GameScene::add(Blob) is not in the M1 GameScene port. Actor.add is the
-// scheduler half; addBlobSprite is rendering-only and the sprite layer is
-// unported, so it has no headless state to update (DM200.cpp precedent).
+// Java: GameScene.add(blob) -- Actor.add plus a blob sprite.
 void addGas(const spd::Ref<blobs::Blob>& gas) {
-	Actor::add(gas);
+	scenes::GameScene::add(gas);
 }
 
 // Java's anonymous `new Actor()` in ventGas (:381-400). It is scheduled just

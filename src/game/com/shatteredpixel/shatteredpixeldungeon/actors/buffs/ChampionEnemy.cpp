@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/glyphs/AntiMagic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -357,9 +358,12 @@ void ChampionEnemy::Blazing::detach() {
 						"ChampionEnemy$Blazing::detach: Fire is not "
 						"registered");
 				}
-				// Java: GameScene.add(Blob.seed(cell, 2, Fire.class)); -- the
-				// blob is seeded, only the scene sprite is skipped.
-				blobs::Blob::seed(cell, 2, fire);
+				// Java: GameScene.add(Blob.seed(cell, 2, Fire.class));
+				const spd::Ref<blobs::Blob> gas =
+					blobs::Blob::seed(cell, 2, fire);
+				if (gas != nullptr) {
+					scenes::GameScene::add(gas);
+				}
 			}
 		}
 	}

@@ -359,11 +359,7 @@ void Spinner::applyWebToCell(int cell) {
 	// Java: GameScene.add(Blob) (GameScene.java:1147-1152):
 	//   Actor.add(gas);
 	//   if (scene != null) scene.addBlobSprite(gas);
-	Actor::add(web);
-	if (scenes::GameScene::scene != nullptr) {
-		// Java: scene.addBlobSprite(gas) -- rendering only; the sprite and
-		// BlobEmitter are unported. The scheduler half above is the gameplay.
-	}
+	scenes::GameScene::add(web);
 }
 
 // Java: private int left(int direction) (:212-214).

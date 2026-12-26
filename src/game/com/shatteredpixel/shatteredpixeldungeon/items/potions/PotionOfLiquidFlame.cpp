@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Fire.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -111,8 +112,7 @@ void PotionOfLiquidFlame::shatter(int32_t cell) {
 				"NullPointerException",
 				"PotionOfLiquidFlame::shatter: Blob.seed returned null");
 		}
-		// The blob sprite is VFX and skipped; scheduling the blob is real.
-		actors::Actor::add(gas);
+		scenes::GameScene::add(gas);
 	}
 }
 

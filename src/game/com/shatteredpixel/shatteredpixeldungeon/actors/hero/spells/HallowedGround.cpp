@@ -443,7 +443,11 @@ void HallowedGround::onTargetSelected(items::artifacts::HolyTome& tome,
 				// CellEmitter.get(i).burst(LeafParticle.LEVEL_SPECIFIC, 2)
 				// -- VFX only.
 			}
-			blobs::Blob::seed(i, 20, hallowedTerrainClass(), level);
+			const spd::Ref<blobs::Blob> gas =
+				blobs::Blob::seed(i, 20, hallowedTerrainClass(), level);
+			if (gas != nullptr) {
+				scenes::GameScene::add(gas);
+			}
 			// CellEmitter.get(i).burst(ShaftParticle.FACTORY, 2) -- VFX only.
 
 			Char* const ch = Actor::findChar(i);

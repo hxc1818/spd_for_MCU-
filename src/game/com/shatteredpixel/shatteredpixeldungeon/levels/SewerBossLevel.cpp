@@ -30,6 +30,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossEntranceRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/SewerBossExitRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/standard/StandardRoom.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Point.h"
 #include "game/com/watabou/utils/Random.h"
@@ -286,7 +287,8 @@ void SewerBossLevel::seal() {
 	Statistics::qualifiedForBossChallengeBadge = true;
 
 	Level::set(entrance(), Terrain::WATER);
-	// unported: GameScene.updateMap(entrance()); GameScene.ripple(entrance()).
+	scenes::GameScene::updateMap(entrance());
+	scenes::GameScene::ripple(entrance());
 	// Java's Music.INSTANCE.play(SEWERS_BOSS, true) render-thread callback runs
 	// inline here (there is no render thread in the port).
 	Music::instance().play(Assets::Music::SEWERS_BOSS, true);
@@ -306,8 +308,8 @@ void SewerBossLevel::unseal() {
 	actors::buffs::Buff::detach(Dungeon::hero, kLockedFloor);
 
 	Level::set(entrance(), Terrain::ENTRANCE);
-	// unported: GameScene.updateMap(entrance()). Java's render-thread Music
-	// fadeOut(5f, -> end()) callback is armed inline instead.
+	scenes::GameScene::updateMap(entrance());
+	// Java's render-thread Music fadeOut(5f, -> end()) callback is armed inline instead.
 	Music::instance().fadeOut(5.0f, spd::makeRef<EndMusicCallback>());
 }
 

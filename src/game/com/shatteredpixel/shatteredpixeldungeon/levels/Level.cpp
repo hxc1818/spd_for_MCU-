@@ -1931,7 +1931,7 @@ spd::Ref<plants::Plant> Level::plant(plants::Plant::Seed& seed, int pos) {
 // Java: public void uproot(int pos) (:1095-1098)
 void Level::uproot(int pos) {
 	plants.remove(pos);
-	// Java: GameScene.updateMap(pos) -- rendering only, no headless state.
+	scenes::GameScene::updateMap(pos);
 }
 
 // Java: public Trap setTrap(Trap trap, int pos) (:1100-1109)
@@ -1946,14 +1946,14 @@ spd::Ref<traps::Trap> Level::setTrap(spd::Ref<traps::Trap> trap, int pos) {
 	}
 	trap->set(pos);
 	traps.put(pos, trap);
-	// Java: GameScene.updateMap(pos) -- rendering only.
+	scenes::GameScene::updateMap(pos);
 	return trap;
 }
 
 // Java: public void disarmTrap(int pos) (:1111-1114)
 void Level::disarmTrap(int pos) {
 	set(pos, Terrain::INACTIVE_TRAP);
-	// Java: GameScene.updateMap(pos) -- rendering only.
+	scenes::GameScene::updateMap(pos);
 }
 
 // Java: public void discover(int cell) (:1116-1122)
@@ -1970,7 +1970,7 @@ void Level::discover(int cell) {
 			trap->reveal();
 		}
 	}
-	// Java: GameScene.updateMap(cell) -- rendering only.
+	scenes::GameScene::updateMap(cell);
 }
 
 // Java: public boolean setCellToWater(boolean includeTraps, int cell)
@@ -2007,14 +2007,14 @@ bool Level::setCellToWater(bool includeTraps, int cell) {
 	    terr == Terrain::HIGH_GRASS || terr == Terrain::FURROWED_GRASS ||
 	    terr == Terrain::EMPTY_DECO) {
 		set(cell, Terrain::WATER);
-		// Java: GameScene.updateMap(cell) -- rendering only.
+		scenes::GameScene::updateMap(cell);
 		return true;
 	} else if (includeTraps &&
 	           (terr == Terrain::SECRET_TRAP || terr == Terrain::TRAP ||
 	            terr == Terrain::INACTIVE_TRAP)) {
 		set(cell, Terrain::WATER);
 		traps.remove(cell);
-		// Java: GameScene.updateMap(cell) -- rendering only.
+		scenes::GameScene::updateMap(cell);
 		return true;
 	}
 

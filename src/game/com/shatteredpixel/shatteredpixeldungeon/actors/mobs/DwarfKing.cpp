@@ -1128,10 +1128,14 @@ bool DwarfKing::Summoning::act() {
 			const spd::Ref<Mob> m(static_cast<Mob*>(raw));
 			m->pos = pos;
 			m->maxLvl = -2;
-			// Java: GameScene.add(m). The gameplay half is level.mobs.add +
-			// Actor.add (the scene's sprite add is VFX).
-			level.mobs.add(m);
-			Actor::add(m);
+			// Java: GameScene.add(m). Keep the headless fallback identical when
+			// no GameScene is live so unit tests run without deferred scheduling.
+			if (scenes::GameScene::scene != nullptr) {
+				scenes::GameScene::add(m);
+			} else {
+				level.mobs.add(m);
+				Actor::add(m);
+			}
 			level.occupyCell(*m);
 			m->state = m->HUNTING;
 			if (asDwarfKing(target, "DwarfKing.Summoning::act()")->phase ==

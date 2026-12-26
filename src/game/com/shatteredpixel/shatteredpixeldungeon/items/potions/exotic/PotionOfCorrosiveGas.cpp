@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/CorrosiveGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -111,7 +112,7 @@ void PotionOfCorrosiveGas::shatter(int32_t cell) {
 			}
 			static_cast<actors::blobs::CorrosiveGas*>(gas.get())
 				->setStrength(2 + Dungeon::scalingDepth() / 5);
-			actors::Actor::add(gas);
+			scenes::GameScene::add(gas);
 		} else {
 			// Java (:56): centerVolume += 25;
 			centerVolume += 25;
@@ -129,7 +130,7 @@ void PotionOfCorrosiveGas::shatter(int32_t cell) {
 	}
 	static_cast<actors::blobs::CorrosiveGas*>(center.get())
 		->setStrength(2 + Dungeon::scalingDepth() / 5);
-	actors::Actor::add(center);
+	scenes::GameScene::add(center);
 }
 
 // ---------------------------------------------------------------------------

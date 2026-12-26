@@ -270,7 +270,7 @@ void ChaoticCenser::GasSpewer::set(int32_t cell, const spd::Class* gas,
 // Java (:254-271).
 bool ChaoticCenser::GasSpewer::act() {
 	if (depth == Dungeon::depth && branch == Dungeon::branch) {
-		actors::Actor::add(
+		scenes::GameScene::add(
 			actors::blobs::Blob::seed(targetCell, gasQuantity, gasType));
 
 		// corrosion starts at the same level as potion of corrosive gas

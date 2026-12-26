@@ -12,6 +12,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuickBag.h"
 
 namespace spd {
 namespace game {
@@ -61,9 +63,9 @@ void Bag::execute(actors::hero::Hero* hero, const spd::String& action) {
 	Item::execute(hero, action);
 
 	if (action.equals(AC_OPEN) && !items.isEmpty()) {
-		// Java: GameScene.show(new WndQuickBag(this)). WndQuickBag is ported
-		// (windows/WndQuickBag.*) but this branch is not wired to show it, and
-		// the headless core has no scene.
+		if (scenes::GameScene::scene != nullptr) {
+			scenes::GameScene::show(spd::makeRef<windows::WndQuickBag>(this));
+		}
 	}
 }
 

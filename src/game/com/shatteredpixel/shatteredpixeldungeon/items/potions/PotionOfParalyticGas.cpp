@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/ParalyticGas.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
@@ -95,7 +96,7 @@ void PotionOfParalyticGas::shatter(int32_t cell) {
 			"NullPointerException",
 			"PotionOfParalyticGas::shatter: Blob.seed returned null");
 	}
-	actors::Actor::add(gas);
+	scenes::GameScene::add(gas);
 }
 
 // Java (:53-55).

@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -113,8 +114,7 @@ void Brew::seedGasAround(int32_t cell, const char* blobClassName,
 					"NullPointerException",
 					"%s: Blob.seed returned null", where);
 			}
-			// The blob sprite is VFX and skipped; scheduling is real.
-			actors::Actor::add(gas);
+			scenes::GameScene::add(gas);
 		} else {
 			centerVolume += 120;
 		}
@@ -127,7 +127,7 @@ void Brew::seedGasAround(int32_t cell, const char* blobClassName,
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Blob.seed returned null", where);
 	}
-	actors::Actor::add(center);
+	scenes::GameScene::add(center);
 }
 
 // ---------------------------------------------------------------------------

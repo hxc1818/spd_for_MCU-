@@ -251,15 +251,13 @@ const spd::Class* classNamed(const char* name, const char* what) {
 	return cls;
 }
 
-// GameScene.add(Blob) (GameScene.java:1147-1152): the actor half is real,
-// the blob sprite is rendering only.
+// GameScene.add(Blob) (GameScene.java:1147-1152).
 void addBlob(const spd::Ref<blobs::Blob>& gas) {
 	if (!gas) {
 		spd::throwJavaException("NullPointerException",
 		                        "GameScene.add(Blob): blob is null");
 	}
-	Actor::add(gas);
-	// Java: if (scene != null) scene.addBlobSprite(gas); -- rendering only.
+	scenes::GameScene::add(gas);
 }
 
 // The exact-class LockedFloor query is guaranteed by Char::buff(name). The

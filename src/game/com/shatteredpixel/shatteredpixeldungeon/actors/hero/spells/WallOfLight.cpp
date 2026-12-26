@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -470,7 +471,7 @@ void WallOfLight::placeWall(int32_t pos, int32_t knockbackDIR) {
 		// Java: GameScene.add(Blob.seed(pos, 20, LightWall.class)). The seed
 		// registers the blob in Dungeon.level.blobs; Actor::add is the
 		// scheduler half, the sprite half is scene-only.
-		Actor::add(blobs::Blob::seed(pos, 20, lightWallClass()));
+		scenes::GameScene::add(blobs::Blob::seed(pos, 20, lightWallClass()));
 
 		Char* const ch = Actor::findChar(pos);
 		if (ch != nullptr && ch->alignment == Char::Alignment::ENEMY) {

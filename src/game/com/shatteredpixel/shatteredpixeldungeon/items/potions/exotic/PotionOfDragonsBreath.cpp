@@ -134,7 +134,7 @@ void seedFire(int32_t cell, int32_t amount, const spd::Class* fireClass,
 		spd::throwJavaException(
 			"NullPointerException", "%s: Blob.seed returned null", where);
 	}
-	actors::Actor::add(fire);
+	scenes::GameScene::add(fire);
 }
 
 // Java's anonymous CellSelector.Listener `targeter` (:78-221). The listener

@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
@@ -116,7 +117,7 @@ void PotionOfLevitation::shatter(int32_t cell) {
 			"NullPointerException",
 			"PotionOfLevitation::shatter: Blob.seed returned null");
 	}
-	actors::Actor::add(gas);
+	scenes::GameScene::add(gas);
 }
 
 // Java (:58-62).

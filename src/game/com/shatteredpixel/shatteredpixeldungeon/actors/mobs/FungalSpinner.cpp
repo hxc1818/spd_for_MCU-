@@ -100,11 +100,7 @@ void FungalSpinner::applyWebToCell(int32_t cell) {
 	}
 
 	// Java: GameScene.add(Blob) is Actor.add(blob) plus the blob sprite.
-	Actor::add(blob);
-	if (scenes::GameScene::scene != nullptr) {
-		// SEAM: scene.addBlobSprite(blob) -- rendering only; the sprite and
-		// BlobEmitter are unported (Spinner's precedent).
-	}
+	scenes::GameScene::add(blob);
 }
 
 // Java: @Override public void damage(int dmg, Object src) (:50-63)

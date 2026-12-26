@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/SmokeScreen.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
@@ -108,7 +109,7 @@ void PotionOfShroudingFog::shatter(int32_t cell) {
 					"NullPointerException",
 					"PotionOfShroudingFog::shatter: Blob.seed returned null");
 			}
-			actors::Actor::add(gas);
+			scenes::GameScene::add(gas);
 		} else {
 			// Java (:56): centerVolume += 180;
 			centerVolume += 180;
@@ -123,7 +124,7 @@ void PotionOfShroudingFog::shatter(int32_t cell) {
 			"NullPointerException",
 			"PotionOfShroudingFog::shatter: Blob.seed returned null");
 	}
-	actors::Actor::add(center);
+	scenes::GameScene::add(center);
 }
 
 // ---------------------------------------------------------------------------
