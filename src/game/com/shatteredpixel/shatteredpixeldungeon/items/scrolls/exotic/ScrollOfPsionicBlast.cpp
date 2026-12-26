@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
@@ -88,7 +89,7 @@ void ScrollOfPsionicBlast::doRead() {
 			"curUser.belongings, ScrollOfPsionicBlast.java:49)");
 	}
 	detach(&curUser->belongings.backpack);
-	// GameScene.flash(0x80FFFFFF) -- rendering.
+	scenes::GameScene::flash(static_cast<int>(0x80FFFFFFu));
 	// Sample.INSTANCE.play(Assets.Sounds.BLAST) -- audio.
 	// GLog.i(Messages.get(ScrollOfRetribution.class, "blast")) -- message log.
 

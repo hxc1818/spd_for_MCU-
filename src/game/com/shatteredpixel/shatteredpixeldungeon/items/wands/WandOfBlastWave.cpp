@@ -29,6 +29,7 @@
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/PointF.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -321,7 +322,7 @@ void WandOfBlastWave::throwChar(actors::Char& ch,
 	level.occupyCell(ch);
 	if (isDungeonHero(ch)) {
 		Dungeon::observe();
-		// Java: GameScene.updateFog(); -- visual only.
+		scenes::GameScene::updateFog();
 	} else {
 		requireCell(level, initialpos, "WandOfBlastWave::throwChar(FOV)");
 		requireCell(level, newPos, "WandOfBlastWave::throwChar(FOV)");

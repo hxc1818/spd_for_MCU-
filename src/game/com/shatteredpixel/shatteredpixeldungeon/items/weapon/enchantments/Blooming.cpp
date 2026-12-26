@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/PathFinder.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -124,8 +125,7 @@ bool Blooming::plantGrass(int cell) {
 		} else {
 			levels::Level::set(cell, levels::Terrain::HIGH_GRASS);
 		}
-		// Java: GameScene.updateMap(cell) and the LeafParticle burst (:102-103)
-		// are rendering-only; Level.set already updated the cell flags.
+		scenes::GameScene::updateMap(cell);
 		return true;
 	}
 	return false;

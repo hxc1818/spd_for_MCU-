@@ -1724,6 +1724,14 @@ void WndJournal::catalogItemIdx(int index) {
 	CatalogTab::currentItemIdx = index;
 }
 
+int WndJournal::alchemyPageIdx() {
+	return AlchemyTab::currentPageIdx;
+}
+
+void WndJournal::alchemyPageIdx(int index) {
+	AlchemyTab::currentPageIdx = index;
+}
+
 // Java WndJournal.java:811-814 (inline in CatalogTab): the small second icon
 // drawn over a catalog item's sprite. The sheet resolves through UiAtlas, so
 // the lookup is retried on every call instead of pinning whatever the first

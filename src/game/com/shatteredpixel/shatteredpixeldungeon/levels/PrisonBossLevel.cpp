@@ -1032,8 +1032,7 @@ void PrisonBossLevel::progress() {
 			tengu->add(doom);
 		}
 
-		// Java: GameScene.flash(0x80FFFFFF); Sample.INSTANCE.play(BLAST); --
-		// unported VFX/SFX.
+		scenes::GameScene::flash(static_cast<int>(0x80FFFFFFu));
 
 		state_ = State::FIGHT_PAUSE;
 		break;
@@ -1069,8 +1068,7 @@ void PrisonBossLevel::progress() {
 		}
 		tengu->notice();
 
-		// Java: CellEmitter...burst(Speck.WOOL, 6); GameScene.flash(...);
-		//       Sample... -- VFX/SFX.
+		scenes::GameScene::flash(static_cast<int>(0x80FFFFFFu));
 
 		state_ = State::FIGHT_ARENA;
 		break;
@@ -1133,7 +1131,7 @@ void PrisonBossLevel::progress() {
 			}
 		}
 
-		// Java: GameScene.flash(...); Sample... -- VFX/SFX.
+		scenes::GameScene::flash(static_cast<int>(0x80FFFFFFu));
 
 		state_ = State::WON;
 

@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/secret/SecretRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SpecialRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -185,7 +186,7 @@ bool ScrollOfTeleportation::teleportToLocation(actors::Char& ch, int pos) {
 
 	if (isHero(ch)) {
 		Dungeon::observe();
-		// GameScene.updateFog() -- rendering.
+		scenes::GameScene::updateFog();
 	}
 	return true;
 }
@@ -239,7 +240,7 @@ bool ScrollOfTeleportation::teleportChar(actors::Char& ch,
 	if (isHero(ch)) {
 		// GLog.i(Messages.get(this, "tele")) -- the message log.
 		Dungeon::observe();
-		// GameScene.updateFog() -- rendering.
+		scenes::GameScene::updateFog();
 		if (Dungeon::hero) {
 			Dungeon::hero->interrupt();
 		}
@@ -410,7 +411,7 @@ bool ScrollOfTeleportation::teleportPreferringUnseen(
 		// only (the real discovery above already ran).
 	}
 	Dungeon::observe();
-	// GameScene.updateFog() -- rendering.
+	scenes::GameScene::updateFog();
 	return true;
 }
 
@@ -478,7 +479,7 @@ bool ScrollOfTeleportation::teleportInNonRegularLevel(actors::Char& ch,
 	if (isHero(ch)) {
 		// GLog.i(Messages.get(this, "tele")) -- the message log.
 		Dungeon::observe();
-		// GameScene.updateFog() -- rendering.
+		scenes::GameScene::updateFog();
 		if (Dungeon::hero) {
 			Dungeon::hero->interrupt();
 		}

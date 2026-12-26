@@ -25,6 +25,7 @@
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/PointF.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -250,7 +251,7 @@ void WandOfPrismaticLight::affectMap(const mechanics::Ballistica& beam) {
 		// Java: Sample.INSTANCE.play(Assets.Sounds.SECRET); -- audio.
 	}
 
-	// Java: GameScene.updateFog(); -- rendering only.
+	scenes::GameScene::updateFog();
 }
 
 // Java (:163-167). The MagesStaff parameter is dropped by the seam; see the

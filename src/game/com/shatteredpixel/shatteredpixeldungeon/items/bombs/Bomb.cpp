@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -503,12 +504,11 @@ bool Bomb::DoubleBomb::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	if (!bomb->doPickUp(hero, pos)) {
 		return false;
 	}
-	// Java: if (SPDSettings.language() == Languages.ENGLISH)
-	//           hero.sprite.showStatus(CharSprite.NEUTRAL, "1+1 free!");
-	// CharSprite is ported; SPDSettings has no language() and Languages is a
-	// stub that can only answer ENGLISH.
-	unportedMethod("Bomb$DoubleBomb::doPickUp",
-	               "SPDSettings::language and Languages");
+	if (hero != nullptr && hero->sprite != nullptr) {
+		hero->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+		                         spd::String("1+1 free!"));
+	}
+	return true;
 }
 
 const char* Bomb::DoubleBomb::javaClassName() const {

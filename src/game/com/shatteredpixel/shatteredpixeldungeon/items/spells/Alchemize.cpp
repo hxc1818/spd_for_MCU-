@@ -13,8 +13,13 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RedButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndEnergizeItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTradeItem.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -117,16 +122,153 @@ bool Alchemize::itemSelectable(Item& item) {
 	return actors::mobs::npcs::Shopkeeper::canSell(item) || item.energyVal() > 0;
 }
 
-// Java (:118-127). The window is unported; its logic lives in
-// consumeAlchemize().
+// Java (:118-127).
 void Alchemize::onSelect(Item* item) {
-	if (item != nullptr) {
-		// parentWnd = GameScene.selectItem(itemSelector) -- the WndBag parent
-		// is UI-only. GameScene.show(new WndAlchemizeItem(item, parentWnd)) --
-		// the window layer is unported.
+	if (item == nullptr) {
+		return;
+	}
+	if (scenes::GameScene::scene == nullptr) {
 		unportedMethod("Alchemize::onSelect",
 		               "GameScene::show and WndAlchemizeItem");
 	}
+	const spd::Ref<Item> itemRef = item->weak_from_this().lock();
+	if (!itemRef) {
+		return;
+	}
+	const spd::Ref<Alchemize> spellRef =
+		std::static_pointer_cast<Alchemize>(selfRef());
+
+	class WndAlchemizeItem : public windows::WndInfoItem {
+	public:
+		WndAlchemizeItem(const spd::Ref<Item>& target,
+		                 const spd::Ref<Alchemize>& spell)
+		    : windows::WndInfoItem(target) {
+			static const messages::MessageClass kWndAlchemizeClass{
+				"com.shatteredpixel.shatteredpixeldungeon.items.spells."
+				"Alchemize$WndAlchemizeItem",
+				nullptr};
+			static constexpr float kGap = 2.0f;
+			static constexpr float kBtnHeight = 18.0f;
+			float pos = static_cast<float>(height());
+
+			if (actors::mobs::npcs::Shopkeeper::canSell(*target)) {
+				if (target->quantity() == 1) {
+					spd::Ref<ui::RedButton> btnSell = ui::RedButton::create(
+						messages::Messages::get(&kWndAlchemizeClass, "sell",
+						                        target->value())
+							.str());
+					btnSell->setOnClick([this, target, spell]() {
+						windows::WndTradeItem::sell(*target);
+						spell->consumeAlchemize();
+						hide();
+					});
+					btnSell->setRect(0.0f, pos + kGap,
+					                 static_cast<float>(width()), kBtnHeight);
+					btnSell->icon(spd::makeRef<sprites::ItemSprite>(
+						sprites::ItemSpriteSheet::GOLD));
+					add(btnSell);
+					pos = btnSell->bottom();
+				} else {
+					const int priceAll = target->value();
+					spd::Ref<ui::RedButton> btnSell1 = ui::RedButton::create(
+						messages::Messages::get(&kWndAlchemizeClass, "sell_1",
+						                        priceAll / target->quantity())
+							.str());
+					btnSell1->setOnClick([this, target, spell]() {
+						windows::WndTradeItem::sellOne(*target);
+						spell->consumeAlchemize();
+						hide();
+					});
+					btnSell1->setRect(0.0f, pos + kGap,
+					                  static_cast<float>(width()), kBtnHeight);
+					btnSell1->icon(spd::makeRef<sprites::ItemSprite>(
+						sprites::ItemSpriteSheet::GOLD));
+					add(btnSell1);
+
+					spd::Ref<ui::RedButton> btnSellAll = ui::RedButton::create(
+						messages::Messages::get(&kWndAlchemizeClass, "sell_all",
+						                        priceAll)
+							.str());
+					btnSellAll->setOnClick([this, target, spell]() {
+						windows::WndTradeItem::sell(*target);
+						spell->consumeAlchemize();
+						hide();
+					});
+					btnSellAll->setRect(0.0f, btnSell1->bottom() + 1.0f,
+					                    static_cast<float>(width()),
+					                    kBtnHeight);
+					btnSellAll->icon(spd::makeRef<sprites::ItemSprite>(
+						sprites::ItemSpriteSheet::GOLD));
+					add(btnSellAll);
+					pos = btnSellAll->bottom();
+				}
+			}
+
+			if (target->energyVal() > 0) {
+				if (target->quantity() == 1) {
+					spd::Ref<ui::RedButton> btnEnergize =
+						ui::RedButton::create(
+							messages::Messages::get(&kWndAlchemizeClass,
+							                        "energize",
+							                        target->energyVal())
+								.str());
+					btnEnergize->setOnClick([this, target, spell]() {
+						windows::WndEnergizeItem::energizeAll(target);
+						spell->consumeAlchemize();
+						hide();
+					});
+					btnEnergize->setRect(0.0f, pos + kGap,
+					                     static_cast<float>(width()),
+					                     kBtnHeight);
+					btnEnergize->icon(spd::makeRef<sprites::ItemSprite>(
+						sprites::ItemSpriteSheet::ENERGY));
+					add(btnEnergize);
+					pos = btnEnergize->bottom();
+				} else {
+					const int energyAll = target->energyVal();
+					spd::Ref<ui::RedButton> btnEnergize1 =
+						ui::RedButton::create(
+							messages::Messages::get(
+								&kWndAlchemizeClass, "energize_1",
+								energyAll / target->quantity())
+								.str());
+					btnEnergize1->setOnClick([this, target, spell]() {
+						windows::WndEnergizeItem::energizeOne(target);
+						spell->consumeAlchemize();
+						hide();
+					});
+					btnEnergize1->setRect(0.0f, pos + kGap,
+					                      static_cast<float>(width()),
+					                      kBtnHeight);
+					btnEnergize1->icon(spd::makeRef<sprites::ItemSprite>(
+						sprites::ItemSpriteSheet::ENERGY));
+					add(btnEnergize1);
+
+					spd::Ref<ui::RedButton> btnEnergizeAll =
+						ui::RedButton::create(
+							messages::Messages::get(&kWndAlchemizeClass,
+							                        "energize_all", energyAll)
+								.str());
+					btnEnergizeAll->setOnClick([this, target, spell]() {
+						windows::WndEnergizeItem::energizeAll(target);
+						spell->consumeAlchemize();
+						hide();
+					});
+					btnEnergizeAll->setRect(0.0f, btnEnergize1->bottom() + 1.0f,
+					                        static_cast<float>(width()),
+					                        kBtnHeight);
+					btnEnergizeAll->icon(spd::makeRef<sprites::ItemSprite>(
+						sprites::ItemSpriteSheet::ENERGY));
+					add(btnEnergizeAll);
+					pos = btnEnergizeAll->bottom();
+				}
+			}
+
+			resize(width(), static_cast<int>(pos));
+		}
+	};
+
+	scenes::GameScene::show(spd::makeRef<WndAlchemizeItem>(itemRef, spellRef));
 }
 
 // Java WndAlchemizeItem.consumeAlchemize() (:232-254).

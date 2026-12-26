@@ -473,7 +473,7 @@ void EtherealChains::chainEnemy(mechanics::Ballistica& chain,
 
 	level.occupyCell(*enemy);
 	Dungeon::observe();
-	// GameScene.updateFog() -- visual only.
+	scenes::GameScene::updateFog();
 	hero->spendAndNext(1.0f);
 
 	artifactProc(*enemy, visiblyUpgraded(), chargeUse);
@@ -570,7 +570,7 @@ void EtherealChains::chainLocation(mechanics::Ballistica& chain,
 	level.occupyCell(*hero);
 	hero->spendAndNext(1.0f);
 	Dungeon::observe();
-	// GameScene.updateFog() -- visual only.
+	scenes::GameScene::updateFog();
 
 	hero->next();
 }

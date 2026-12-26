@@ -41,6 +41,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -266,7 +267,7 @@ void ShopRoom::placeItems(Level& level) {
 		// dew/seeds onto shop items.
 		if (mapAt(level, cell) == Terrain::HIGH_GRASS) {
 			Level::set(cell, Terrain::GRASS, &level);
-			// Java: GameScene.updateMap(cell) -- rendering only.
+			scenes::GameScene::updateMap(cell);
 		}
 		const spd::Ref<Heap> heap = level.drop(item, cell);
 		if (heap == nullptr) {

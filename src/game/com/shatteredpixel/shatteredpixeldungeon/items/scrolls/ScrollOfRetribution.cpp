@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
@@ -91,7 +92,7 @@ void ScrollOfRetribution::doRead() {
 			"curUser.belongings, ScrollOfRetribution.java:47)");
 	}
 	detach(&curUser->belongings.backpack);
-	// GameScene.flash(0x80FFFFFF) -- rendering.
+	scenes::GameScene::flash(static_cast<int>(0x80FFFFFFu));
 
 	// Java: scales from 0x to 1x power, maxing at ~10% HP.
 	const float hpPercent =

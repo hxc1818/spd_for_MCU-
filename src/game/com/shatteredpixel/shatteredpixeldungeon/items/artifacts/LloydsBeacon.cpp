@@ -279,7 +279,7 @@ void LloydsBeacon::execute(actors::hero::Hero* hero,
 			}
 			Dungeon::level->occupyCell(*hero);
 			Dungeon::observe();
-			// GameScene.updateFog(); -- tilemap rendering.
+			scenes::GameScene::updateFog();
 		} else {
 			levels::Level::beforeTransition();
 			// Java (:180-183): InterlevelScene.mode = RETURN; returnDepth;

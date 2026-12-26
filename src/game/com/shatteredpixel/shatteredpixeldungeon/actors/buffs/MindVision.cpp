@@ -7,6 +7,7 @@
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 
 namespace spd {
@@ -52,6 +53,7 @@ void MindVision::detach() {
 			"hero.viewDistance, Dungeon.java:898)");
 	}
 	Dungeon::observe();
+	scenes::GameScene::updateFog();
 }
 
 const char* MindVision::javaClassName() const {

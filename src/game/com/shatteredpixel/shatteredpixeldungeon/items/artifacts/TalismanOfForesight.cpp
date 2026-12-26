@@ -494,7 +494,7 @@ void TalismanOfForesight::onSelectScry(std::optional<int32_t> target) {
 			"TalismanOfForesight.java:252)");
 	}
 	Dungeon::hero->checkVisibleMobs();
-	// GameScene.updateFog() -- tilemap rendering.
+	scenes::GameScene::updateFog();
 
 	if (curUser->sprite != nullptr) {
 		// Java (:255): curUser.sprite.zap(target).
@@ -692,7 +692,7 @@ int32_t TalismanOfForesight::Foresight::icon() {
 void TalismanOfForesight::CharAwareness::detach() {
 	actors::buffs::FlavourBuff::detach();
 	Dungeon::observe();
-	// GameScene.updateFog() -- tilemap rendering.
+	scenes::GameScene::updateFog();
 }
 
 // Java (:398-402).
@@ -723,7 +723,7 @@ TalismanOfForesight::HeapAwareness::HeapAwareness() {
 void TalismanOfForesight::HeapAwareness::detach() {
 	actors::buffs::FlavourBuff::detach();
 	Dungeon::observe();
-	// GameScene.updateFog() -- tilemap rendering.
+	scenes::GameScene::updateFog();
 }
 
 // Java (:429-435).

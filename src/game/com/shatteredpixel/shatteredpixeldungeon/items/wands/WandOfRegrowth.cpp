@@ -867,8 +867,7 @@ bool WandOfRegrowth::Lotus::add(const spd::Ref<actors::buffs::Buff>& buff) {
 void WandOfRegrowth::Lotus::destroy() {
 	Mob::destroy();
 	Dungeon::observe();
-	// Java: GameScene.updateFog(pos, viewDistance+1); -- rendering only; the
-	// M1 scene has no fog layer.
+	scenes::GameScene::updateFog(pos, viewDistance + 1);
 }
 
 // Java (:478-481).

@@ -102,6 +102,11 @@ public:
 	static int catalogItemIdx();
 	static void catalogItemIdx(int index);
 
+	// Java: WndJournal.AlchemyTab.currentPageIdx, written by DocumentPage on
+	// pickup (DocumentPage.java:58-60).
+	static int alchemyPageIdx();
+	static void alchemyPageIdx(int index);
+
 	// PORT ADDITION: Java builds CatalogTab's second icon inline
 	// (WndJournal.java:811-814): a small Image over Assets.Sprites.ITEM_ICONS
 	// framed by ItemSpriteSheet.Icons.film. CatalogTab's body is private to

@@ -61,10 +61,8 @@ bool DocumentPage::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	if (doc == Document::ALCHEMY_GUIDE) {
 		// Java (:58-60): WndJournal.last_index = 2;
 		//   WndJournal.AlchemyTab.currentPageIdx = document().pageIdx(page());
-		// The tab's static currentPageIdx has no public accessor outside
-		// WndJournal.cpp, so the alchemy pickup cannot select its page.
-		unportedMethod("DocumentPage::doPickUp(ALCHEMY_GUIDE)",
-		               "WndJournal::AlchemyTab::currentPageIdx");
+		windows::WndJournal::last_index = 2;
+		windows::WndJournal::alchemyPageIdx(Document::pageIdx(doc, page()));
 	}
 
 	scenes::GameScene::pickUpJournal(selfRef(), pos);

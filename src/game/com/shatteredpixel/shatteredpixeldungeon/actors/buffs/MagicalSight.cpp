@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Blindness.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
@@ -96,6 +97,7 @@ void MagicalSight::detach() {
 			"hero.viewDistance, Dungeon.java:898)");
 	}
 	Dungeon::observe();
+	scenes::GameScene::updateFog();
 }
 
 const char* MagicalSight::javaClassName() const {

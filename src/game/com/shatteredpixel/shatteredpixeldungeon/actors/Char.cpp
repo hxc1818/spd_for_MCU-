@@ -33,6 +33,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArcaneArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/AscensionChallenge.h"
@@ -593,7 +594,7 @@ bool Char::interact(Char* c) {
 		items::scrolls::ScrollOfTeleportation::appear(*this, newPos);
 		items::scrolls::ScrollOfTeleportation::appear(*c, oldPos);
 		Dungeon::observe();
-		// Java: GameScene.updateFog(); -- rendering only, skipped.
+		scenes::GameScene::updateFog();
 		return true;
 	}
 

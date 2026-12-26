@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ShadowCaster.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/watabou/utils/Point.h"
 
 namespace spd {
@@ -109,9 +110,7 @@ void StoneOfClairvoyance::activate(int32_t cell) {
 		}
 	}
 
-	// Java: if (noticed) Sample.INSTANCE.play(Assets.Sounds.SECRET);
-	//       Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-	//       GameScene.updateFog(); (:81-86) -- audio and rendering.
+	scenes::GameScene::updateFog();
 	(void)noticed;
 }
 

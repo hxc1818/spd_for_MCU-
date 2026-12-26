@@ -356,7 +356,7 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 				curUser->shared_from_this(), kKeyReplacementTrackerName)
 				->processIronLockOpened();
 			levels::Level::set(targetCell, levels::Terrain::DOOR);
-			// GameScene.updateMap(target) -- rendering only.
+			scenes::GameScene::updateMap(targetCell);
 			charge_ -= 1;
 			gainExp(2 + 1);
 			actors::hero::talent::onArtifactUsed();
@@ -378,7 +378,7 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 
 			// Callback body: no charge cost, no artifact on-use.
 			levels::Level::set(targetCell, levels::Terrain::DOOR);
-			// GameScene.updateMap(target) -- rendering only.
+			scenes::GameScene::updateMap(targetCell);
 			curUser->spendAndNext(actors::Actor::TICK);
 			if (curUser->sprite != nullptr) {
 				curUser->sprite->idle();
@@ -407,7 +407,7 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 				curUser->shared_from_this(), kKeyReplacementTrackerName)
 				->processCrystalLockOpened();
 			levels::Level::set(targetCell, levels::Terrain::EMPTY);
-			// GameScene.updateMap(target) -- rendering only.
+			scenes::GameScene::updateMap(targetCell);
 			charge_ -= 5;
 			gainExp(2 + 5);
 			actors::hero::talent::onArtifactUsed();
@@ -502,7 +502,7 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 
 			// Callback body.
 			levels::Level::set(targetCell, levels::Terrain::HERO_LKD_DR);
-			// GameScene.updateMap(target) -- rendering only.
+			scenes::GameScene::updateMap(targetCell);
 			charge_ -= 2;
 			gainExp(2);
 			actors::hero::talent::onArtifactUsed();
@@ -682,7 +682,7 @@ void SkeletonKey::onSelectTarget(std::optional<int32_t> target) {
 	gainExp(2);
 
 	Dungeon::observe();
-	// GameScene.updateFog() -- rendering only.
+	scenes::GameScene::updateFog();
 	// Java (:376): Sample.INSTANCE.play(Assets.Sounds.TELEPORT).
 	watabou::noosa::Sample::instance().play(Assets::Sounds::TELEPORT);
 

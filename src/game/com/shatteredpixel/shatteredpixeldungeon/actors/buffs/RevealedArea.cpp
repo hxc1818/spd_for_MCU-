@@ -9,6 +9,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/watabou/noosa/Image.h"
 
@@ -41,7 +42,7 @@ RevealedArea::RevealedArea() {
 // scene fog layer is unported, so the visual refresh is skipped; the detach
 // itself is real.
 void RevealedArea::detach() {
-	// Java: GameScene.updateFog(pos, 2);
+	scenes::GameScene::updateFog(pos, 2);
 	FlavourBuff::detach();
 }
 

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 
 namespace spd {
 namespace game {
@@ -38,8 +39,7 @@ void Awareness::detach() {
 			"hero.viewDistance, Dungeon.java:898)");
 	}
 	Dungeon::observe();
-	// Java: GameScene.updateFog(); (:39) -- rendering only, skipped
-	// (WarpingTrap's precedent).
+	scenes::GameScene::updateFog();
 }
 
 const char* Awareness::javaClassName() const {
