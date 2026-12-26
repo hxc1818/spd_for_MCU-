@@ -370,7 +370,7 @@ public:
 	bool act() override {
 		if (enemy_->isAlive()) {
 			if (hero_->hasTalent(Talent::SHARED_UPGRADES)) {
-				const int32_t levelBonus = std::min(
+				const int32_t levelBonus = std::min<int32_t>(
 					2 * hero_->pointsInTalent(Talent::SHARED_UPGRADES),
 					wep_->buffedLvl());
 				// bonus dmg is 16.67% x weapon level, max of 2/4/6
@@ -2979,8 +2979,8 @@ bool Hero::search(bool intentional) {
 	int32_t left;
 	int32_t right;
 	int32_t curr;
-	for (int32_t y = std::max(0, c.y - distance);
-	     y <= std::min(level.height() - 1, c.y + distance); y++) {
+	for (int32_t y = std::max<int32_t>(0, c.y - distance);
+	     y <= std::min<int32_t>(level.height() - 1, c.y + distance); y++) {
 		const int32_t dy = std::abs(c.y - y);
 		if (!circular) {
 			left = c.x - distance;
@@ -2994,8 +2994,8 @@ bool Hero::search(bool intentional) {
 			}
 			left = c.x - left;
 		}
-		right = std::min(level.width() - 1, c.x + c.x - left);
-		left = std::max(0, left);
+		right = std::min<int32_t>(level.width() - 1, c.x + c.x - left);
+		left = std::max<int32_t>(0, left);
 		for (curr = left + y * level.width();
 		     curr <= right + y * level.width(); curr++) {
 			if ((foresight || fovAt(curr)) && curr != pos) {

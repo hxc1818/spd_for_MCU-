@@ -620,7 +620,7 @@ std::string HolyTome::TomeRecharge::actionName() {
 }
 
 // Java (:325-328).
-int32_t HolyTome::TomeRecharge::actionIcon() {
+int HolyTome::TomeRecharge::actionIcon() {
 	if (tome_ == nullptr) {
 		spd::throwJavaException(
 			"IllegalStateException",
@@ -636,7 +636,7 @@ int32_t HolyTome::TomeRecharge::actionIcon() {
 }
 
 // Java (:330-337).
-int32_t HolyTome::TomeRecharge::indicatorColor() {
+int HolyTome::TomeRecharge::indicatorColor() {
 	if (tome_ == nullptr) {
 		spd::throwJavaException(
 			"IllegalStateException",

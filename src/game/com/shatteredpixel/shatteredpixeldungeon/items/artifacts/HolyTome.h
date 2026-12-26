@@ -182,10 +182,10 @@ public:
 	std::string actionName() override;
 
 	// Java (:325-328).
-	int32_t actionIcon() override;
+	int actionIcon() override;
 
 	// Java (:330-337).
-	int32_t indicatorColor() override;
+	int indicatorColor() override;
 
 	// Java (:339-370).
 	void doAction() override;

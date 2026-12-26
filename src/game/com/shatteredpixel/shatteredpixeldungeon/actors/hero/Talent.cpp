@@ -1897,8 +1897,8 @@ void storeTalentsInBundle(spd::Bundle& bundle, Hero& hero) {
 			}
 			if (tierBundle.contains(talentName(talent))) {
 				tier.put(talent,
-				         std::min(tierBundle.getInt(talentName(talent)),
-				                  talentMaxPoints(talent)));
+				         std::min<int32_t>(tierBundle.getInt(talentName(talent)),
+				                           talentMaxPoints(talent)));
 			}
 		}
 		bundle.putBundle(tierKey(i).c_str(), tierBundle);
