@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/blobs/Electricity.h"
@@ -288,9 +289,7 @@ void Piranha::dieOnLand() {
 void Piranha::die() {
 	Mob::die();
 	Statistics::piranhasKilled++;
-	// Badges.validatePiranhasKilled() is an achievement hook with no game
-	// state; Badges is unported, so it is skipped, not faked (the Armor.cpp
-	// rule).
+	Badges::validatePiranhasKilled();
 }
 
 // Java: @Override public float spawningWeight() (:122-125) -- return 0;

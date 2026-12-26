@@ -842,16 +842,28 @@ void MissileWeapon::decrementDurability() {
 			durability = 0;
 			parent->durability = MAX_DURABILITY;
 			parent->extraThrownLeft = false;
-			// Java: GLog.n(Messages.get(this, "has_broken"))
+			if (parent->durabilityPerUse() < 100.0f) {
+				utils::GLog::n(
+					messages::Messages::get(messageClass(), "has_broken"));
+			}
 		} else {
 			parent->durability -= parent->durabilityPerUse();
-			// Java: GLog.w(Messages.get(this, "about_to_break")) when the
-			// parent is about to break.
+			if (parent->durability > 0 &&
+			    parent->durability <= parent->durabilityPerUse()) {
+				utils::GLog::w(messages::Messages::get(messageClass(),
+				                                      "about_to_break"));
+			}
 		}
 		parent = nullptr;
 	} else {
 		durability -= durabilityPerUse();
-		// Java: GLog.w("about_to_break") / GLog.n("has_broken")
+		if (durability > 0 && durability <= durabilityPerUse()) {
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "about_to_break"));
+		} else if (durabilityPerUse() < 100.0f && durability <= 0) {
+			utils::GLog::n(
+				messages::Messages::get(messageClass(), "has_broken"));
+		}
 	}
 }
 

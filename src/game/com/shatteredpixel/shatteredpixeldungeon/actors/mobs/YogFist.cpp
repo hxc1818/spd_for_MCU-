@@ -1041,8 +1041,7 @@ void YogFist::BrightFist::damage(int32_t dmg,
 		// Java: GameScene.flash(0x80FFFFFF); -- the int literal is negative;
 		// the unsigned cast preserves its bits.
 		scenes::GameScene::flash(static_cast<int>(0x80FFFFFFu));
-		// Java: GLog.w(Messages.get(this, "teleport")); -- message log,
-		// unported (pure presentation).
+		utils::GLog::w(messages::Messages::get(messageClass(), "teleport"));
 	} else if (!isAlive()) {
 		// Java: Buff.prolong(Dungeon.hero, Blindness.class,
 		//                    Blindness.DURATION*3f);
@@ -1151,7 +1150,7 @@ void YogFist::DarkFist::damage(int32_t dmg, const Char::DamageSource& src) {
 		// fade-vs-flash rendering choice, no gameplay state; the port has
 		// the single-argument form.
 		scenes::GameScene::flash(0);
-		// Java: GLog.w(Messages.get(this, "teleport")); -- message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "teleport"));
 	} else if (!isAlive()) {
 		if (Char* const hero = Dungeon::heroChar()) {
 			const spd::Ref<buffs::Buff> light = hero->buff(kLightName);
