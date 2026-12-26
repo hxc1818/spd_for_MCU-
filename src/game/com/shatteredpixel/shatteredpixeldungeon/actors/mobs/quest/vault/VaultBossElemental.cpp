@@ -752,13 +752,17 @@ void VaultBossElemental::damage(int32_t dmg, const Char::DamageSource& src) {
 			// own name does not match the Wand base name (documented).
 			if (src.isInstanceOf(kWandName) ||
 			    src.isInstanceOf(kClericSpellName)) {
-				// GLog.w(Messages.get(this, "fire_resist")); -- text only.
+				utils::GLog::w(messages::Messages::get(
+					&kVaultBossMessageClass, "fire_resist"));
 				spAttackCooldown -= 3;
 				envAttackCooldown -= 5;
 			}
 		} else if (isHeroSource(src) && heroAttackingMissile()) {
-			// GLog.p(...) is text only.
-			weakAnnounced = true;
+			if (!weakAnnounced) {
+				utils::GLog::p(messages::Messages::get(
+					&kVaultBossMessageClass, "fire_weak"));
+				weakAnnounced = true;
+			}
 			// Sample HIT_STRONG -- audio only.
 			dmg += 10;
 		}
@@ -766,12 +770,16 @@ void VaultBossElemental::damage(int32_t dmg, const Char::DamageSource& src) {
 	// the hero though!)
 	} else if (form == ElementalForm::FROST) {
 		if (isHeroSource(src) && heroAttackingMissile()) {
-			// GLog.w(...) is text only.
+			utils::GLog::w(messages::Messages::get(
+				&kVaultBossMessageClass, "frost_resist"));
 			// penalty is that the weapon sticks
 			dmg /= 4;
 		} else if (isHeroSource(src) && !heroAttackingMissile()) {
-			// GLog.p(...) is text only.
-			weakAnnounced = true;
+			if (!weakAnnounced) {
+				utils::GLog::p(messages::Messages::get(
+					&kVaultBossMessageClass, "frost_weak"));
+				weakAnnounced = true;
+			}
 			// Sample HIT_STRONG -- audio only.
 			dmg += 10;
 		}
@@ -779,8 +787,11 @@ void VaultBossElemental::damage(int32_t dmg, const Char::DamageSource& src) {
 	} else if (form == ElementalForm::SHOCK) {
 		if (items::armor::glyphs::AntiMagic::RESISTS.contains(
 				spd::String(src.className))) {
-			// GLog.p(...) is text only.
-			weakAnnounced = true;
+			if (!weakAnnounced) {
+				utils::GLog::p(messages::Messages::get(
+					&kVaultBossMessageClass, "shock_weak"));
+				weakAnnounced = true;
+			}
 			// all wands get a little charge
 			if (src.isInstanceOf(kWandName) ||
 			    src.isInstanceOf(kClericSpellName)) {
