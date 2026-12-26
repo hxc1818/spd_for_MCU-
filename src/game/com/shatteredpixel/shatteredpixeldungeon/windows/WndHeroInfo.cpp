@@ -405,10 +405,12 @@ protected:
 			abilityDescs.push_back(scenes::PixelScene::renderTextBlock(
 			    abilities[i]->shortDesc().str(), 6));
 			// Java's anonymous IconButton opens WndInfoArmorAbility(cls, ab).
-			abilityInfos.push_back(spd::makeRef<AbilityInfoButton>(
-			    ui::get(ui::Icons::INFO), cls_, abilities[i]));
+			auto infoBtn = spd::makeRef<AbilityInfoButton>(
+			    ui::get(ui::Icons::INFO), cls_, abilities[i]);
+			infoBtn->init();
+			abilityInfos.push_back(infoBtn);
 			add(abilityDescs.back());
-			add(abilityInfos.back());
+			add(infoBtn);
 		}
 	}
 

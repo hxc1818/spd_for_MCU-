@@ -483,7 +483,8 @@ int Rankings::calculateScore() {
 	if (Dungeon::initialVersion > ShatteredPixelDungeon::v1_2_3) {
 		Statistics::progressScore =
 			Dungeon::hero->lvl * Statistics::deepestFloor * 65;
-		Statistics::progressScore = std::min(Statistics::progressScore, 50000);
+		Statistics::progressScore =
+			std::min<int32_t>(Statistics::progressScore, 50000);
 
 		if (Statistics::heldItemValue == 0) {
 			const spd::Ref<items::Item> crystalItem =
@@ -526,7 +527,8 @@ int Rankings::calculateScore() {
 		}
 		Statistics::treasureScore =
 			Statistics::goldCollected + Statistics::heldItemValue;
-		Statistics::treasureScore = std::min(Statistics::treasureScore, 20000);
+		Statistics::treasureScore =
+			std::min<int32_t>(Statistics::treasureScore, 20000);
 
 		Statistics::exploreScore = 0;
 		const int scorePerFloor = Statistics::floorsExplored.size * 50;
@@ -557,7 +559,8 @@ int Rankings::calculateScore() {
 	} else {
 		Statistics::progressScore =
 			Dungeon::hero->lvl * Statistics::deepestFloor * 100;
-		Statistics::treasureScore = std::min(Statistics::goldCollected, 30000);
+		Statistics::treasureScore =
+			std::min<int32_t>(Statistics::goldCollected, 30000);
 
 		Statistics::exploreScore = Statistics::totalBossScore =
 			Statistics::totalQuestScore = 0;

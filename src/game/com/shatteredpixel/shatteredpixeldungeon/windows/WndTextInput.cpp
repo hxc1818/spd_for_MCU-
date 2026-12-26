@@ -170,6 +170,7 @@ WndTextInput::WndTextInput(const std::string& title,
 	                 inputHeight);
 
 	spd::Ref<TextInputButton> copy = spd::makeRef<TextInputButton>("");
+	copy->init();
 	copy->icon(ui::get(ui::Icons::COPY));
 	copy->enable(!textBox->getText().empty());
 	copy->clickCallback = [this]() { textBox->copyToClipboard(); };
@@ -177,6 +178,7 @@ WndTextInput::WndTextInput(const std::string& title,
 	add(btnCopy);
 
 	spd::Ref<TextInputButton> paste = spd::makeRef<TextInputButton>("");
+	paste->init();
 	paste->icon(ui::get(ui::Icons::PASTE));
 	paste->enable(!watabou::noosa::TextInput::clipboard().empty());
 	paste->clickCallback = [this, pastePtr = paste.get()]() {
