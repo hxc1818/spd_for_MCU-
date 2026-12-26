@@ -967,7 +967,8 @@ int32_t DM300::totalPylonsToActivate() const {
 bool DM300::isInvulnerable(const char* effect) {
 	if (supercharged && !invulnWarned) {
 		invulnWarned = true;
-		// Java: GLog.w(Messages.get(this, "charging_hint")); -- unported UI.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "charging_hint"));
 	}
 	return supercharged || Mob::isInvulnerable(effect);
 }
@@ -1076,7 +1077,7 @@ void DM300::die() {
 	//       if (beacon != null) beacon.upgrade();
 	// LloydsBeacon is unported and no artifact instance can exist here.
 	//
-	// Java: yell(Messages.get(this, "defeated")); -- GLog is unported UI.
+	yell(messages::Messages::get(messageClass(), "defeated"));
 }
 
 // Java: @Override protected boolean getCloser(int target) (:605-663)

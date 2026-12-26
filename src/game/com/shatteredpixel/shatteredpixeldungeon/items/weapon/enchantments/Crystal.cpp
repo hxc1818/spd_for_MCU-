@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/WornShortsword.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -107,8 +108,13 @@ int Crystal::proc(Weapon& weapon, actors::Char& attacker,
 			                   durability);
 
 			if (prevHeuristicDur > 50.0f && visualDurability <= 50.0f) {
-				// Java: GLog.w(Messages.get(this, "alert_flawed")) or the
-				// ghost variant (:74-78). GLog is unported.
+				if (attacker.asHero() != nullptr) {
+					utils::GLog::w(
+						messages::Messages::get(messageClass(), "alert_flawed"));
+				} else if (isGhostHero(attacker)) {
+					utils::GLog::w(messages::Messages::get(
+						messageClass(), "alert_flawed_ghost"));
+				}
 			} else if (prevHeuristicDur > 10.0f &&
 			           visualDurability <= 10.0f) {
 				// Cannot go from flawed to shattered (:79-89).
@@ -117,11 +123,23 @@ int Crystal::proc(Weapon& weapon, actors::Char& attacker,
 
 				// Java: Sample.INSTANCE.play(Assets.Sounds.SHATTER);
 				//       Splash.at(attacker.pos, 0x0088FF, 5);
-				//       GLog.n(...) -- audio/visual/log layers are unported.
+				if (attacker.asHero() != nullptr) {
+					utils::GLog::n(messages::Messages::get(
+						messageClass(), "alert_cracked"));
+				} else if (isGhostHero(attacker)) {
+					utils::GLog::n(messages::Messages::get(
+						messageClass(), "alert_cracked_ghost"));
+				}
 			} else if (visualDurability <= 0.0f) {
-				// Java: Sample/Splash/GLog.n, then weapon.enchant(null)
-				// (:90-97).
+				// Java: Sample/Splash (:90-97).
 				weapon.enchant(spd::Ref<Weapon::Enchantment>());
+				if (attacker.asHero() != nullptr) {
+					utils::GLog::n(messages::Messages::get(
+						messageClass(), "alert_shattered"));
+				} else if (isGhostHero(attacker)) {
+					utils::GLog::n(messages::Messages::get(
+						messageClass(), "alert_shattered_ghost"));
+				}
 			}
 		}
 	}
@@ -175,7 +193,8 @@ void Crystal::repair(Weapon& w, bool inRose, float amount) {
 		if (mw.durabilityLeft() < 100.0f) {
 			mw.repair(amount);
 			if (mw.durabilityLeft() == 100.0f) {
-				// Java: GLog.p(Messages.get(this, "alert_fixed")); (:130)
+				utils::GLog::p(
+					messages::Messages::get(messageClass(), "alert_fixed"));
 			}
 		}
 	} else {
@@ -201,14 +220,19 @@ void Crystal::repairDurability(bool inRose, float amount) {
 
 	if (durability == 100.0f) {
 		if (visualDurability == 90.0f) {
-			// Java: GLog.p(alert_fixed / alert_fixed_ghost) (:139-144).
-			(void)inRose;
+			utils::GLog::p(messages::Messages::get(
+				messageClass(),
+				!inRose ? "alert_fixed" : "alert_fixed_ghost"));
 		}
 		visualDurability = 100.0f;
 	} else if (prevHeuristicDur < 50.0f && visualDurability >= 50.0f) {
-		// Java: GLog.p(alert_noflaw / alert_noflaw_ghost) (:146-151).
+		utils::GLog::p(messages::Messages::get(
+			messageClass(),
+			!inRose ? "alert_noflaw" : "alert_noflaw_ghost"));
 	} else if (prevHeuristicDur < 10.0f && visualDurability >= 10.0f) {
-		// Java: GLog.p(alert_nocrack / alert_nocrack_ghost) (:152-157).
+		utils::GLog::p(messages::Messages::get(
+			messageClass(),
+			!inRose ? "alert_nocrack" : "alert_nocrack_ghost"));
 	}
 }
 

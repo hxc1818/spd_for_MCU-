@@ -17,8 +17,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/Pushing.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -255,8 +257,7 @@ void DemonSpawner::die() {
 		// above is the gameplay record); Dungeon::resetLevel skips
 		// Notes.reset() for the same reason.
 	}
-	// Java: GLog.h(Messages.get(this, "on_death")); -- GLog is unported and
-	// this line prints a message only.
+	utils::GLog::h(messages::Messages::get(messageClass(), "on_death"));
 	Mob::die();
 }
 

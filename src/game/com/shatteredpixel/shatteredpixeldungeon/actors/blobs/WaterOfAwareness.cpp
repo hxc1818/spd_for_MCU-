@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -172,8 +173,11 @@ bool WaterOfAwareness::affectHero(const spd::Ref<hero::Hero>& hero) {
 
 	hero->interrupt();
 
-	// GLog.p( Messages.get(this, "procced") ) -- the message log is unported;
-	// the text stays reachable through Messages by the class chain.
+	static const messages::MessageClass kWaterOfAwarenessMsg{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+		"WaterOfAwareness",
+		nullptr};
+	utils::GLog::p(messages::Messages::get(&kWaterOfAwarenessMsg, "procced"));
 
 	return true;
 }

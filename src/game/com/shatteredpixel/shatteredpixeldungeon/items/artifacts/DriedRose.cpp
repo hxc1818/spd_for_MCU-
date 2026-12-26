@@ -817,7 +817,8 @@ void DriedRose::charge(actors::hero::Hero* target, float amount) {
 			if (charge_ >= chargeCap) {
 				charge_ = chargeCap;
 				partialCharge = 0;
-				// GLog.p(Messages.get(DriedRose.class, "charged")).
+				utils::GLog::p(
+					messages::Messages::get(staticMessageClass(), "charged"));
 			}
 			Item::updateQuickslot();
 		}
@@ -1018,7 +1019,8 @@ bool DriedRose::roseRecharge::act() {
 				rose_->partialCharge--;
 				if (rose_->charge_ == rose_->chargeCap) {
 					rose_->partialCharge = 0.0f;
-					// GLog.p(Messages.get(DriedRose.class, "charged")).
+					utils::GLog::p(messages::Messages::get(
+						DriedRose::staticMessageClass(), "charged"));
 				}
 			}
 		}

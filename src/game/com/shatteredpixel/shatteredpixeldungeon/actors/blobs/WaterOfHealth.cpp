@@ -26,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfRemoveCurse.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -171,8 +172,10 @@ bool WaterOfHealth::affectHero(const spd::Ref<hero::Hero>& hero) {
 
 	hero->interrupt();
 
-	// GLog.p( Messages.get(this, "procced") ) -- the message log is unported;
-	// the text stays reachable through Messages by the class chain.
+	static const messages::MessageClass kWaterOfHealthMsg{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.blobs.WaterOfHealth",
+		nullptr};
+	utils::GLog::p(messages::Messages::get(&kWaterOfHealthMsg, "procced"));
 
 	return true;
 }

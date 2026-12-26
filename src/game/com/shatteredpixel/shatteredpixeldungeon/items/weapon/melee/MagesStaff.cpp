@@ -10,6 +10,7 @@
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/ArtifactRecharge.h"
@@ -392,8 +393,7 @@ Item& MagesStaff::imbueWand(spd::Ref<wands::Wand> newWand,
 		updateQuickslot();
 	}
 
-	// Badges.validateItemLevelAquired(this) -- Badges is unported; it only
-	// records an achievement.
+	Badges::validateItemLevelAquired(*this);
 
 	return *this;
 }
