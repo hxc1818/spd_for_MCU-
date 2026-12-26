@@ -26,6 +26,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Ghost.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
@@ -146,7 +147,10 @@ const char* const ARMOR = "armor";
 DriedRose::GhostQuestCompletedProvider ghostQuestProvider = nullptr;
 
 bool ghostQuestCompleted() {
-	return ghostQuestProvider != nullptr && ghostQuestProvider();
+	if (ghostQuestProvider != nullptr) {
+		return ghostQuestProvider();
+	}
+	return actors::mobs::npcs::Ghost::Quest::completed();
 }
 
 // Java's boolean[] index throws ArrayIndexOutOfBoundsException; the port's

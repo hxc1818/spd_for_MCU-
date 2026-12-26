@@ -369,7 +369,7 @@ bool CityLevel::activateTransition(
 				crystal->collect();
 				hero_->belongings.armor_ =
 					spd::makeRef<items::armor::ClothArmor>();
-				hero_->belongings.armor_->identify();
+				hero_->belongings.armor_->identify(true);
 				hero_->updateHT(false);
 				lvl_->Level::activateTransition(hero_, tr_);
 			}
