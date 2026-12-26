@@ -15,6 +15,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/PinCushion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -237,9 +239,12 @@ bool PhantomPiranha::teleportAway() {
 	}
 
 	if (!outFOVCandidates.empty()) {
-		// Java: if (Dungeon.level.heroFOV[pos])
-		//           GLog.i(Messages.get(this, "teleport_away")); (:118)
-		// Text-only UI; GLog is unported, skipped not faked.
+		if (Dungeon::level != nullptr && pos >= 0 &&
+		    static_cast<size_t>(pos) < Dungeon::level->heroFOV.size() &&
+		    Dungeon::level->heroFOV[static_cast<size_t>(pos)]) {
+			utils::GLog::i(
+				messages::Messages::get(messageClass(), "teleport_away"));
+		}
 		items::scrolls::ScrollOfTeleportation::appear(
 			*this, *Random::element(outFOVCandidates));
 		return true;

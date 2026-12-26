@@ -659,7 +659,7 @@ void Tengu::damage(int32_t dmg, const Char::DamageSource& src) {
 	// phase 1 of the fight is over
 	if (bossState == PrisonBossState::FIGHT_START && HP <= HT / 2) {
 		HP = HT / 2;
-		// Java: yell(Messages.get(this, "interesting")); -- GLog is UI.
+		yell(messages::Messages::get(messageClass(), "interesting"));
 		// Java: ((PrisonBossLevel)Dungeon.level).progress();
 		advancePrisonBossLevel(*this);
 		ui::BossHealthBar::bleed(true);
@@ -713,7 +713,7 @@ void Tengu::die() {
 	//       if (beacon != null) beacon.upgrade();
 	// LloydsBeacon is unported and no artifact instance can exist here.
 
-	// Java: yell( Messages.get(this, "defeated") ); -- GLog is unported UI.
+	yell(messages::Messages::get(messageClass(), "defeated"));
 }
 
 // ---------------------------------------------------------------------------
@@ -731,9 +731,11 @@ void Tengu::notice() {
 		if (HP <= HT / 2) {
 			ui::BossHealthBar::bleed(true);
 		}
-		// Java: if (HP == HT) yell(notice_gotcha) and every
-		// DriedRose.GhostHero says its boss line, else yell(notice_have).
-		// GLog and DriedRose are unported.
+		if (HP == HT) {
+			yell(messages::Messages::get(messageClass(), "notice_gotcha"));
+		} else {
+			yell(messages::Messages::get(messageClass(), "notice_have"));
+		}
 	}
 }
 
@@ -1440,7 +1442,7 @@ bool Tengu::BombAbility::BombItem::doPickUp(actors::hero::Hero* hero,
                                            int32_t pos) {
 	(void)hero;
 	(void)pos;
-	// Java: GLog.w(Messages.get(this, "cant_pickup")); -- unported UI.
+	utils::GLog::w(messages::Messages::get(messageClass(), "cant_pickup"));
 	return false;
 }
 
@@ -1961,7 +1963,7 @@ bool Tengu::ShockerAbility::ShockerItem::doPickUp(actors::hero::Hero* hero,
                                                  int32_t pos) {
 	(void)hero;
 	(void)pos;
-	// Java: GLog.w(Messages.get(this, "cant_pickup")); -- unported UI.
+	utils::GLog::w(messages::Messages::get(messageClass(), "cant_pickup"));
 	return false;
 }
 

@@ -807,7 +807,7 @@ void DwarfKing::damage(int32_t dmg, const Char::DamageSource& src) {
 		// The scream emitter, Sample, yell, BossHealthBar.bleed(true) and the
 		// music fade/play are VFX/audio/UI.
 	} else if (phase == 3 && preHP > 20 && HP < 20 && isAlive()) {
-		// yell("losing") is GLog (unported UI).
+		yell(messages::Messages::get(messageClass(), "losing"));
 	}
 }
 

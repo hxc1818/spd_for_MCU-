@@ -968,7 +968,7 @@ void YogDzewa::die() {
 	level.unseal();
 	Mob::die();
 
-	// Java: yell( Messages.get(this, "defeated") ); -- GLog message only.
+	yell(messages::Messages::get(messageClass(), "defeated"));
 }
 
 // Java: @Override public void notice() (:552-574)

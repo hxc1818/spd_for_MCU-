@@ -18,8 +18,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Chasm.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -63,8 +65,11 @@ void PitfallTrap::activate() {
 	// Java: if (Dungeon.bossLevel() || Dungeon.depth > 25 ||
 	//           Dungeon.branch != 0) { GLog.w(...no_pit...); return; }
 	if (Dungeon::bossLevel() || Dungeon::depth > 25 || Dungeon::branch != 0) {
-		// GLog is unported: the warning is UI-only, so this is a documented
-		// no-op and the method returns exactly like Java.
+		static const messages::MessageClass kPitfallMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+			"PitfallTrap",
+			nullptr};
+		utils::GLog::w(messages::Messages::get(&kPitfallMsg, "no_pit"));
 		return;
 	}
 

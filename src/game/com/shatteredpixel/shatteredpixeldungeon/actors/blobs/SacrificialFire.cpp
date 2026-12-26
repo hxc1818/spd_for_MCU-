@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/special/SacrificeRoom.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -312,8 +313,12 @@ void SacrificialFire::sacrifice(Char& ch) {
 			javaAt(cur, firePos, "SacrificialFire::sacrifice") -= exp;
 			volume -= exp;
 			bonusSpawns++;
-			// Java: CellEmitter.get(firePos).burst(...); Sample...BURNING;
-			// GLog.w(...). VFX/audio/text only, each unported.
+			static const messages::MessageClass kSacrificialFireMsg{
+				"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+				"SacrificialFire",
+				nullptr};
+			utils::GLog::w(
+				messages::Messages::get(&kSacrificialFireMsg, "worthy"));
 		} else {
 			clear(firePos);
 			if (volume <= 0) {
@@ -322,7 +327,12 @@ void SacrificialFire::sacrifice(Char& ch) {
 			}
 			// Java: the neighbour CellEmitter bursts and three BURNING
 			// samples -- VFX/audio only.
-			// Java: GLog.w( Messages.get(SacrificialFire.class, "reward") );
+			static const messages::MessageClass kSacrificialFireMsg{
+				"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+				"SacrificialFire",
+				nullptr};
+			utils::GLog::w(
+				messages::Messages::get(&kSacrificialFireMsg, "reward"));
 
 			if (prize != nullptr) {
 				// Java: Dungeon.level.drop(prize, firePos).sprite.drop();
@@ -338,8 +348,12 @@ void SacrificialFire::sacrifice(Char& ch) {
 			}
 		}
 	} else {
-		// Java: GLog.w( Messages.get(SacrificialFire.class, "unworthy") );
-		// GLog is unported -- the message is the only effect.
+		static const messages::MessageClass kSacrificialFireMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.blobs."
+			"SacrificialFire",
+			nullptr};
+		utils::GLog::w(
+			messages::Messages::get(&kSacrificialFireMsg, "unworthy"));
 	}
 }
 
