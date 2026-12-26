@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/utils/Random.h"
@@ -221,13 +222,13 @@ void PotionOfMastery::useOn(actors::hero::Hero& hero, items::Item& item) {
 	if (item.isInstanceOf(kWeapon)) {
 		// Java (:118-120).
 		static_cast<weapon::Weapon&>(item).masteryPotionBonus = true;
-		// GLog.p( Messages.get(PotionOfMastery.class, "weapon_easier") ) --
-		// GLog is unported (message only).
+		utils::GLog::p(
+			messages::Messages::get(staticMessageClass(), "weapon_easier"));
 	} else if (item.isInstanceOf(kArmor)) {
 		// Java (:121-124).
 		static_cast<armor::Armor&>(item).masteryPotionBonus = true;
-		// GLog.p( Messages.get(PotionOfMastery.class, "armor_easier") ) --
-		// GLog is unported (message only).
+		utils::GLog::p(
+			messages::Messages::get(staticMessageClass(), "armor_easier"));
 	}
 
 	// Java (:126).

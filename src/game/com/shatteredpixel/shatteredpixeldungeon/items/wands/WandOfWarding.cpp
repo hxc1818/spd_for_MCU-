@@ -211,13 +211,14 @@ bool WandOfWarding::tryToZap(actors::hero::Hero* owner, int32_t target) {
 	actors::Char* const ch = actors::Actor::findChar(target);
 	if (ch != nullptr && isWard(*ch)) {
 		if (!wardAvailable && static_cast<Ward*>(ch)->tier <= 3) {
-			// GLog.w(Messages.get(this, "no_more_wards")) -- the message log
-			// is unported.
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "no_more_wards"));
 			return false;
 		}
 	} else {
 		if ((currentWardEnergy + 1) > maxWardEnergy) {
-			// GLog.w(Messages.get(this, "no_more_wards")) -- unported.
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "no_more_wards"));
 			return false;
 		}
 	}

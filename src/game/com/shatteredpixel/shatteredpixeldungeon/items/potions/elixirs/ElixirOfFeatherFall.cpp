@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 
 namespace spd {
@@ -70,8 +71,8 @@ void ElixirOfFeatherFall::apply(actors::hero::Hero* hero) {
 
 	// Java (:47): hero.sprite.emitter().burst( Speck.factory(Speck.JET), 20 )
 	// -- particles.
-	// Java (:48): GLog.p( Messages.get(this, "light") ) -- GLog is unported;
-	// the message itself is items.potions.elixirs.elixiroffeatherfall.light.
+	// Java (:48).
+	utils::GLog::p(messages::Messages::get(messageClass(), "light"));
 }
 
 const char* ElixirOfFeatherFall::javaClassName() const {

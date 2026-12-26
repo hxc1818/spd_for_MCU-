@@ -16,7 +16,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Charm.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -179,8 +181,20 @@ void WandOfTransfusion::zapTarget(actors::Char& ch) {
 
 		// Java: ch.sprite.emitter().burst(Speck.factory(Speck.HEALING),
 		//                               2 + buffedLvl() / 2);
-		//       ch.sprite.showStatusWithIcon(CharSprite.POSITIVE, ...)
-		// -- CharSprite/Speck/FloatingText are unported visuals.
+		if (ch.sprite != nullptr) {
+			if (healing > 0) {
+				ch.sprite->showStatusWithIcon(
+					actors::sprites::CharSprite::POSITIVE,
+					std::to_string(healing).c_str(),
+					effects::FloatingText::HEALING);
+			}
+			if (shielding > 0) {
+				ch.sprite->showStatusWithIcon(
+					actors::sprites::CharSprite::POSITIVE,
+					std::to_string(shielding).c_str(),
+					effects::FloatingText::SHIELDING);
+			}
+		}
 
 		if (!freeCharge) {
 			damageHero(selfDmg);
@@ -195,7 +209,12 @@ void WandOfTransfusion::zapTarget(actors::Char& ch) {
 		actors::buffs::Buff::affect<actors::buffs::Barrier>(
 			refOf(*curUser), kBarrierName)
 			->setShield(5 + buffedLvl());
-		// Java: curUser.sprite.showStatusWithIcon(...) -- unported visual.
+		if (curUser->sprite != nullptr) {
+			curUser->sprite->showStatusWithIcon(
+				actors::sprites::CharSprite::POSITIVE,
+				std::to_string(5 + buffedLvl()).c_str(),
+				effects::FloatingText::SHIELDING);
+		}
 
 		// Charms living enemies.
 		if (!ch.properties().contains(actors::Char::Property::UNDEAD)) {

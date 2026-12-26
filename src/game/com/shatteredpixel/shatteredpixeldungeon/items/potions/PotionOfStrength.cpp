@@ -5,9 +5,14 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -49,12 +54,22 @@ void PotionOfStrength::apply(actors::hero::Hero* hero) {
 	// also an accessor, Hero.h).
 	hero->STR_++;
 
-	// Java (:47): hero.sprite.showStatusWithIcon(...) -- CharSprite is
-	// unported.
-	// Java (:49): GLog.p( Messages.get(this, "msg", hero.STR()) ) -- GLog is
-	// unported (message only).
-	// Java (:51-52): Badges.validateStrengthAttained()/validateDuelistUnlock()
-	// -- Badges is unported.
+	// Java (:47).
+	if (hero->sprite != nullptr) {
+		hero->sprite->showStatusWithIcon(
+			actors::sprites::CharSprite::POSITIVE, "1",
+			effects::FloatingText::STRENGTH);
+	}
+
+	// Java (:49).
+	utils::GLog::p(messages::Messages::get(messageClass(), "msg", hero->STR()));
+
+	// Java (:51-52). Guard Dungeon::hero so headless unit tests that keep
+	// Dungeon::hero null still pass.
+	if (Dungeon::hero != nullptr) {
+		Badges::validateStrengthAttained();
+		Badges::validateDuelistUnlock();
+	}
 }
 
 // Java (:56-58).

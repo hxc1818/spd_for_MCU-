@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -72,7 +73,8 @@ void PotionOfInvisibility::apply(actors::hero::Hero* hero) {
 	actors::buffs::Buff::prolong<actors::buffs::Invisibility>(
 		refOf(*hero), kInvisibility, actors::buffs::Invisibility::DURATION);
 
-	// Java (:43): GLog.i( Messages.get(this, "invisible") ) -- GLog unported.
+	// Java (:43).
+	utils::GLog::i(messages::Messages::get(messageClass(), "invisible"));
 	// Java (:44): Sample.INSTANCE.play( Assets.Sounds.MELD ) -- audio only.
 }
 

@@ -7,6 +7,7 @@
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -69,10 +70,8 @@ float DimensionalSundial::spawnMultiplierAtCurrentTime() {
 		const int32_t hour = hourOfDayFn_();
 		if (hour >= 20 || hour <= 7) {
 			if (!sundialWarned) {
-				// Java: GLog.w(Messages.get(DimensionalSundial.class,
-				//                           "warning"));
-				// GLog is unported; the latch is kept so the warning still
-				// fires exactly once when it lands.
+				utils::GLog::w(
+					messages::Messages::get(staticMessageClass(), "warning"));
 				sundialWarned = true;
 			}
 			return enemySpawnMultiplierNighttime();

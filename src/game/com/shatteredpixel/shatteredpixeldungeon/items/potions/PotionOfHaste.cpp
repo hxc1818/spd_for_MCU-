@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -67,7 +68,8 @@ void PotionOfHaste::apply(actors::hero::Hero* hero) {
 	// Java (:40).
 	identify(true);
 
-	// Java (:42): GLog.w( Messages.get(this, "energetic") ) -- GLog unported.
+	// Java (:42).
+	utils::GLog::w(messages::Messages::get(messageClass(), "energetic"));
 	// Java (:43): Buff.prolong( hero, Haste.class, Haste.DURATION ).
 	(void)kLinkHaste;
 	actors::buffs::Buff::prolong<actors::buffs::Haste>(

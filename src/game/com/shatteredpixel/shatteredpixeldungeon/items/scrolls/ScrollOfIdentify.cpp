@@ -5,6 +5,7 @@
 
 #include <cstring>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
@@ -61,8 +62,7 @@ void ScrollOfIdentify::IDItem(Item& item) {
 	// Java: GLog.i( Messages.get(ScrollOfIdentify.class, "it_is", item.title()) );
 	utils::GLog::i(messages::Messages::get(staticMessageClass(), "it_is",
 	                                      item.title()));
-	// Badges.validateItemLevelAquired(item) -- Badges is unported; it only
-	// records an achievement.
+	Badges::validateItemLevelAquired(item);
 }
 
 // Java (:83-86).

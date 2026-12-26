@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -147,8 +148,8 @@ void PotionOfHealing::heal(actors::Char& ch) {
 			static_cast<int>(0.8f * static_cast<float>(ch.HT) + 14.0f), 0.25f,
 			0, false);
 		if (Dungeon::hero.get() == &ch) {
-			// Java (:66): GLog.p( Messages.get(PotionOfHealing.class, "heal") )
-			// -- GLog is unported; the message key is baked.
+			utils::GLog::p(
+				messages::Messages::get(staticMessageClass(), "heal"));
 		}
 	}
 }

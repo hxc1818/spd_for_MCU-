@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -109,7 +110,7 @@ void ScrollOfLullaby::doRead() {
 		requireCharRef(*curUser, "ScrollOfLullaby::doRead"), kDrowsyName,
 		buffs::Drowsy::DURATION);
 
-	// GLog.i(Messages.get(this, "sooth")) -- the message log is unported.
+	utils::GLog::i(messages::Messages::get(messageClass(), "sooth"));
 
 	// Java's identify() is Item's final no-arg form; Scroll only overrides
 	// identify(boolean), which would otherwise hide it here.

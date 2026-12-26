@@ -7,6 +7,7 @@
 
 #include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
@@ -184,8 +185,7 @@ bool ScrollOfRemoveCurse::uncurse(actors::hero::Hero* hero,
 			hero->updateHT(false);  // for ring of might
 			Item::updateQuickslot();
 		}
-		// Badges.validateClericUnlock() -- Badges is unported; it only records
-		// an achievement.
+		Badges::validateClericUnlock();
 	}
 
 	return procced;

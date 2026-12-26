@@ -10,8 +10,10 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MindVision.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -81,8 +83,12 @@ void PotionOfMindVision::apply(actors::hero::Hero* hero) {
 	// hook is absent instead of silently skipping the sight update.
 	Dungeon::observe();
 
-	// Java (:46-50): GLog.i( Messages.get(this, "see_mobs"/"see_none") ) --
-	// GLog is unported (message only).
+	// Java (:46-50).
+	if (Dungeon::level != nullptr) {
+		utils::GLog::i(messages::Messages::get(
+			messageClass(),
+			Dungeon::level->mobs.size() > 0 ? "see_mobs" : "see_none"));
+	}
 }
 
 // Java (:54-56).

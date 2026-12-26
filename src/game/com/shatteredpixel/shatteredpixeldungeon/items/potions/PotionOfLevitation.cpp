@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -137,7 +138,8 @@ void PotionOfLevitation::apply(actors::hero::Hero* hero) {
 	actors::buffs::Buff::prolong<actors::buffs::Levitation>(
 		refOf(*hero), kLevitation, actors::buffs::Levitation::DURATION);
 
-	// Java (:61): GLog.i( Messages.get(this, "float") ) -- GLog unported.
+	// Java (:61).
+	utils::GLog::i(messages::Messages::get(messageClass(), "float"));
 }
 
 // Java (:65-67).
