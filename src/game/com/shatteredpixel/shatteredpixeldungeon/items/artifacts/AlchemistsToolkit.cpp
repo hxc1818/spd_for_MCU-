@@ -143,8 +143,7 @@ private:
 
 // Java (:46-54).
 AlchemistsToolkit::AlchemistsToolkit() {
-	// image = ItemSpriteSheet.ARTIFACT_TOOLKIT -- an asset id, omitted like
-	// every other image in the headless port.
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_TOOLKIT;
 	defaultAction_ = spd::String(AC_BREW);
 
 	levelCap = 10;

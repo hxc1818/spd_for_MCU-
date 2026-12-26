@@ -244,7 +244,7 @@ private:
 
 // Java (:67-88).
 UnstableSpellbook::UnstableSpellbook() {
-	// image = ItemSpriteSheet.ARTIFACT_SPELLBOOK -- an asset id, omitted.
+	image_ = sprites::ItemSpriteSheet::ARTIFACT_SPELLBOOK;
 
 	levelCap = 10;
 

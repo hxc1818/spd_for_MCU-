@@ -4,6 +4,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/ChangesScene.h"
 
 #include <cmath>
+#include <utility>
 
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Chrome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
@@ -90,11 +91,11 @@ spd::Ref<RenderedTextBlock> renderText(const std::string& str, int pxSize) {
 // Java's anonymous `new ScrollPane(...) { onClick -> ChangeInfo.onClick }`.
 class ChangesScrollPane : public ScrollPane {
 public:
-	explicit ChangesScrollPane(std::vector<spd::Ref<ChangeInfo>>* infos)
-	    : ScrollPane(spd::makeRef<Component>()), infos_(infos) {}
+	explicit ChangesScrollPane(std::vector<spd::Ref<ChangeInfo>> infos)
+	    : ScrollPane(spd::makeRef<Component>()), infos_(std::move(infos)) {}
 
 	void onClick(float x, float y) override {
-		for (const spd::Ref<ChangeInfo>& info : *infos_) {
+		for (const spd::Ref<ChangeInfo>& info : infos_) {
 			if (info->onClick(x, y)) {
 				return;
 			}
@@ -102,7 +103,7 @@ public:
 	}
 
 private:
-	std::vector<spd::Ref<ChangeInfo>>* infos_;
+	std::vector<spd::Ref<ChangeInfo>> infos_;
 };
 
 // Java: Messages.get(ChangesScene.class, ...). The key is normalised to
@@ -254,7 +255,7 @@ void ChangesScene::create() {
 			break;
 	}
 
-	auto list = spd::makeRef<ChangesScrollPane>(&changeInfos);
+	auto list = spd::makeRef<ChangesScrollPane>(changeInfos);
 	list->init();
 	add(list);
 
