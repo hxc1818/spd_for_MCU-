@@ -929,7 +929,7 @@ int32_t Tengu::targetAbilityUses() const {
 	// 1 base ability use, plus 2 uses per jump
 	int32_t target = 1 + 2 * arenaJumps;
 	// and an extra 2 uses for jumps 3 and 4
-	target += std::max(0, arenaJumps - 2);
+	target += std::max<int32_t>(0, arenaJumps - 2);
 	return target;
 }
 

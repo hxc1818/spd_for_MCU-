@@ -395,7 +395,7 @@ void HolyTome::directCharge(float amount) {
 
 // Java (:199-203): super.upgrade() is Item's (Artifact does not override it).
 Item& HolyTome::upgrade() {
-	chargeCap = std::min(chargeCap + 1, 10);
+	chargeCap = std::min<int32_t>(chargeCap + 1, 10);
 	return Item::upgrade();
 }
 

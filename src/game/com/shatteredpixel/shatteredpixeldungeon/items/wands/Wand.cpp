@@ -1270,7 +1270,7 @@ bool Wand::Charger::act() {
 void Wand::Charger::recharge() {
 	Wand& w = *wand_;
 	int missingCharges = w.maxCharges - w.curCharges;
-	missingCharges = std::max(0, missingCharges);
+	missingCharges = std::max<int32_t>(0, missingCharges);
 
 	// Java casts the double expression to float:
 	//   (float)(BASE_CHARGE_DELAY

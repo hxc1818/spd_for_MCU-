@@ -842,7 +842,7 @@ void DM300::dropRocks(Char* target) {
 			// Java: Dungeon.hero.interrupt(); -- see ventGas().
 			if (Dungeon::hero) Dungeon::hero->interrupt();
 		}
-		rockCenter = trajectory.path.get(std::min(trajectory.dist, 2));
+		rockCenter = trajectory.path.get(std::min<int32_t>(trajectory.dist, 2));
 
 		// knock back 1 tile if there's 1 tile of space
 	} else if (fieldOfViewAt(*this, target->pos, "DM300::dropRocks()") &&
@@ -857,7 +857,7 @@ void DM300::dropRocks(Char* target) {
 		if (target == Dungeon::heroChar()) {
 			if (Dungeon::hero) Dungeon::hero->interrupt();
 		}
-		rockCenter = trajectory.path.get(std::min(trajectory.dist, 1));
+		rockCenter = trajectory.path.get(std::min<int32_t>(trajectory.dist, 1));
 
 		// otherwise no knockback
 	} else {

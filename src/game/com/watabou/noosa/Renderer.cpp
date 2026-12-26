@@ -130,6 +130,20 @@ inline void writePixelFast(uint16_t& dstSlot, uint32_t argb,
 	}
 }
 
+inline int floorToIntFast(float x) {
+	if (x >= -2147483000.0f && x <= 2147483000.0f) {
+		const int i = static_cast<int>(x);
+		return static_cast<float>(i) > x ? (i - 1) : i;
+	}
+	return static_cast<int>(std::floor(x));
+}
+
+inline int wrapModFast(int v, int size, int mask) {
+	if (mask >= 0) return v & mask;
+	const int m = v % size;
+	return m < 0 ? m + size : m;
+}
+
 inline uint32_t fetchTexel(const uint32_t* pixels, int w, int h, int sx, int sy) {
 	if (sx < 0 || sy < 0 || sx >= w || sy >= h) return 0u;
 	return pixels[static_cast<size_t>(sy) * static_cast<size_t>(w) +
@@ -190,12 +204,12 @@ uint32_t sampleBilinear(const uint32_t* pixels, int w, int h,
 	const int ty0 = wrapCoord(yi, h);
 	const int ty1 = wrapCoord(yi + 1, h);
 
-	return bilinearLerpColor(
-	    fetchTexel(pixels, w, h, tx0, ty0),
-	    fetchTexel(pixels, w, h, tx1, ty0),
-	    fetchTexel(pixels, w, h, tx0, ty1),
-	    fetchTexel(pixels, w, h, tx1, ty1),
-	    tx, ty);
+	const uint32_t c00 = fetchTexel(pixels, w, h, tx0, ty0);
+	const uint32_t c10 = fetchTexel(pixels, w, h, tx1, ty0);
+	const uint32_t c01 = fetchTexel(pixels, w, h, tx0, ty1);
+	const uint32_t c11 = fetchTexel(pixels, w, h, tx1, ty1);
+	if (c00 == c10 && c00 == c01 && c00 == c11) return c00;
+	return bilinearLerpColor(c00, c10, c01, c11, tx, ty);
 }
 
 }  // namespace
@@ -350,6 +364,8 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 	const uint32_t* const texPixels = bitmap.data();
 	const int bw = bitmap.width();
 	const int bh = bitmap.height();
+	const int bwMask = (bw > 0 && (bw & (bw - 1)) == 0) ? (bw - 1) : -1;
+	const int bhMask = (bh > 0 && (bh & (bh - 1)) == 0) ? (bh - 1) : -1;
 	const float invQuadW = 1.0f / quadW;
 	const float invQuadH = 1.0f / quadH;
 	uint16_t* const fbData = fb_.data();
@@ -373,12 +389,8 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 					if (!(fy >= 0.0f && fy < texH)) continue;
 					sy = static_cast<int>(fy);
 				} else {
-					sy = static_cast<int>(std::floor(fy));
-					if (bh > 0) {
-						sy %= bh;
-						if (sy < 0) sy += bh;
-					}
-					if (sy < 0 || sy >= bh) continue;
+					if (bh <= 0) continue;
+					sy = wrapModFast(floorToIntFast(fy), bh, bhMask);
 				}
 				const uint32_t* const srcRow =
 				    texPixels + static_cast<size_t>(sy) * static_cast<size_t>(bw);
@@ -396,12 +408,8 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 						if (!(fx >= 0.0f && fx < texW)) continue;
 						sx = static_cast<int>(fx);
 					} else {
-						sx = static_cast<int>(std::floor(fx));
-						if (bw > 0) {
-							sx %= bw;
-							if (sx < 0) sx += bw;
-						}
-						if (sx < 0 || sx >= bw) continue;
+						if (bw <= 0) continue;
+						sx = wrapModFast(floorToIntFast(fx), bw, bwMask);
 					}
 
 					const uint32_t texel = srcRow[static_cast<size_t>(sx)];
@@ -412,15 +420,13 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 				}
 			} else {
 				const float yf = fy - 0.5f;
-				const int yi = static_cast<int>(std::floor(yf));
+				const int yi = floorToIntFast(yf);
 				const float ty = yf - static_cast<float>(yi);
 				int ty0 = yi;
 				int ty1 = yi + 1;
 				if (repeat && bh > 0) {
-					ty0 %= bh;
-					if (ty0 < 0) ty0 += bh;
-					ty1 %= bh;
-					if (ty1 < 0) ty1 += bh;
+					ty0 = wrapModFast(ty0, bh, bhMask);
+					ty1 = wrapModFast(ty1, bh, bhMask);
 				} else {
 					ty0 = std::min(std::max(ty0, 0), bh - 1);
 					ty1 = std::min(std::max(ty1, 0), bh - 1);
@@ -439,25 +445,25 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 					const float fx =
 					    (u0 + (flipHorizontal ? (1.0f - u) : u) * du) * texW;
 					const float xf = fx - 0.5f;
-					const int xi = static_cast<int>(std::floor(xf));
+					const int xi = floorToIntFast(xf);
 					const float tx = xf - static_cast<float>(xi);
 					int tx0 = xi;
 					int tx1 = xi + 1;
 					if (repeat && bw > 0) {
-						tx0 %= bw;
-						if (tx0 < 0) tx0 += bw;
-						tx1 %= bw;
-						if (tx1 < 0) tx1 += bw;
+						tx0 = wrapModFast(tx0, bw, bwMask);
+						tx1 = wrapModFast(tx1, bw, bwMask);
 					} else {
 						tx0 = std::min(std::max(tx0, 0), bw - 1);
 						tx1 = std::min(std::max(tx1, 0), bw - 1);
 					}
-					const uint32_t texel = bilinearLerpColor(
-					    srcRow0[static_cast<size_t>(tx0)],
-					    srcRow0[static_cast<size_t>(tx1)],
-					    srcRow1[static_cast<size_t>(tx0)],
-					    srcRow1[static_cast<size_t>(tx1)],
-					    tx, ty);
+					const uint32_t c00 = srcRow0[static_cast<size_t>(tx0)];
+					const uint32_t c10 = srcRow0[static_cast<size_t>(tx1)];
+					const uint32_t c01 = srcRow1[static_cast<size_t>(tx0)];
+					const uint32_t c11 = srcRow1[static_cast<size_t>(tx1)];
+					const uint32_t texel =
+					    (c00 == c10 && c00 == c01 && c00 == c11)
+					        ? c00
+					        : bilinearLerpColor(c00, c10, c01, c11, tx, ty);
 					if ((texel >> 24) == 0u) continue;
 					const uint32_t lit =
 					    identityLight ? texel : lightPixelFast(texel, lighting);

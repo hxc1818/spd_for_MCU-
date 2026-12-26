@@ -172,7 +172,7 @@ int TerrainFeaturesTilemap::getTileVisual(int pos, int tile, bool flat) {
 	    std::strcmp(Dungeon::level->javaClassName(), kLastShopLevelName) == 0) {
 		stage--;
 	}
-	stage = std::min(stage, 4);
+	stage = std::min<int32_t>(stage, 4);
 
 	if (tile == Terrain::HIGH_GRASS) {
 		if (DungeonTileSheet::getVisualWithAlts(

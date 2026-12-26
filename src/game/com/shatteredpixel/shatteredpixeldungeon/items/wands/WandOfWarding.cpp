@@ -512,7 +512,7 @@ void WandOfWarding::Ward::wandHeal(int32_t lvl, float healFactor) {
 	}
 
 	if (tier <= 3) {
-		totalZaps = std::max(0, totalZaps - heal);
+		totalZaps = std::max<int32_t>(0, totalZaps - heal);
 	} else {
 		HP = std::min(HT, HP + heal);
 	}

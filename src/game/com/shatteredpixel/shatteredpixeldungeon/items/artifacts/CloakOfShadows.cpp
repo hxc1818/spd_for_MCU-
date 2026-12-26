@@ -354,7 +354,7 @@ void CloakOfShadows::directCharge(int32_t amount) {
 
 // Java (:200-204): super.upgrade() is Item's (Artifact does not override it).
 Item& CloakOfShadows::upgrade() {
-	chargeCap = std::min(chargeCap + 1, 10);
+	chargeCap = std::min<int32_t>(chargeCap + 1, 10);
 	return Item::upgrade();
 }
 

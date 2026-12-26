@@ -1225,7 +1225,7 @@ public:
 			// weight.
 			std::vector<float> depths(
 				static_cast<size_t>(Dungeon::depth - 1), 0.0f);
-			const int start = std::max(1, Dungeon::depth - 10);
+			const int start = std::max<int32_t>(1, Dungeon::depth - 10);
 			for (int i = start; i < Dungeon::depth; i++) {
 				depths[static_cast<size_t>(i - 1)] =
 					static_cast<float>(i - start + 1);

@@ -535,7 +535,7 @@ void SurfaceScene::create() {
 		allySprite = spd::makeRef<actors::sprites::EarthGuardianSprite>();
 	} else if (wardLevel >= 3) {
 		wardSprite = spd::makeRef<actors::sprites::WardSprite>();
-		wardSprite->updateTier(std::min(wardLevel + 2, 6));
+		wardSprite->updateTier(std::min<int32_t>(wardLevel + 2, 6));
 		allySprite = wardSprite;
 	}
 
