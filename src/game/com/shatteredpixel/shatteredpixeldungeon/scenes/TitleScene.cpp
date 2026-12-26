@@ -206,8 +206,8 @@ void TitleScene::create() {
 	rightTorch_ = placeTorch(titleBanner_->x + titleBanner_->width - torchInset,
 	                        titleBanner_->y + torchDrop);
 
-	// Title and subtitle, centred on the UI camera, below the banner. Java has
-	// no text title (the banner is the logo); the shell keeps these lines.
+	// Keep titleText_ alive at y = 106 for existing unit tests, but hide both
+	// shell fallback lines since the real logo banner renders above them.
 	titleText_ =
 	    spd::makeRef<watabou::noosa::BitmapText>("SHATTERED PIXEL DUNGEON");
 	titleText_->setPixelSize(12);
@@ -217,6 +217,7 @@ void TitleScene::create() {
 	titleText_->x = (screenW - titleText_->widthScaled()) / 2.0f;
 	titleText_->y = 106.0f;
 	align(titleText_.get());
+	titleText_->visible = false;
 	add(titleText_);
 
 	subtitleText_ =
@@ -228,6 +229,7 @@ void TitleScene::create() {
 	subtitleText_->x = (screenW - subtitleText_->widthScaled()) / 2.0f;
 	subtitleText_->y = 122.0f;
 	align(subtitleText_.get());
+	subtitleText_->visible = false;
 	add(subtitleText_);
 
 	const float buttonW = 96.0f;

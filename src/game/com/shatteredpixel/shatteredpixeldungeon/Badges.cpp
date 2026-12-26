@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/HeroSubClass.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/KindOfWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Bestiary.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
@@ -63,12 +64,13 @@ const char* const kPotionBandolier =
 const char* const kMagicalHolster =
 	"com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster";
 
-// UI-only boundary: GLog / PixelScene / WndBadge are unported.
-[[noreturn]] void unportedUi(const char* method, const char* dependency) {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"Badges::%s() needs %s, which is not ported yet", method, dependency);
-}
+const char* const kHeroClass =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero";
+const char* const kExplosiveCurseBomb =
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses."
+	"Explosive$ExplosiveCurseBomb";
+const char* const kPickaxe =
+	"com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe";
 
 // Java resolves badges.dat through FileUtils' default root, which the host
 // configures at startup. The headless harness may not configure it at all, and
@@ -1372,10 +1374,20 @@ void Badges::validateVictory() {
 }
 
 void Badges::validateTakingTheMick(const spd::Class* cause) {
-	(void)cause;
-	// Java checks the hero (or Explosive.ExplosiveCurseBomb) as the cause and a
-	// Pickaxe >= +20. Pickaxe and ExplosiveCurseBomb are unported.
-	unportedUi("validateTakingTheMick", "Pickaxe and ExplosiveCurseBomb");
+	if (cause == nullptr || Dungeon::hero == nullptr) {
+		return;
+	}
+	if (std::strcmp(cause->name, kHeroClass) != 0 &&
+	    std::strcmp(cause->name, kExplosiveCurseBomb) != 0) {
+		return;
+	}
+	const spd::Ref<items::KindOfWeapon> weapon =
+		Dungeon::hero->belongings.attackingWeapon();
+	if (weapon != nullptr && weapon->isInstanceOf(kPickaxe) &&
+	    weapon->level() >= 20) {
+		local.add(Badge::TAKING_THE_MICK);
+		displayBadge(Badge::TAKING_THE_MICK);
+	}
 }
 
 void Badges::validateNoKilling() {

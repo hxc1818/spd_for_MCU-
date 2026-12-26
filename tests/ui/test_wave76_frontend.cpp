@@ -128,10 +128,11 @@ int main() {
 	// ------------------------------------------------- 1: QuickRecipe rows
 	{
 		const auto rows = QuickRecipe::getRecipes(6);
-		checkEq(rows.size(), 1, "page 6 builds the single ArcaneResin row");
-		if (rows.size() == 1) {
-			const spd::Ref<QuickRecipe>& row = rows.get(0);
-			check(row != nullptr, "the ArcaneResin row is a real object");
+		checkEq(rows.size(), 2,
+		        "page 6 builds LiquidMetal and ArcaneResin rows");
+		for (int i = 0; i < rows.size(); ++i) {
+			const spd::Ref<QuickRecipe>& row = rows.get(i);
+			check(row != nullptr, "page 6 row is a real object");
 			if (row != nullptr) {
 				checkEq(static_cast<int>(row->height()), 16,
 				        "a QuickRecipe row is 16 px tall");
@@ -140,15 +141,36 @@ int main() {
 			}
 		}
 
-		// The remaining pages name their nested recipe classes in items/;
-		// none of them is ported yet, so each page is empty (QuickRecipe.h).
-		for (int page : {0, 1, 2, 3, 4, 5, 7, 8}) {
-			const auto blocked = QuickRecipe::getRecipes(page);
-			checkEq(blocked.size(), 0,
-			        "a page whose nested recipes are unported is empty");
+		// All 9 Alchemy Guide pages (0..8) are populated with real recipes.
+		checkEq(QuickRecipe::getRecipes(0).size(), 1,
+		        "page 0 builds the SeedToPotion row");
+		checkEq(QuickRecipe::getRecipes(1).size(), 12,
+		        "page 1 builds 12 ScrollToStone rows");
+		checkEq(QuickRecipe::getRecipes(2).size(), 7,
+		        "page 2 builds 5 food rows + 2 separators");
+		checkEq(QuickRecipe::getRecipes(3).size(), 12,
+		        "page 3 builds 12 PotionToExotic rows");
+		checkEq(QuickRecipe::getRecipes(4).size(), 12,
+		        "page 4 builds 12 ScrollToExotic rows");
+		checkEq(QuickRecipe::getRecipes(5).size(), 14,
+		        "page 5 builds 10 EnhanceBomb rows + 4 separators");
+		checkEq(QuickRecipe::getRecipes(7).size(), 16,
+		        "page 7 builds 14 brew/elixir rows + 2 separators");
+		const auto spellRows = QuickRecipe::getRecipes(8);
+		check(spellRows.size() >= 13,
+		      "page 8 builds 11 spell rows + layout separators");
+		for (int page : {0, 1, 2, 3, 4, 5, 7, 8, 99}) {
+			const auto pageRows = QuickRecipe::getRecipes(page);
+			for (int i = 0; i < pageRows.size(); ++i) {
+				const spd::Ref<QuickRecipe>& r = pageRows.get(i);
+				if (r != nullptr) {
+					checkEq(static_cast<int>(r->height()), 16,
+					        "every non-null QuickRecipe row is 16 px tall");
+				}
+			}
 		}
 		// Java's `case 0: default:` falls through to the seed page.
-		checkEq(QuickRecipe::getRecipes(99).size(), 0,
+		checkEq(QuickRecipe::getRecipes(99).size(), 1,
 		        "an unknown page takes Java's default (seed) branch");
 	}
 

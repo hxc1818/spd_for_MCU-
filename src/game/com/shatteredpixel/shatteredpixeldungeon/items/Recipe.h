@@ -84,6 +84,23 @@ public:
 	// Java (:257-268). Item& because the Java body calls the non-const
 	// isUpgradable().
 	static bool usableInRecipe(Item& item);
+
+	// Port-only accessors for QuickRecipe's 9-page Alchemy Guide (avoids
+	// duplicating the stateless recipe implementations or using RTTI).
+	static Recipe* seedToPotionRecipe();
+	static Recipe* scrollToStoneRecipe();
+	static Recipe* potionToExoticRecipe();
+	static Recipe* scrollToExoticRecipe();
+	static Recipe* enhanceBombRecipe();
+	static const std::vector<const char*>& enhanceBombIngredients();
+	static Recipe* liquidMetalRecipe();
+	static Recipe* cookFruitRecipe();
+	static Recipe* meatPieRecipe();
+	static Recipe* unstableBrewRecipe();
+	static Recipe* unstableSpellRecipe();
+	static Recipe* alchemizeRecipe();
+	static SimpleRecipe* findSimpleRecipe(const char* outputClassName,
+	                                      int32_t outQty = -1);
 };
 
 // Java (:77-163).

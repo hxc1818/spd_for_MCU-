@@ -6,15 +6,24 @@
 #include <string>
 #include <utility>
 
+#include "compat/Bundle.h"
+#include "compat/compat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/ArcaneResin.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Generator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/Blandfruit.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/food/MysteryMeat.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/potions/Potion.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/Scroll.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/stones/Runestone.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/plants/Plant.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/AlchemyScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
@@ -25,6 +34,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
 #include "game/com/watabou/noosa/Audio.h"
 #include "game/com/watabou/noosa/BitmapText.h"
+#include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/PointerArea.h"
 
@@ -68,6 +78,32 @@ spd::ArrayList<spd::Ref<items::Item>> getAllSimilar(
 	return result;
 }
 
+spd::Ref<items::Item> newItem(const char* javaName) {
+	if (javaName == nullptr) return nullptr;
+	spd::Bundlable* const raw = spd::newInstance(javaName);
+	if (raw == nullptr) return nullptr;
+	return spd::Ref<items::Item>(static_cast<items::Item*>(raw));
+}
+
+void addSimple(spd::ArrayList<spd::Ref<QuickRecipe>>& result,
+               const char* outputCls, int32_t outQty = -1) {
+	items::Recipe::SimpleRecipe* const sr =
+	    items::Recipe::findSimpleRecipe(outputCls, outQty);
+	if (sr != nullptr) {
+		result.add(spd::makeRef<QuickRecipe>(*sr));
+	}
+}
+
+class CookedBlandfruitPlaceholder : public items::food::Blandfruit {
+public:
+	spd::String name() override {
+		return messages::Messages::get(
+		    items::food::Blandfruit::staticMessageClass(), "cooked");
+	}
+
+	spd::String info() override { return spd::String(""); }
+};
+
 }  // namespace
 
 // Java's anonymous ItemSlot over every ingredient (:110-130).
@@ -103,8 +139,8 @@ protected:
 	}
 
 	void onClick() override {
-		if (item_ != nullptr) {
-			scenes::GameScene::show(
+		if (item_ != nullptr && watabou::noosa::Game::scene() != nullptr) {
+			watabou::noosa::Game::scene()->addToFront(
 			    spd::makeRef<windows::WndInfoItem>(item_));
 		}
 	}
@@ -132,8 +168,8 @@ protected:
 	}
 
 	void onClick() override {
-		if (item_ != nullptr) {
-			scenes::GameScene::show(
+		if (item_ != nullptr && watabou::noosa::Game::scene() != nullptr) {
+			watabou::noosa::Game::scene()->addToFront(
 			    spd::makeRef<windows::WndInfoItem>(item_));
 		}
 	}
@@ -344,66 +380,220 @@ spd::ArrayList<spd::Ref<QuickRecipe>> QuickRecipe::getRecipes(int pageIdx) {
 
 	switch (pageIdx) {
 	case 0:
-	default:
-		// TODO(Potion::SeedToPotion): Java adds
-		//   new QuickRecipe(new Potion.SeedToPotion(),
-		//       { new Plant.Seed.PlaceHolder().quantity(3) },
-		//       new WndBag.Placeholder(ItemSpriteSheet.POTION_HOLDER));
-		// Plant::Seed::PlaceHolder, WndBag::Placeholder and
-		// ItemSpriteSheet::POTION_HOLDER exist; Potion::SeedToPotion is the
-		// missing piece.
+	default: {
+		auto seed = spd::makeRef<plants::Plant::Seed::PlaceHolder>();
+		seed->quantity(3);
+		auto in = spd::listOf<spd::Ref<items::Item>>({seed});
+		items::Recipe* r = items::Recipe::seedToPotionRecipe();
+		result.add(spd::makeRef<QuickRecipe>(*r, in, r->sampleOutput(in)));
 		return result;
-	case 1:
-		// TODO(Scroll::ScrollToStone): Java builds one row per scroll class
-		// from Generator.Category.SCROLL. Scroll::PlaceHolder exists; the
-		// nested ScrollToStone recipe is not ported.
+	}
+	case 1: {
+		items::Recipe* r = items::Recipe::scrollToStoneRecipe();
+		for (const char* cls :
+		     items::Generator::info(items::Generator::Category::SCROLL)
+		         .classes) {
+			spd::Ref<items::Item> item = newItem(cls);
+			if (item == nullptr) continue;
+			auto scroll =
+			    std::static_pointer_cast<items::scrolls::Scroll>(item);
+			if (!scroll->isKnown()) scroll->anonymize();
+			auto in = spd::listOf<spd::Ref<items::Item>>({scroll});
+			result.add(spd::makeRef<QuickRecipe>(*r, in, r->sampleOutput(in)));
+		}
 		return result;
-	case 2:
-		// TODO(StewedMeat::oneMeat/twoMeat/threeMeat, MeatPie::Recipe,
-		// Blandfruit::CookFruit): MysteryMeat::PlaceHolder and
-		// Plant::Seed::PlaceHolder exist, but none of the recipe classes is
-		// ported.
+	}
+	case 2: {
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.food."
+		          "StewedMeat",
+		          1);
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.food."
+		          "StewedMeat",
+		          2);
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.food."
+		          "StewedMeat",
+		          3);
+		result.add(nullptr);
+		auto meatPieIn = spd::listOf<spd::Ref<items::Item>>(
+		    {newItem("com.shatteredpixel.shatteredpixeldungeon.items.food."
+		             "Pasty"),
+		     newItem("com.shatteredpixel.shatteredpixeldungeon.items.food."
+		             "Food"),
+		     spd::makeRef<items::food::MysteryMeat::PlaceHolder>()});
+		result.add(spd::makeRef<QuickRecipe>(
+		    *items::Recipe::meatPieRecipe(), meatPieIn,
+		    newItem("com.shatteredpixel.shatteredpixeldungeon.items.food."
+		            "MeatPie")));
+		result.add(nullptr);
+		auto cookIn = spd::listOf<spd::Ref<items::Item>>(
+		    {spd::makeRef<items::food::Blandfruit>(),
+		     spd::makeRef<plants::Plant::Seed::PlaceHolder>()});
+		result.add(spd::makeRef<QuickRecipe>(
+		    *items::Recipe::cookFruitRecipe(), cookIn,
+		    spd::makeRef<CookedBlandfruitPlaceholder>()));
 		return result;
-	case 3:
-		// TODO(ExoticPotion::PotionToExotic): ExoticPotion and its subclasses
-		// are ported, but the nested PotionToExotic recipe is not.
+	}
+	case 3: {
+		items::Recipe* r = items::Recipe::potionToExoticRecipe();
+		for (const char* cls :
+		     items::Generator::info(items::Generator::Category::POTION)
+		         .classes) {
+			spd::Ref<items::Item> pot = newItem(cls);
+			if (pot == nullptr) continue;
+			auto in = spd::listOf<spd::Ref<items::Item>>({pot});
+			result.add(spd::makeRef<QuickRecipe>(*r, in, r->sampleOutput(in)));
+		}
 		return result;
-	case 4:
-		// TODO(ExoticScroll::ScrollToExotic): ExoticScroll and its subclasses
-		// are ported, but the nested ScrollToExotic recipe is not.
+	}
+	case 4: {
+		items::Recipe* r = items::Recipe::scrollToExoticRecipe();
+		for (const char* cls :
+		     items::Generator::info(items::Generator::Category::SCROLL)
+		         .classes) {
+			spd::Ref<items::Item> scroll = newItem(cls);
+			if (scroll == nullptr) continue;
+			auto in = spd::listOf<spd::Ref<items::Item>>({scroll});
+			result.add(spd::makeRef<QuickRecipe>(*r, in, r->sampleOutput(in)));
+		}
 		return result;
-	case 5:
-		// TODO(Bomb::EnhanceBomb, Bomb::EnhanceBomb::validIngredients): Bomb
-		// is ported, but its nested EnhanceBomb recipe is not.
+	}
+	case 5: {
+		items::Recipe* r = items::Recipe::enhanceBombRecipe();
+		int i = 0;
+		for (const char* cls : items::Recipe::enhanceBombIngredients()) {
+			if (i == 2) {
+				result.add(nullptr);
+				i = 0;
+			}
+			spd::Ref<items::Item> ing = newItem(cls);
+			if (ing == nullptr) continue;
+			auto in = spd::listOf<spd::Ref<items::Item>>(
+			    {newItem("com.shatteredpixel.shatteredpixeldungeon.items.bombs."
+			             "Bomb"),
+			     ing});
+			result.add(spd::makeRef<QuickRecipe>(*r, in, r->sampleOutput(in)));
+			i++;
+		}
 		return result;
+	}
 	case 6: {
-		// TODO(LiquidMetal::Recipe): Java first adds
-		//   new QuickRecipe(new LiquidMetal.Recipe(),
-		//       { new MissileWeapon.PlaceHolder() }, new LiquidMetal());
-		// MissileWeapon::PlaceHolder and LiquidMetal are ported; the nested
-		// LiquidMetal::Recipe is not (LiquidMetal.h documents the omission).
+		auto metalIn = spd::listOf<spd::Ref<items::Item>>(
+		    {spd::makeRef<items::weapon::missiles::MissileWeapon::PlaceHolder>()});
+		result.add(spd::makeRef<QuickRecipe>(
+		    *items::Recipe::liquidMetalRecipe(), metalIn,
+		    newItem("com.shatteredpixel.shatteredpixeldungeon.items."
+		            "LiquidMetal")));
 
-		// The second row is fully ported: ArcaneResin.Recipe and
-		// Wand.PlaceHolder exist.
 		auto inputs = spd::listOf<spd::Ref<items::Item>>(
 		    {spd::makeRef<items::wands::Wand::PlaceHolder>()});
 		items::ArcaneResin::Recipe recipe;
-		result.add(spd::makeRef<QuickRecipe>(recipe, inputs,
-		                                    spd::makeRef<items::ArcaneResin>()));
+		result.add(spd::makeRef<QuickRecipe>(
+		    recipe, inputs, spd::makeRef<items::ArcaneResin>()));
 		return result;
 	}
-	case 7:
-		// TODO(UnstableBrew/CausticBrew/BlizzardBrew/ShockingBrew/InfernalBrew/
-		// AquaBrew/ElixirOf*::Recipe): Potion::PlaceHolder and
-		// Plant::Seed::PlaceHolder exist; none of the brew/elixir recipes is
-		// ported.
+	case 7: {
+		auto brewIn = spd::listOf<spd::Ref<items::Item>>(
+		    {spd::makeRef<items::potions::Potion::PlaceHolder>(),
+		     spd::makeRef<plants::Plant::Seed::PlaceHolder>()});
+		result.add(spd::makeRef<QuickRecipe>(
+		    *items::Recipe::unstableBrewRecipe(), brewIn,
+		    newItem("com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		            "brews.UnstableBrew")));
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "brews.CausticBrew");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "brews.BlizzardBrew");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "brews.ShockingBrew");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "brews.InfernalBrew");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "brews.AquaBrew");
+		result.add(nullptr);
+		result.add(nullptr);
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfHoneyedHealing");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfAquaticRejuvenation");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfArcaneArmor");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfIcyTouch");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfToxicEssence");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfDragonsBlood");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfFeatherFall");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.potions."
+		          "elixirs.ElixirOfMight");
 		return result;
-	case 8:
-		// TODO(UnstableSpell/WildEnergy/TelekineticGrab/PhaseShift/Alchemize/
-		// CurseInfusion/MagicalInfusion/Recycle/ReclaimTrap/SummonElemental/
-		// BeaconOfReturning::Recipe): Scroll::PlaceHolder and
-		// Runestone::PlaceHolder exist; none of the spell recipes is ported.
+	}
+	case 8: {
+		auto spellIn = spd::listOf<spd::Ref<items::Item>>(
+		    {spd::makeRef<items::scrolls::Scroll::PlaceHolder>(),
+		     spd::makeRef<items::stones::Runestone::PlaceHolder>()});
+		result.add(spd::makeRef<QuickRecipe>(
+		    *items::Recipe::unstableSpellRecipe(), spellIn,
+		    newItem("com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		            "UnstableSpell")));
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "WildEnergy");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "TelekineticGrab");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "PhaseShift");
+		if (!scenes::PixelScene::landscape()) result.add(nullptr);
+		result.add(nullptr);
+		auto alchOut = newItem(
+		    "com.shatteredpixel.shatteredpixeldungeon.items.spells.Alchemize");
+		if (alchOut != nullptr) alchOut->quantity(8);
+		auto alchIn = spd::listOf<spd::Ref<items::Item>>(
+		    {spd::makeRef<plants::Plant::Seed::PlaceHolder>(),
+		     spd::makeRef<items::stones::Runestone::PlaceHolder>()});
+		result.add(spd::makeRef<QuickRecipe>(
+		    *items::Recipe::alchemizeRecipe(), alchIn, alchOut));
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "CurseInfusion");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "MagicalInfusion");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "Recycle");
+		if (!scenes::PixelScene::landscape()) result.add(nullptr);
+		result.add(nullptr);
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "ReclaimTrap");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "SummonElemental");
+		addSimple(result,
+		          "com.shatteredpixel.shatteredpixeldungeon.items.spells."
+		          "BeaconOfReturning");
 		return result;
+	}
 	}
 }
 

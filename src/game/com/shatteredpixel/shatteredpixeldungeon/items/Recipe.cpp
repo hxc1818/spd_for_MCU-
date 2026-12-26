@@ -236,6 +236,13 @@ const BombRecipeEntry* findBombRecipe(const char* ingredientName) {
 	return nullptr;
 }
 
+class TableSimpleRecipe;
+
+std::vector<TableSimpleRecipe*>& simpleRecipeRegistry() {
+	static std::vector<TableSimpleRecipe*> registry;
+	return registry;
+}
+
 class TableSimpleRecipe : public Recipe::SimpleRecipe {
 public:
 	TableSimpleRecipe(std::initializer_list<const char*> inClasses,
@@ -254,7 +261,11 @@ public:
 		cost_ = energyCost;
 		output = spd::String(outClass);
 		outQuantity = outQty;
+		simpleRecipeRegistry().push_back(this);
 	}
+
+	const spd::String& outputClassName() const { return output; }
+	int32_t outputQty() const { return outQuantity; }
 
 	spd::Ref<Item> brew(
 		const spd::ArrayList<spd::Ref<Item>>& ingredients) override {
@@ -1223,6 +1234,91 @@ bool Recipe::usableInRecipe(Item& item) {
 		// other items can be unidentified, but not cursed
 		return !item.cursed;
 	}
+}
+
+Recipe* Recipe::seedToPotionRecipe() {
+	static SeedToPotionRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::scrollToStoneRecipe() {
+	static ScrollToStoneRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::potionToExoticRecipe() {
+	static PotionToExoticRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::scrollToExoticRecipe() {
+	static ScrollToExoticRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::enhanceBombRecipe() {
+	static EnhanceBombRecipe instance;
+	return &instance;
+}
+
+const std::vector<const char*>& Recipe::enhanceBombIngredients() {
+	static const std::vector<const char*> list = []() {
+		std::vector<const char*> out;
+		out.reserve(sizeof(kEnhanceBombTable) / sizeof(kEnhanceBombTable[0]));
+		for (const BombRecipeEntry& entry : kEnhanceBombTable) {
+			out.push_back(entry.ingredient);
+		}
+		return out;
+	}();
+	return list;
+}
+
+Recipe* Recipe::liquidMetalRecipe() {
+	static LiquidMetalRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::cookFruitRecipe() {
+	static CookFruitRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::meatPieRecipe() {
+	static MeatPieRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::unstableBrewRecipe() {
+	static UnstableBrewRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::unstableSpellRecipe() {
+	static UnstableSpellRecipe instance;
+	return &instance;
+}
+
+Recipe* Recipe::alchemizeRecipe() {
+	static AlchemizeRecipe instance;
+	return &instance;
+}
+
+Recipe::SimpleRecipe* Recipe::findSimpleRecipe(const char* outputClassName,
+                                                int32_t outQty) {
+	if (outputClassName == nullptr) {
+		return nullptr;
+	}
+	(void)oneIngredientRecipes();
+	(void)twoIngredientRecipes();
+	(void)threeIngredientRecipes();
+	for (TableSimpleRecipe* entry : simpleRecipeRegistry()) {
+		if (entry != nullptr &&
+		    entry->outputClassName().equals(outputClassName) &&
+		    (outQty < 0 || entry->outputQty() == outQty)) {
+			return entry;
+		}
+	}
+	return nullptr;
 }
 
 // ---------------------------------------------------------------------------

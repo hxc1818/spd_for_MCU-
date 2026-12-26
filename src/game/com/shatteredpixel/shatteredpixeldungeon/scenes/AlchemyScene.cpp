@@ -650,8 +650,10 @@ void AlchemyScene::CombineButton::createChildren() {
 		return messages::Messages::get(&ALCHEMY_SCENE, "craft").str();
 	};
 	// Java: button.icon( Icons.get( Icons.ARROW ) ).
-	btn->icon(ui::get(ui::Icons::ARROW));
+	// init() builds StyledButton's bg chrome; calling icon() before init()
+	// places the arrow behind bg and hides it.
 	btn->init();
+	btn->icon(ui::get(ui::Icons::ARROW));
 	button = btn;
 	add(button);
 
