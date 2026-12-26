@@ -1,0 +1,42 @@
+=== artifacts tree after download ===
+       730  artifacts/pc-clang-release/build-cost-clang-release.md
+       730  artifacts/pc-clang-release/build-cost.md
+   2421094  artifacts/pc-clang-release/build.log
+        57  artifacts/pc-clang-release/commit.txt
+     52735  artifacts/pc-clang-release/ctest.log
+  24040400  artifacts/pc-clang-release/spd_pc
+       110  artifacts/pc-clang-release/stages.env
+       746  artifacts/pc-gcc-debug-noexcept/build-cost-gcc-debug-noexcept.md
+       746  artifacts/pc-gcc-debug-noexcept/build-cost.md
+    579121  artifacts/pc-gcc-debug-noexcept/build.log
+        57  artifacts/pc-gcc-debug-noexcept/commit.txt
+     52744  artifacts/pc-gcc-debug-noexcept/ctest.log
+  54233280  artifacts/pc-gcc-debug-noexcept/spd_pc
+       124  artifacts/pc-gcc-debug-noexcept/stages.env
+       748  artifacts/pc-gcc-release/build-cost-gcc-release.md
+       748  artifacts/pc-gcc-release/build-cost.md
+    600410  artifacts/pc-gcc-release/build.log
+        57  artifacts/pc-gcc-release/commit.txt
+     52735  artifacts/pc-gcc-release/ctest.log
+  29755200  artifacts/pc-gcc-release/spd_pc
+       108  artifacts/pc-gcc-release/stages.env
+       278  artifacts/pc-publish-ran.txt
+       746  artifacts/pc-windows/README.txt
+    380332  artifacts/pc-windows/SDL2.dll
+   4033450  artifacts/pc-windows/SDL3.dll
+    336252  artifacts/pc-windows/build.log
+        57  artifacts/pc-windows/commit.txt
+      1183  artifacts/pc-windows/ldd.txt
+    150025  artifacts/pc-windows/libgcc_s_seh-1.dll
+   1139262  artifacts/pc-windows/libiconv-2.dll
+   2659194  artifacts/pc-windows/libstdc++-6.dll
+     73341  artifacts/pc-windows/libwinpthread-1.dll
+  38918483  artifacts/pc-windows/spd_pc.exe
+       195  artifacts/upstream.txt
+=== directory listing (incl. empty dirs) ===
+artifacts
+artifacts/pc-clang-release
+artifacts/pc-gcc-debug-noexcept
+artifacts/pc-gcc-release
+artifacts/pc-windows
+=== end tree ===

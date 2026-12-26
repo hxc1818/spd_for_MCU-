@@ -1,0 +1,15 @@
+build/ci-pico/bin/bs2_default.elf  :
+section           size        addr
+.text              164   537403136
+.ARM.attributes     40           0
+.debug_line        180           0
+.debug_line_str    328           0
+.debug_info         37           0
+.debug_abbrev       20           0
+.debug_aranges      32           0
+.debug_str         177           0
+Total              978
+
+
+    164	      0	      0	    164	     a4	build/ci-pico/bin/bs2_default.elf
+00f3174de255164212abd5ff040f844488ae587c

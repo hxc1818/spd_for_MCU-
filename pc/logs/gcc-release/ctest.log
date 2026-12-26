@@ -1,0 +1,919 @@
+Test project /home/runner/work/spd_for_MCU-/spd_for_MCU-/build/ci-linux
+        Start   1: actors.actor
+  1/457 Test   #1: actors.actor ......................   Passed    0.00 sec
+        Start   2: actors.actor_fatal
+  2/457 Test   #2: actors.actor_fatal ................   Passed    0.10 sec
+        Start   3: actors.blob
+  3/457 Test   #3: actors.blob .......................   Passed    0.00 sec
+        Start   4: actors.char
+  4/457 Test   #4: actors.char .......................   Passed    0.00 sec
+        Start   5: actors.char_fatal
+  5/457 Test   #5: actors.char_fatal .................   Passed    0.18 sec
+        Start   6: actors.core_blobs
+  6/457 Test   #6: actors.core_blobs .................   Passed    0.01 sec
+        Start   7: actors.wave21_blobs
+  7/457 Test   #7: actors.wave21_blobs ...............   Passed    0.44 sec
+        Start   8: actors.wave22_blobs
+  8/457 Test   #8: actors.wave22_blobs ...............   Passed    0.45 sec
+        Start   9: actors.wave23_blobs
+  9/457 Test   #9: actors.wave23_blobs ...............   Passed    0.40 sec
+        Start  10: actors.wave47_combat_feedback
+ 10/457 Test  #10: actors.wave47_combat_feedback .....   Passed    0.00 sec
+        Start  11: actors.wave48_doom
+ 11/457 Test  #11: actors.wave48_doom ................   Passed    0.13 sec
+        Start  12: actors.wave54_mob_lifecycle
+ 12/457 Test  #12: actors.wave54_mob_lifecycle .......   Passed    0.00 sec
+        Start  13: actors.wells
+ 13/457 Test  #13: actors.wells ......................   Passed    0.24 sec
+        Start  14: buffs.buff
+ 14/457 Test  #14: buffs.buff ........................   Passed    0.01 sec
+        Start  15: buffs.buff_behaviour
+ 15/457 Test  #15: buffs.buff_behaviour ..............   Passed    0.00 sec
+        Start  16: buffs.buff_classes
+ 16/457 Test  #16: buffs.buff_classes ................   Passed    0.00 sec
+        Start  17: buffs.buff_fatal
+ 17/457 Test  #17: buffs.buff_fatal ..................   Passed    0.57 sec
+        Start  18: buffs.buffs_fatal
+ 18/457 Test  #18: buffs.buffs_fatal .................   Passed    0.50 sec
+        Start  19: buffs.combat_buffs
+ 19/457 Test  #19: buffs.combat_buffs ................   Passed    0.00 sec
+        Start  20: buffs.elemental_buffs
+ 20/457 Test  #20: buffs.elemental_buffs .............   Passed    0.08 sec
+        Start  21: buffs.status_buffs
+ 21/457 Test  #21: buffs.status_buffs ................   Passed    0.01 sec
+        Start  22: buffs.stealth_amok
+ 22/457 Test  #22: buffs.stealth_amok ................   Passed    0.01 sec
+        Start  23: buffs.utility_buffs
+ 23/457 Test  #23: buffs.utility_buffs ...............   Passed    0.01 sec
+        Start  24: buffs.wave24_buffs
+ 24/457 Test  #24: buffs.wave24_buffs ................   Passed    0.01 sec
+        Start  25: buffs.wave28_buffs_a
+ 25/457 Test  #25: buffs.wave28_buffs_a ..............   Passed    0.01 sec
+        Start  26: buffs.wave28_buffs_b
+ 26/457 Test  #26: buffs.wave28_buffs_b ..............   Passed    0.01 sec
+        Start  27: buffs.wave32_buffs
+ 27/457 Test  #27: buffs.wave32_buffs ................   Passed    0.00 sec
+        Start  28: bundle.bundle
+ 28/457 Test  #28: bundle.bundle .....................   Passed    0.00 sec
+        Start  29: bundle.bundle_edges
+ 29/457 Test  #29: bundle.bundle_edges ...............   Passed    0.01 sec
+        Start  30: bundle.bundle_fatal
+ 30/457 Test  #30: bundle.bundle_fatal ...............   Passed    1.30 sec
+        Start  31: bundle.bundle_golden
+ 31/457 Test  #31: bundle.bundle_golden ..............   Passed    0.01 sec
+        Start  32: bundle.gzip_json
+ 32/457 Test  #32: bundle.gzip_json ..................   Passed    0.05 sec
+        Start  33: bundle.java_shims
+ 33/457 Test  #33: bundle.java_shims .................   Passed    0.00 sec
+        Start  34: bundle.wave37_registry_parity
+ 34/457 Test  #34: bundle.wave37_registry_parity .....   Passed    0.01 sec
+        Start  35: challenges
+ 35/457 Test  #35: challenges ........................   Passed    0.00 sec
+        Start  36: combat.combat_fatal
+ 36/457 Test  #36: combat.combat_fatal ...............   Passed    0.25 sec
+        Start  37: combat.combat_golden
+ 37/457 Test  #37: combat.combat_golden ..............   Passed    0.01 sec
+        Start  38: combat.damage
+ 38/457 Test  #38: combat.damage .....................   Passed    0.01 sec
+        Start  39: dungeon.dungeon
+ 39/457 Test  #39: dungeon.dungeon ...................   Passed    0.01 sec
+        Start  40: dungeon.dungeon_fatal
+ 40/457 Test  #40: dungeon.dungeon_fatal .............   Passed    1.42 sec
+        Start  41: dungeon.level
+ 41/457 Test  #41: dungeon.level .....................   Passed    0.00 sec
+        Start  42: dungeon.level_bundle
+ 42/457 Test  #42: dungeon.level_bundle ..............   Passed    0.00 sec
+        Start  43: dungeon.wave33_meta_journal
+ 43/457 Test  #43: dungeon.wave33_meta_journal .......   Passed    0.00 sec
+        Start  44: dungeon.wave35_missing_core
+ 44/457 Test  #44: dungeon.wave35_missing_core .......   Passed    0.00 sec
+        Start  45: dungeon.wave36b_audit_core
+ 45/457 Test  #45: dungeon.wave36b_audit_core ........   Passed    0.00 sec
+        Start  46: dungeon.wave49_rankings_tier
+ 46/457 Test  #46: dungeon.wave49_rankings_tier ......   Passed    0.01 sec
+        Start  47: dungeon.wave77_notes_text
+ 47/457 Test  #47: dungeon.wave77_notes_text .........   Passed    0.00 sec
+        Start  48: hal.assets_pipeline
+ 48/457 Test  #48: hal.assets_pipeline ...............   Passed    0.00 sec
+        Start  49: hal.pc_audio_mix
+ 49/457 Test  #49: hal.pc_audio_mix ..................   Passed    0.00 sec
+        Start  50: hal.pico_audio_ring
+ 50/457 Test  #50: hal.pico_audio_ring ...............   Passed    0.00 sec
+        Start  51: hal.pico_host_audio
+ 51/457 Test  #51: hal.pico_host_audio ...............   Passed    0.00 sec
+        Start  52: hal.pico_host_input
+ 52/457 Test  #52: hal.pico_host_input ...............   Passed    0.00 sec
+        Start  53: hal.pico_host_storage
+ 53/457 Test  #53: hal.pico_host_storage .............   Passed    0.00 sec
+        Start  54: hal.pico_i2s_program
+ 54/457 Test  #54: hal.pico_i2s_program ..............   Passed    0.00 sec
+        Start  55: hal.rgb565_manifest
+ 55/457 Test  #55: hal.rgb565_manifest ...............   Passed    0.00 sec
+        Start  56: hal.scroll_input
+ 56/457 Test  #56: hal.scroll_input ..................   Passed    0.00 sec
+        Start  57: hal.wave35_hal_platform
+ 57/457 Test  #57: hal.wave35_hal_platform ...........   Passed    0.01 sec
+        Start  58: hal.wave35r_hal_platform
+ 58/457 Test  #58: hal.wave35r_hal_platform ..........   Passed    0.01 sec
+        Start  59: hal.wave37_hal_pc_pico
+ 59/457 Test  #59: hal.wave37_hal_pc_pico ............   Passed    0.01 sec
+        Start  60: hal.wave38_audio
+ 60/457 Test  #60: hal.wave38_audio ..................   Passed    0.00 sec
+        Start  61: hal.wave41_ogg
+ 61/457 Test  #61: hal.wave41_ogg ....................   Passed    0.00 sec
+        Start  62: hal.wave42_mp3
+ 62/457 Test  #62: hal.wave42_mp3 ....................   Passed    0.00 sec
+        Start  63: hal.wave55_pico_board
+ 63/457 Test  #63: hal.wave55_pico_board .............   Passed    0.00 sec
+        Start  64: hal.wave65_audio_stream
+ 64/457 Test  #64: hal.wave65_audio_stream ...........   Passed    0.00 sec
+        Start  65: hal.wave78_png_write
+ 65/457 Test  #65: hal.wave78_png_write ..............   Passed    0.00 sec
+        Start  66: hero.abilities_a
+ 66/457 Test  #66: hero.abilities_a ..................   Passed    0.00 sec
+        Start  67: hero.abilities_b
+ 67/457 Test  #67: hero.abilities_b ..................   Passed    0.01 sec
+        Start  68: hero.cleric_spells_a
+ 68/457 Test  #68: hero.cleric_spells_a ..............   Passed    0.00 sec
+        Start  69: hero.hero
+ 69/457 Test  #69: hero.hero .........................   Passed    0.00 sec
+        Start  70: hero.hero_class_init
+ 70/457 Test  #70: hero.hero_class_init ..............   Passed    0.00 sec
+        Start  71: hero.hero_fatal
+ 71/457 Test  #71: hero.hero_fatal ...................   Passed    0.94 sec
+        Start  72: hero.quickslot
+ 72/457 Test  #72: hero.quickslot ....................   Passed    0.01 sec
+        Start  73: hero.talent
+ 73/457 Test  #73: hero.talent .......................   Passed    0.00 sec
+        Start  74: hero.talent_fatal
+ 74/457 Test  #74: hero.talent_fatal .................   Passed    0.38 sec
+        Start  75: hero.wave34b_cleric_spells_b
+ 75/457 Test  #75: hero.wave34b_cleric_spells_b ......   Passed    0.01 sec
+        Start  76: hero.wave36b_hero_wiring
+ 76/457 Test  #76: hero.wave36b_hero_wiring ..........   Passed    0.01 sec
+        Start  77: hero.wave39_hero_powers
+ 77/457 Test  #77: hero.wave39_hero_powers ...........   Passed    0.00 sec
+        Start  78: hero.wave40_hero_targeting
+ 78/457 Test  #78: hero.wave40_hero_targeting ........   Passed    0.13 sec
+        Start  79: hero.wave42_hero_tails
+ 79/457 Test  #79: hero.wave42_hero_tails ............   Passed    0.00 sec
+        Start  80: hero.wave43_hero_forms
+ 80/457 Test  #80: hero.wave43_hero_forms ............   Passed    0.00 sec
+        Start  81: hero.wave44_hero_item_tails
+ 81/457 Test  #81: hero.wave44_hero_item_tails .......   Passed    0.00 sec
+        Start  82: hero.wave45_death_tails
+ 82/457 Test  #82: hero.wave45_death_tails ...........   Passed    0.00 sec
+        Start  83: hero.wave46_hero_hud
+ 83/457 Test  #83: hero.wave46_hero_hud ..............   Passed    0.00 sec
+        Start  84: hero.wave49_trinity_flow
+ 84/457 Test  #84: hero.wave49_trinity_flow ..........   Passed    0.11 sec
+        Start  85: hero.wave51_quickslot
+ 85/457 Test  #85: hero.wave51_quickslot .............   Passed    0.00 sec
+        Start  86: items.armor_curses
+ 86/457 Test  #86: items.armor_curses ................   Passed    0.00 sec
+        Start  87: items.armor_glyphs
+ 87/457 Test  #87: items.armor_glyphs ................   Passed    0.00 sec
+        Start  88: items.artifacts_a
+ 88/457 Test  #88: items.artifacts_a .................   Passed    0.00 sec
+        Start  89: items.artifacts_b
+ 89/457 Test  #89: items.artifacts_b .................   Passed    0.00 sec
+        Start  90: items.artifacts_c
+ 90/457 Test  #90: items.artifacts_c .................   Passed    0.00 sec
+        Start  91: items.artifacts_d
+ 91/457 Test  #91: items.artifacts_d .................   Passed    0.00 sec
+        Start  92: items.bag
+ 92/457 Test  #92: items.bag .........................   Passed    0.00 sec
+        Start  93: items.bomb
+ 93/457 Test  #93: items.bomb ........................   Passed    0.00 sec
+        Start  94: items.cloak_of_shadows
+ 94/457 Test  #94: items.cloak_of_shadows ............   Passed    0.00 sec
+        Start  95: items.exotic_potion
+ 95/457 Test  #95: items.exotic_potion ...............   Passed    0.15 sec
+        Start  96: items.exotic_scroll
+ 96/457 Test  #96: items.exotic_scroll ...............   Passed    0.21 sec
+        Start  97: items.generated_armor
+ 97/457 Test  #97: items.generated_armor .............   Passed    0.01 sec
+        Start  98: items.generated_exotic_potions
+ 98/457 Test  #98: items.generated_exotic_potions ....   Passed    0.00 sec
+        Start  99: items.generated_exotic_scrolls
+ 99/457 Test  #99: items.generated_exotic_scrolls ....   Passed    0.00 sec
+        Start 100: items.generated_food
+100/457 Test #100: items.generated_food ..............   Passed    0.00 sec
+        Start 101: items.generated_missiles
+101/457 Test #101: items.generated_missiles ..........   Passed    0.00 sec
+        Start 102: items.generated_plants
+102/457 Test #102: items.generated_plants ............   Passed    0.00 sec
+        Start 103: items.generated_potions
+103/457 Test #103: items.generated_potions ...........   Passed    0.00 sec
+        Start 104: items.generated_rings
+104/457 Test #104: items.generated_rings .............   Passed    0.00 sec
+        Start 105: items.generated_scrolls
+105/457 Test #105: items.generated_scrolls ...........   Passed    0.00 sec
+        Start 106: items.generated_stones
+106/457 Test #106: items.generated_stones ............   Passed    0.00 sec
+        Start 107: items.generated_wands
+107/457 Test #107: items.generated_wands .............   Passed    0.00 sec
+        Start 108: items.generated_weapons
+108/457 Test #108: items.generated_weapons ...........   Passed    0.00 sec
+        Start 109: items.heap
+109/457 Test #109: items.heap ........................   Passed    0.00 sec
+        Start 110: items.holy_tome
+110/457 Test #110: items.holy_tome ...................   Passed    0.00 sec
+        Start 111: items.honeypot
+111/457 Test #111: items.honeypot ....................   Passed    0.00 sec
+        Start 112: items.item
+112/457 Test #112: items.item ........................   Passed    0.00 sec
+        Start 113: items.items_fatal
+113/457 Test #113: items.items_fatal .................   Passed    2.51 sec
+        Start 114: items.keys_quest_items
+114/457 Test #114: items.keys_quest_items ............   Passed    0.00 sec
+        Start 115: items.mages_staff
+115/457 Test #115: items.mages_staff .................   Passed    0.00 sec
+        Start 116: items.magical_holster
+116/457 Test #116: items.magical_holster .............   Passed    0.00 sec
+        Start 117: items.missile_weapon
+117/457 Test #117: items.missile_weapon ..............   Passed    0.00 sec
+        Start 118: items.nested_registry
+118/457 Test #118: items.nested_registry .............   Passed    0.00 sec
+        Start 119: items.pilot_items
+119/457 Test #119: items.pilot_items .................   Passed    0.00 sec
+        Start 120: items.potion_bandolier
+120/457 Test #120: items.potion_bandolier ............   Passed    0.00 sec
+        Start 121: items.potion_of_purity
+121/457 Test #121: items.potion_of_purity ............   Passed    0.00 sec
+        Start 122: items.rapier
+122/457 Test #122: items.rapier ......................   Passed    0.00 sec
+        Start 123: items.runestone
+123/457 Test #123: items.runestone ...................   Passed    0.83 sec
+        Start 124: items.scroll_holder
+124/457 Test #124: items.scroll_holder ...............   Passed    0.00 sec
+        Start 125: items.scroll_of_identify
+125/457 Test #125: items.scroll_of_identify ..........   Passed    0.00 sec
+        Start 126: items.scroll_of_magic_mapping
+126/457 Test #126: items.scroll_of_magic_mapping .....   Passed    0.00 sec
+        Start 127: items.scroll_of_mirror_image
+127/457 Test #127: items.scroll_of_mirror_image ......   Passed    0.15 sec
+        Start 128: items.scroll_of_remove_curse
+128/457 Test #128: items.scroll_of_remove_curse ......   Passed    0.00 sec
+        Start 129: items.scroll_of_upgrade
+129/457 Test #129: items.scroll_of_upgrade ...........   Passed    0.00 sec
+        Start 130: items.scroll_teleportation
+130/457 Test #130: items.scroll_teleportation ........   Passed    0.00 sec
+        Start 131: items.spirit_bow
+131/457 Test #131: items.spirit_bow ..................   Passed    0.00 sec
+        Start 132: items.throwing_knife
+132/457 Test #132: items.throwing_knife ..............   Passed    0.00 sec
+        Start 133: items.throwing_spike
+133/457 Test #133: items.throwing_spike ..............   Passed    0.00 sec
+        Start 134: items.throwing_stone
+134/457 Test #134: items.throwing_stone ..............   Passed    0.00 sec
+        Start 135: items.velvet_pouch
+135/457 Test #135: items.velvet_pouch ................   Passed    0.00 sec
+        Start 136: items.wand_blastwave
+136/457 Test #136: items.wand_blastwave ..............   Passed    0.30 sec
+        Start 137: items.wand_fireblast
+137/457 Test #137: items.wand_fireblast ..............   Passed    0.00 sec
+        Start 138: items.wand_lightning
+138/457 Test #138: items.wand_lightning ..............   Passed    0.00 sec
+        Start 139: items.wand_of_magic_missile
+139/457 Test #139: items.wand_of_magic_missile .......   Passed    0.00 sec
+        Start 140: items.wand_regrowth
+140/457 Test #140: items.wand_regrowth ...............   Passed    0.00 sec
+        Start 141: items.wand_warding_stylus
+141/457 Test #141: items.wand_warding_stylus .........   Passed    0.00 sec
+        Start 142: items.waterskin
+142/457 Test #142: items.waterskin ...................   Passed    0.00 sec
+        Start 143: items.wave26_items
+143/457 Test #143: items.wave26_items ................   Passed    0.00 sec
+        Start 144: items.wave27_items
+144/457 Test #144: items.wave27_items ................   Passed    0.00 sec
+        Start 145: items.wave27_wands
+145/457 Test #145: items.wave27_wands ................   Passed    0.00 sec
+        Start 146: items.wave28_bombs
+146/457 Test #146: items.wave28_bombs ................   Passed    0.00 sec
+        Start 147: items.wave29_potions
+147/457 Test #147: items.wave29_potions ..............   Passed    0.06 sec
+        Start 148: items.wave29_scrolls
+148/457 Test #148: items.wave29_scrolls ..............   Passed    0.00 sec
+        Start 149: items.wave29_wands_elem
+149/457 Test #149: items.wave29_wands_elem ...........   Passed    0.00 sec
+        Start 150: items.wave30_brews
+150/457 Test #150: items.wave30_brews ................   Passed    0.00 sec
+        Start 151: items.wave30_elixirs
+151/457 Test #151: items.wave30_elixirs ..............   Passed    0.00 sec
+        Start 152: items.wave30_exotic_potions
+152/457 Test #152: items.wave30_exotic_potions .......   Passed    0.00 sec
+        Start 153: items.wave30_exotic_scrolls
+153/457 Test #153: items.wave30_exotic_scrolls .......   Passed    0.34 sec
+        Start 154: items.wave30_spells
+154/457 Test #154: items.wave30_spells ...............   Passed    0.01 sec
+        Start 155: items.wave30_stones
+155/457 Test #155: items.wave30_stones ...............   Passed    1.35 sec
+        Start 156: items.wave31_armor
+156/457 Test #156: items.wave31_armor ................   Passed    0.00 sec
+        Start 157: items.wave31_darts
+157/457 Test #157: items.wave31_darts ................   Passed    0.00 sec
+        Start 158: items.wave31_food
+158/457 Test #158: items.wave31_food .................   Passed    0.00 sec
+        Start 159: items.wave31_missiles
+159/457 Test #159: items.wave31_missiles .............   Passed    0.00 sec
+        Start 160: items.wave31_plants
+160/457 Test #160: items.wave31_plants ...............   Passed    0.00 sec
+        Start 161: items.wave31_remains_journal
+161/457 Test #161: items.wave31_remains_journal ......   Passed    0.00 sec
+        Start 162: items.wave31_rings
+162/457 Test #162: items.wave31_rings ................   Passed    0.00 sec
+        Start 163: items.wave32_melee_a
+163/457 Test #163: items.wave32_melee_a ..............   Passed    0.00 sec
+        Start 164: items.wave32_melee_b
+164/457 Test #164: items.wave32_melee_b ..............   Passed    0.00 sec
+        Start 165: items.wave32_trinkets
+165/457 Test #165: items.wave32_trinkets .............   Passed    0.00 sec
+        Start 166: items.wave33_items_misc
+166/457 Test #166: items.wave33_items_misc ...........   Passed    0.00 sec
+        Start 167: items.wave38_registry_buffs
+167/457 Test #167: items.wave38_registry_buffs .......   Passed    0.00 sec
+        Start 168: items.wave40_item_save
+168/457 Test #168: items.wave40_item_save ............   Passed    0.00 sec
+        Start 169: items.wave41_gameplay_seams
+169/457 Test #169: items.wave41_gameplay_seams .......   Passed    0.00 sec
+        Start 170: items.wave46_item_glow
+170/457 Test #170: items.wave46_item_glow ............   Passed    0.01 sec
+        Start 171: items.wave48_weapon_tails
+171/457 Test #171: items.wave48_weapon_tails .........   Passed    0.00 sec
+        Start 172: items.wave50_item_extras
+172/457 Test #172: items.wave50_item_extras ..........   Passed    0.00 sec
+        Start 173: items.wave50_melee_abilities
+173/457 Test #173: items.wave50_melee_abilities ......   Passed    0.00 sec
+        Start 174: items.wave50_weapon_info
+174/457 Test #174: items.wave50_weapon_info ..........   Passed    0.00 sec
+        Start 175: items.wave51_proc
+175/457 Test #175: items.wave51_proc .................   Passed    0.00 sec
+        Start 176: items.wave52_cast_proc
+176/457 Test #176: items.wave52_cast_proc ............   Passed    0.00 sec
+        Start 177: items.wave52_glyph_tails
+177/457 Test #177: items.wave52_glyph_tails ..........   Passed    0.00 sec
+        Start 178: items.wave52_wand_fx
+178/457 Test #178: items.wave52_wand_fx ..............   Passed    0.00 sec
+        Start 179: items.wave53_identify
+179/457 Test #179: items.wave53_identify .............   Passed    0.00 sec
+        Start 180: items.wave53_throw
+180/457 Test #180: items.wave53_throw ................   Passed    0.00 sec
+        Start 181: items.wave54_collect
+181/457 Test #181: items.wave54_collect ..............   Passed    0.01 sec
+        Start 182: items.wave54_pickup
+182/457 Test #182: items.wave54_pickup ...............   Passed    0.00 sec
+        Start 183: items.wave56_consumables
+183/457 Test #183: items.wave56_consumables ..........   Passed    0.00 sec
+        Start 184: items.wave56_weapon_wand_tails
+184/457 Test #184: items.wave56_weapon_wand_tails ....   Passed    0.01 sec
+        Start 185: items.wave57_consumable_tails
+185/457 Test #185: items.wave57_consumable_tails .....   Passed    0.00 sec
+        Start 186: items.wave57_wand_tails
+186/457 Test #186: items.wave57_wand_tails ...........   Passed    0.00 sec
+        Start 187: items.wave58_equip
+187/457 Test #187: items.wave58_equip ................   Passed    0.00 sec
+        Start 188: items.wave58_wand_leftovers
+188/457 Test #188: items.wave58_wand_leftovers .......   Passed    0.11 sec
+        Start 189: items.wave61_slots
+189/457 Test #189: items.wave61_slots ................   Passed    0.01 sec
+        Start 190: items.wave62_bombs
+190/457 Test #190: items.wave62_bombs ................   Passed    0.00 sec
+        Start 191: items.wave62_plants
+191/457 Test #191: items.wave62_plants ...............   Passed    0.00 sec
+        Start 192: items.wave65_misc_tails
+192/457 Test #192: items.wave65_misc_tails ...........   Passed    0.01 sec
+        Start 193: items.wave68_armor_random
+193/457 Test #193: items.wave68_armor_random .........   Passed    0.00 sec
+        Start 194: items.wave69_glyph_visuals
+194/457 Test #194: items.wave69_glyph_visuals ........   Passed    0.00 sec
+        Start 195: items.wave70_consumables
+195/457 Test #195: items.wave70_consumables ..........   Passed    0.00 sec
+        Start 196: items.wave70_plant_vfx
+196/457 Test #196: items.wave70_plant_vfx ............   Passed    0.00 sec
+        Start 197: items.wave71_wands_melee
+197/457 Test #197: items.wave71_wands_melee ..........   Passed    0.00 sec
+        Start 198: items.wave73_item_refusals
+198/457 Test #198: items.wave73_item_refusals ........   Passed    0.00 sec
+        Start 199: items.wave74_item_refusals
+199/457 Test #199: items.wave74_item_refusals ........   Passed    0.00 sec
+        Start 200: items.wave76_item_closures
+200/457 Test #200: items.wave76_item_closures ........   Passed    0.00 sec
+        Start 201: items.wave77_item_closures
+201/457 Test #201: items.wave77_item_closures ........   Passed    0.00 sec
+        Start 202: items.weapon_curses
+202/457 Test #202: items.weapon_curses ...............   Passed    0.00 sec
+        Start 203: items.weapon_ench_a
+203/457 Test #203: items.weapon_ench_a ...............   Passed    0.00 sec
+        Start 204: items.weapon_ench_b
+204/457 Test #204: items.weapon_ench_b ...............   Passed    0.00 sec
+        Start 205: items.worn_shortsword
+205/457 Test #205: items.worn_shortsword .............   Passed    0.00 sec
+        Start 206: levelgen.builders
+206/457 Test #206: levelgen.builders .................   Passed    0.00 sec
+        Start 207: levelgen.connection_rooms
+207/457 Test #207: levelgen.connection_rooms .........   Passed    0.03 sec
+        Start 208: levelgen.generator
+208/457 Test #208: levelgen.generator ................   Passed    0.05 sec
+        Start 209: levelgen.levelgen_fatal
+209/457 Test #209: levelgen.levelgen_fatal ...........   Passed    0.73 sec
+        Start 210: levelgen.regular_level
+210/457 Test #210: levelgen.regular_level ............   Passed    0.00 sec
+        Start 211: levelgen.wave36b_wiring
+211/457 Test #211: levelgen.wave36b_wiring ...........   Passed    0.00 sec
+        Start 212: levels.caves_boss_level
+212/457 Test #212: levels.caves_boss_level ...........   Passed    0.01 sec
+        Start 213: levels.caves_level
+213/457 Test #213: levels.caves_level ................   Passed    0.00 sec
+        Start 214: levels.chasm_pitfall
+214/457 Test #214: levels.chasm_pitfall ..............   Passed    0.00 sec
+        Start 215: levels.city_boss_level
+215/457 Test #215: levels.city_boss_level ............   Passed    0.00 sec
+        Start 216: levels.city_halls_level
+216/457 Test #216: levels.city_halls_level ...........   Passed    0.00 sec
+        Start 217: levels.core_traps
+217/457 Test #217: levels.core_traps .................   Passed    0.00 sec
+        Start 218: levels.entrance_room
+218/457 Test #218: levels.entrance_room ..............   Passed    0.00 sec
+        Start 219: levels.halls_last_levels
+219/457 Test #219: levels.halls_last_levels ..........   Passed    0.01 sec
+        Start 220: levels.level_blobs
+220/457 Test #220: levels.level_blobs ................   Passed    0.00 sec
+        Start 221: levels.level_wiring
+221/457 Test #221: levels.level_wiring ...............   Passed    0.00 sec
+        Start 222: levels.prison_boss_level
+222/457 Test #222: levels.prison_boss_level ..........   Passed    0.01 sec
+        Start 223: levels.prison_level
+223/457 Test #223: levels.prison_level ...............   Passed    0.00 sec
+        Start 224: levels.sewer_boss_level
+224/457 Test #224: levels.sewer_boss_level ...........   Passed    0.00 sec
+        Start 225: levels.sewer_level
+225/457 Test #225: levels.sewer_level ................   Passed    0.00 sec
+        Start 226: levels.shop_room
+226/457 Test #226: levels.shop_room ..................   Passed    0.01 sec
+        Start 227: levels.special_secret_rooms
+227/457 Test #227: levels.special_secret_rooms .......   Passed    0.00 sec
+        Start 228: levels.terrain
+228/457 Test #228: levels.terrain ....................   Passed    0.01 sec
+        Start 229: levels.trap
+229/457 Test #229: levels.trap .......................   Passed    0.00 sec
+        Start 230: levels.wave20_traps
+230/457 Test #230: levels.wave20_traps ...............   Passed    0.43 sec
+        Start 231: levels.wave21_traps
+231/457 Test #231: levels.wave21_traps ...............   Passed    0.36 sec
+        Start 232: levels.wave22_traps
+232/457 Test #232: levels.wave22_traps ...............   Passed    0.41 sec
+        Start 233: levels.wave23_traps
+233/457 Test #233: levels.wave23_traps ...............   Passed    0.65 sec
+        Start 234: levels.wave24_traps
+234/457 Test #234: levels.wave24_traps ...............   Passed    0.60 sec
+        Start 235: levels.wave24_traps_b
+235/457 Test #235: levels.wave24_traps_b .............   Passed    0.08 sec
+        Start 236: levels.wave27_traps
+236/457 Test #236: levels.wave27_traps ...............   Passed    0.39 sec
+        Start 237: levels.wave34b_mining_vault
+237/457 Test #237: levels.wave34b_mining_vault .......   Passed    0.00 sec
+        Start 238: levels.wave40_level_save
+238/457 Test #238: levels.wave40_level_save ..........   Passed    0.00 sec
+        Start 239: levels.wave42_world_tails
+239/457 Test #239: levels.wave42_world_tails .........   Passed    0.00 sec
+        Start 240: levels.wave56_level_tails
+240/457 Test #240: levels.wave56_level_tails .........   Passed    0.00 sec
+        Start 241: levels.wave61_plant
+241/457 Test #241: levels.wave61_plant ...............   Passed    0.00 sec
+        Start 242: levels.wave63_press_plants
+242/457 Test #242: levels.wave63_press_plants ........   Passed    0.00 sec
+        Start 243: levels.wave64_occupancy
+243/457 Test #243: levels.wave64_occupancy ...........   Passed    0.01 sec
+        Start 244: levels.wave65_targeted_cells
+244/457 Test #244: levels.wave65_targeted_cells ......   Passed    0.18 sec
+        Start 245: levels.wave66_music
+245/457 Test #245: levels.wave66_music ...............   Passed    0.00 sec
+        Start 246: levels.wave68_seal
+246/457 Test #246: levels.wave68_seal ................   Passed    0.00 sec
+        Start 247: levels.wave74_world
+247/457 Test #247: levels.wave74_world ...............   Passed    0.00 sec
+        Start 248: levels.wave76_world
+248/457 Test #248: levels.wave76_world ...............   Passed    0.00 sec
+        Start 249: mechanics
+249/457 Test #249: mechanics .........................   Passed    0.00 sec
+        Start 250: messages.messages
+250/457 Test #250: messages.messages .................   Passed    0.01 sec
+        Start 251: messages.messages_fatal
+251/457 Test #251: messages.messages_fatal ...........   Passed    1.81 sec
+        Start 252: misc
+252/457 Test #252: misc ..............................   Passed    0.00 sec
+        Start 253: mobs.albino
+253/457 Test #253: mobs.albino .......................   Passed    0.00 sec
+        Start 254: mobs.bandit
+254/457 Test #254: mobs.bandit .......................   Passed    0.01 sec
+        Start 255: mobs.bat
+255/457 Test #255: mobs.bat ..........................   Passed    0.00 sec
+        Start 256: mobs.bee_pylon
+256/457 Test #256: mobs.bee_pylon ....................   Passed    0.00 sec
+        Start 257: mobs.brute
+257/457 Test #257: mobs.brute ........................   Passed    0.01 sec
+        Start 258: mobs.caustic_slime
+258/457 Test #258: mobs.caustic_slime ................   Passed    0.00 sec
+        Start 259: mobs.crab
+259/457 Test #259: mobs.crab .........................   Passed    0.00 sec
+        Start 260: mobs.dm100
+260/457 Test #260: mobs.dm100 ........................   Passed    0.01 sec
+        Start 261: mobs.dm200
+261/457 Test #261: mobs.dm200 ........................   Passed    0.18 sec
+        Start 262: mobs.dm300
+262/457 Test #262: mobs.dm300 ........................   Passed    0.01 sec
+        Start 263: mobs.dwarf_king
+263/457 Test #263: mobs.dwarf_king ...................   Passed    0.01 sec
+        Start 264: mobs.elemental
+264/457 Test #264: mobs.elemental ....................   Passed    0.11 sec
+        Start 265: mobs.eye
+265/457 Test #265: mobs.eye ..........................   Passed    0.01 sec
+        Start 266: mobs.ghoul
+266/457 Test #266: mobs.ghoul ........................   Passed    0.17 sec
+        Start 267: mobs.gnoll
+267/457 Test #267: mobs.gnoll ........................   Passed    0.01 sec
+        Start 268: mobs.golem
+268/457 Test #268: mobs.golem ........................   Passed    0.39 sec
+        Start 269: mobs.goo
+269/457 Test #269: mobs.goo ..........................   Passed    0.01 sec
+        Start 270: mobs.guard
+270/457 Test #270: mobs.guard ........................   Passed    0.01 sec
+        Start 271: mobs.halls_mobs_a
+271/457 Test #271: mobs.halls_mobs_a .................   Passed    0.01 sec
+        Start 272: mobs.mimic
+272/457 Test #272: mobs.mimic ........................   Passed    0.38 sec
+        Start 273: mobs.mimic_variants
+273/457 Test #273: mobs.mimic_variants ...............   Passed    0.01 sec
+        Start 274: mobs.mob
+274/457 Test #274: mobs.mob ..........................   Passed    0.00 sec
+        Start 275: mobs.mob_die
+275/457 Test #275: mobs.mob_die ......................   Passed    0.00 sec
+        Start 276: mobs.mob_fatal
+276/457 Test #276: mobs.mob_fatal ....................   Passed    0.49 sec
+        Start 277: mobs.mob_spawner
+277/457 Test #277: mobs.mob_spawner ..................   Passed    0.01 sec
+        Start 278: mobs.monk
+278/457 Test #278: mobs.monk .........................   Passed    0.01 sec
+        Start 279: mobs.necromancer
+279/457 Test #279: mobs.necromancer ..................   Passed    0.01 sec
+        Start 280: mobs.npc_flock_cone
+280/457 Test #280: mobs.npc_flock_cone ...............   Passed    0.01 sec
+        Start 281: mobs.piranhas
+281/457 Test #281: mobs.piranhas .....................   Passed    0.02 sec
+        Start 282: mobs.rat
+282/457 Test #282: mobs.rat ..........................   Passed    0.00 sec
+        Start 283: mobs.ripper_spawner
+283/457 Test #283: mobs.ripper_spawner ...............   Passed    0.00 sec
+        Start 284: mobs.rot_plants
+284/457 Test #284: mobs.rot_plants ...................   Passed    0.00 sec
+        Start 285: mobs.sewer_minibosses
+285/457 Test #285: mobs.sewer_minibosses .............   Passed    0.00 sec
+        Start 286: mobs.shaman
+286/457 Test #286: mobs.shaman .......................   Passed    0.08 sec
+        Start 287: mobs.skeleton
+287/457 Test #287: mobs.skeleton .....................   Passed    0.00 sec
+        Start 288: mobs.slime
+288/457 Test #288: mobs.slime ........................   Passed    0.00 sec
+        Start 289: mobs.snake
+289/457 Test #289: mobs.snake ........................   Passed    0.00 sec
+        Start 290: mobs.spinner
+290/457 Test #290: mobs.spinner ......................   Passed    0.00 sec
+        Start 291: mobs.statue
+291/457 Test #291: mobs.statue .......................   Passed    0.16 sec
+        Start 292: mobs.swarm
+292/457 Test #292: mobs.swarm ........................   Passed    0.01 sec
+        Start 293: mobs.tengu
+293/457 Test #293: mobs.tengu ........................   Passed    0.01 sec
+        Start 294: mobs.thief
+294/457 Test #294: mobs.thief ........................   Passed    0.00 sec
+        Start 295: mobs.warlock
+295/457 Test #295: mobs.warlock ......................   Passed    0.11 sec
+        Start 296: mobs.wave32_blobs_npcs
+296/457 Test #296: mobs.wave32_blobs_npcs ............   Passed    0.01 sec
+        Start 297: mobs.wave32_quest_mobs
+297/457 Test #297: mobs.wave32_quest_mobs ............   Passed    0.01 sec
+        Start 298: mobs.wave33_vault_mobs
+298/457 Test #298: mobs.wave33_vault_mobs ............   Passed    0.00 sec
+        Start 299: mobs.wave43_mob_tails
+299/457 Test #299: mobs.wave43_mob_tails .............   Passed    0.02 sec
+        Start 300: mobs.wave44_mob_sprite_tails
+300/457 Test #300: mobs.wave44_mob_sprite_tails ......   Passed    0.15 sec
+        Start 301: mobs.wave49_proc_tails
+301/457 Test #301: mobs.wave49_proc_tails ............   Passed    0.00 sec
+        Start 302: mobs.wave55_boss_drops
+302/457 Test #302: mobs.wave55_boss_drops ............   Passed    0.00 sec
+        Start 303: mobs.wave73_mob_refusals
+303/457 Test #303: mobs.wave73_mob_refusals ..........   Passed    0.00 sec
+        Start 304: mobs.wave75_actor_closures
+304/457 Test #304: mobs.wave75_actor_closures ........   Passed    0.00 sec
+        Start 305: mobs.wave77_actor_closures
+305/457 Test #305: mobs.wave77_actor_closures ........   Passed    0.00 sec
+        Start 306: mobs.yog_dzewa
+306/457 Test #306: mobs.yog_dzewa ....................   Passed    0.00 sec
+        Start 307: mobs.yog_fist
+307/457 Test #307: mobs.yog_fist .....................   Passed    0.08 sec
+        Start 308: noosa.audio
+308/457 Test #308: noosa.audio .......................   Passed    0.00 sec
+        Start 309: noosa.bitmap_text
+309/457 Test #309: noosa.bitmap_text .................   Passed    0.00 sec
+        Start 310: noosa.bitmask_emitter
+310/457 Test #310: noosa.bitmask_emitter .............   Passed    0.00 sec
+        Start 311: noosa.camera
+311/457 Test #311: noosa.camera ......................   Passed    0.00 sec
+        Start 312: noosa.color_bitmap
+312/457 Test #312: noosa.color_bitmap ................   Passed    0.00 sec
+        Start 313: noosa.emitter
+313/457 Test #313: noosa.emitter .....................   Passed    0.00 sec
+        Start 314: noosa.game_loop
+314/457 Test #314: noosa.game_loop ...................   Passed    0.00 sec
+        Start 315: noosa.group
+315/457 Test #315: noosa.group .......................   Passed    0.00 sec
+        Start 316: noosa.input
+316/457 Test #316: noosa.input .......................   Passed    0.00 sec
+        Start 317: noosa.movieclip_film
+317/457 Test #317: noosa.movieclip_film ..............   Passed    0.00 sec
+        Start 318: noosa.nine_patch
+318/457 Test #318: noosa.nine_patch ..................   Passed    0.00 sec
+        Start 319: noosa.pixel_particle
+319/457 Test #319: noosa.pixel_particle ..............   Passed    0.00 sec
+        Start 320: noosa.render
+320/457 Test #320: noosa.render ......................   Passed    0.00 sec
+        Start 321: noosa.scroll_area
+321/457 Test #321: noosa.scroll_area .................   Passed    0.00 sec
+        Start 322: noosa.speck
+322/457 Test #322: noosa.speck .......................   Passed    0.00 sec
+        Start 323: noosa.tweeners
+323/457 Test #323: noosa.tweeners ....................   Passed    0.00 sec
+        Start 324: noosa.tweeners_movieclip
+324/457 Test #324: noosa.tweeners_movieclip ..........   Passed    0.00 sec
+        Start 325: noosa.wave41_particles
+325/457 Test #325: noosa.wave41_particles ............   Passed    0.00 sec
+        Start 326: noosa.wave43_triangles
+326/457 Test #326: noosa.wave43_triangles ............   Passed    0.00 sec
+        Start 327: noosa.wave44_render_fidelity
+327/457 Test #327: noosa.wave44_render_fidelity ......   Passed    0.00 sec
+        Start 328: noosa.wave47_input_camera
+328/457 Test #328: noosa.wave47_input_camera .........   Passed    0.00 sec
+        Start 329: noosa.wave64_audio_cursor
+329/457 Test #329: noosa.wave64_audio_cursor .........   Passed    0.00 sec
+        Start 330: painters.painters
+330/457 Test #330: painters.painters .................   Passed    0.00 sec
+        Start 331: painters.painters_fatal
+331/457 Test #331: painters.painters_fatal ...........   Passed    0.35 sec
+        Start 332: painters.painters_golden
+332/457 Test #332: painters.painters_golden ..........   Passed    0.01 sec
+        Start 333: pathfinder
+333/457 Test #333: pathfinder ........................   Passed    0.00 sec
+        Start 334: random.random
+334/457 Test #334: random.random .....................   Passed    0.08 sec
+        Start 335: random.random_wrapper
+335/457 Test #335: random.random_wrapper .............   Passed    0.00 sec
+        Start 336: rooms.room
+336/457 Test #336: rooms.room ........................   Passed    0.00 sec
+        Start 337: rooms.room_fatal
+337/457 Test #337: rooms.room_fatal ..................   Passed    0.63 sec
+        Start 338: rooms.rooms_golden
+338/457 Test #338: rooms.rooms_golden ................   Passed    0.01 sec
+        Start 339: rooms.wave33_quest_rooms
+339/457 Test #339: rooms.wave33_quest_rooms ..........   Passed    0.01 sec
+        Start 340: rooms.wave33_secret_rooms
+340/457 Test #340: rooms.wave33_secret_rooms .........   Passed    0.00 sec
+        Start 341: rooms.wave33_special_a
+341/457 Test #341: rooms.wave33_special_a ............   Passed    0.00 sec
+        Start 342: rooms.wave33_special_b
+342/457 Test #342: rooms.wave33_special_b ............   Passed    0.00 sec
+        Start 343: rooms.wave34_std_a
+343/457 Test #343: rooms.wave34_std_a ................   Passed    0.00 sec
+        Start 344: rooms.wave34_std_b
+344/457 Test #344: rooms.wave34_std_b ................   Passed    0.00 sec
+        Start 345: rooms.wave34_std_c
+345/457 Test #345: rooms.wave34_std_c ................   Passed    0.00 sec
+        Start 346: rooms.wave34_vault_rooms_a
+346/457 Test #346: rooms.wave34_vault_rooms_a ........   Passed    0.00 sec
+        Start 347: scenes.cell_emitter
+347/457 Test #347: scenes.cell_emitter ...............   Passed    0.00 sec
+        Start 348: scenes.game_scene
+348/457 Test #348: scenes.game_scene .................   Passed    0.12 sec
+        Start 349: scenes.new_game_flow
+349/457 Test #349: scenes.new_game_flow ..............   Passed    0.09 sec
+        Start 350: scenes.pixel_scene
+350/457 Test #350: scenes.pixel_scene ................   Passed    0.01 sec
+        Start 351: scenes.playable_shell
+351/457 Test #351: scenes.playable_shell .............   Passed    0.12 sec
+        Start 352: scenes.title_scene
+352/457 Test #352: scenes.title_scene ................   Passed    0.05 sec
+        Start 353: scenes.wave36_scenes_changelist
+353/457 Test #353: scenes.wave36_scenes_changelist ...   Passed    0.04 sec
+        Start 354: scenes.wave37_playable_flow
+354/457 Test #354: scenes.wave37_playable_flow .......   Passed    0.11 sec
+        Start 355: scenes.wave38_playable_loop
+355/457 Test #355: scenes.wave38_playable_loop .......   Passed    0.02 sec
+        Start 356: scenes.wave39_save_load
+356/457 Test #356: scenes.wave39_save_load ...........   Passed    0.01 sec
+        Start 357: scenes.wave42_scene_sprites
+357/457 Test #357: scenes.wave42_scene_sprites .......   Passed    0.03 sec
+        Start 358: scenes.wave43_char_sprite
+358/457 Test #358: scenes.wave43_char_sprite .........   Passed    0.01 sec
+        Start 359: scenes.wave45_full_run
+359/457 Test #359: scenes.wave45_full_run ............   Passed    0.21 sec
+        Start 360: scenes.wave45_ui_hooks
+360/457 Test #360: scenes.wave45_ui_hooks ............   Passed    0.11 sec
+        Start 361: scenes.wave46_transitions
+361/457 Test #361: scenes.wave46_transitions .........   Passed    0.01 sec
+        Start 362: scenes.wave47_endgame
+362/457 Test #362: scenes.wave47_endgame .............   Passed    0.09 sec
+        Start 363: scenes.wave47_menu
+363/457 Test #363: scenes.wave47_menu ................   Passed    0.11 sec
+        Start 364: scenes.wave48_victory_entry
+364/457 Test #364: scenes.wave48_victory_entry .......   Passed    0.04 sec
+        Start 365: scenes.wave49_quickslot_restore
+365/457 Test #365: scenes.wave49_quickslot_restore ...   Passed    0.02 sec
+        Start 366: scenes.wave53_soak
+366/457 Test #366: scenes.wave53_soak ................   Passed    0.05 sec
+        Start 367: scenes.wave55_pickup_anim
+367/457 Test #367: scenes.wave55_pickup_anim .........   Passed    0.01 sec
+        Start 368: scenes.wave66_sprite_add
+368/457 Test #368: scenes.wave66_sprite_add ..........   Passed    0.01 sec
+        Start 369: scenes.wave71_playable_walk
+369/457 Test #369: scenes.wave71_playable_walk .......   Passed    0.34 sec
+        Start 370: scenes.wave77_discard
+370/457 Test #370: scenes.wave77_discard .............   Passed    0.12 sec
+        Start 371: scenes.wave78_replay_parse
+371/457 Test #371: scenes.wave78_replay_parse ........   Passed    0.00 sec
+        Start 372: smoke
+372/457 Test #372: smoke .............................   Passed    0.00 sec
+        Start 373: statistics.statistics
+373/457 Test #373: statistics.statistics .............   Passed    0.00 sec
+        Start 374: statistics.statistics_fatal
+374/457 Test #374: statistics.statistics_fatal .......   Passed    0.08 sec
+        Start 375: tiles.custom_tilemap
+375/457 Test #375: tiles.custom_tilemap ..............   Passed    0.00 sec
+        Start 376: tiles.dungeon_terrain_tilemap
+376/457 Test #376: tiles.dungeon_terrain_tilemap .....   Passed    0.00 sec
+        Start 377: tiles.dungeon_walls_tilemap
+377/457 Test #377: tiles.dungeon_walls_tilemap .......   Passed    0.00 sec
+        Start 378: tiles.fog_of_war
+378/457 Test #378: tiles.fog_of_war ..................   Passed    0.00 sec
+        Start 379: tiles.grid_tilemap
+379/457 Test #379: tiles.grid_tilemap ................   Passed    0.00 sec
+        Start 380: tiles.texture_film
+380/457 Test #380: tiles.texture_film ................   Passed    0.00 sec
+        Start 381: tiles.tilemap
+381/457 Test #381: tiles.tilemap .....................   Passed    0.00 sec
+        Start 382: tiles.wall_occlusion_tilemap
+382/457 Test #382: tiles.wall_occlusion_tilemap ......   Passed    0.00 sec
+        Start 383: tiles.wave59_tilemap_scene
+383/457 Test #383: tiles.wave59_tilemap_scene ........   Passed    0.12 sec
+        Start 384: tiles.wave60_tilemap_wiring
+384/457 Test #384: tiles.wave60_tilemap_wiring .......   Passed    0.12 sec
+        Start 385: tiles.wave77_grid_wiring
+385/457 Test #385: tiles.wave77_grid_wiring ..........   Passed    0.11 sec
+        Start 386: ui.assets_action
+386/457 Test #386: ui.assets_action ..................   Passed    0.00 sec
+        Start 387: ui.banner
+387/457 Test #387: ui.banner .........................   Passed    0.00 sec
+        Start 388: ui.banner_sprites
+388/457 Test #388: ui.banner_sprites .................   Passed    0.00 sec
+        Start 389: ui.button
+389/457 Test #389: ui.button .........................   Passed    0.00 sec
+        Start 390: ui.char_sprite
+390/457 Test #390: ui.char_sprite ....................   Passed    0.00 sec
+        Start 391: ui.check_box
+391/457 Test #391: ui.check_box ......................   Passed    0.00 sec
+        Start 392: ui.chrome
+392/457 Test #392: ui.chrome .........................   Passed    0.00 sec
+        Start 393: ui.component
+393/457 Test #393: ui.component ......................   Passed    0.00 sec
+        Start 394: ui.frontend_placeholders
+394/457 Test #394: ui.frontend_placeholders ..........   Passed    0.03 sec
+        Start 395: ui.health_bar
+395/457 Test #395: ui.health_bar .....................   Passed    0.00 sec
+        Start 396: ui.icon_button
+396/457 Test #396: ui.icon_button ....................   Passed    0.00 sec
+        Start 397: ui.item_sprite
+397/457 Test #397: ui.item_sprite ....................   Passed    0.00 sec
+        Start 398: ui.option_slider
+398/457 Test #398: ui.option_slider ..................   Passed    0.00 sec
+        Start 399: ui.scroll_pane
+399/457 Test #399: ui.scroll_pane ....................   Passed    0.00 sec
+        Start 400: ui.styled_button
+400/457 Test #400: ui.styled_button ..................   Passed    0.00 sec
+        Start 401: ui.tag
+401/457 Test #401: ui.tag ............................   Passed    0.00 sec
+        Start 402: ui.tooltip
+402/457 Test #402: ui.tooltip ........................   Passed    0.00 sec
+        Start 403: ui.wave34b_effects
+403/457 Test #403: ui.wave34b_effects ................   Passed    0.01 sec
+        Start 404: ui.wave34b_sprites_a
+404/457 Test #404: ui.wave34b_sprites_a ..............   Passed    0.06 sec
+        Start 405: ui.wave35_sprites_b
+405/457 Test #405: ui.wave35_sprites_b ...............   Passed    0.04 sec
+        Start 406: ui.wave35_sprites_b1
+406/457 Test #406: ui.wave35_sprites_b1 ..............   Passed    0.10 sec
+        Start 407: ui.wave35_sprites_b2
+407/457 Test #407: ui.wave35_sprites_b2 ..............   Passed    0.10 sec
+        Start 408: ui.wave35_ui_core
+408/457 Test #408: ui.wave35_ui_core .................   Passed    0.00 sec
+        Start 409: ui.wave35r_ui_core
+409/457 Test #409: ui.wave35r_ui_core ................   Passed    0.00 sec
+        Start 410: ui.wave36_ui_hud
+410/457 Test #410: ui.wave36_ui_hud ..................   Passed    0.01 sec
+        Start 411: ui.wave36_windows_a
+411/457 Test #411: ui.wave36_windows_a ...............   Passed    0.00 sec
+        Start 412: ui.wave36_windows_b
+412/457 Test #412: ui.wave36_windows_b ...............   Passed    0.00 sec
+        Start 413: ui.wave37_ui_unify
+413/457 Test #413: ui.wave37_ui_unify ................   Passed    0.03 sec
+        Start 414: ui.wave39_sprites
+414/457 Test #414: ui.wave39_sprites .................   Passed    0.01 sec
+        Start 415: ui.wave39_ui_windows
+415/457 Test #415: ui.wave39_ui_windows ..............   Passed    0.00 sec
+        Start 416: ui.wave40_render
+416/457 Test #416: ui.wave40_render ..................   Passed    0.00 sec
+        Start 417: ui.wave41_chrome
+417/457 Test #417: ui.wave41_chrome ..................   Passed    0.00 sec
+        Start 418: ui.wave44_ui_seams
+418/457 Test #418: ui.wave44_ui_seams ................   Passed    0.00 sec
+        Start 419: ui.wave45_effects
+419/457 Test #419: ui.wave45_effects .................   Passed    0.07 sec
+        Start 420: ui.wave46_window_tails
+420/457 Test #420: ui.wave46_window_tails ............   Passed    0.12 sec
+        Start 421: ui.wave47_item_art
+421/457 Test #421: ui.wave47_item_art ................   Passed    0.00 sec
+        Start 422: ui.wave48_effect_sites
+422/457 Test #422: ui.wave48_effect_sites ............   Passed    0.00 sec
+        Start 423: ui.wave51_staff_avatar
+423/457 Test #423: ui.wave51_staff_avatar ............   Passed    0.00 sec
+        Start 424: ui.wave57_combat_texts
+424/457 Test #424: ui.wave57_combat_texts ............   Passed    0.00 sec
+        Start 425: ui.wave58_selector_windows
+425/457 Test #425: ui.wave58_selector_windows ........   Passed    0.12 sec
+        Start 426: ui.wave59_entity_visuals
+426/457 Test #426: ui.wave59_entity_visuals ..........   Passed    0.00 sec
+        Start 427: ui.wave59_hud
+427/457 Test #427: ui.wave59_hud .....................   Passed    0.04 sec
+        Start 428: ui.wave60_entity_tails
+428/457 Test #428: ui.wave60_entity_tails ............   Passed    0.00 sec
+        Start 429: ui.wave60_ui_tails
+429/457 Test #429: ui.wave60_ui_tails ................   Passed    0.12 sec
+        Start 430: ui.wave61_window_restore
+430/457 Test #430: ui.wave61_window_restore ..........   Passed    0.00 sec
+        Start 431: ui.wave62_window_sites
+431/457 Test #431: ui.wave62_window_sites ............   Passed    0.11 sec
+        Start 432: ui.wave63_arg_windows
+432/457 Test #432: ui.wave63_arg_windows .............   Passed    0.01 sec
+        Start 433: ui.wave63_effects_sweep
+433/457 Test #433: ui.wave63_effects_sweep ...........   Passed    0.09 sec
+        Start 434: ui.wave64_combat_effects
+434/457 Test #434: ui.wave64_combat_effects ..........   Passed    0.11 sec
+        Start 435: ui.wave66_restore_edges
+435/457 Test #435: ui.wave66_restore_edges ...........   Passed    0.01 sec
+        Start 436: ui.wave67_effect_textures
+436/457 Test #436: ui.wave67_effect_textures .........   Passed    0.00 sec
+        Start 437: ui.wave67_sprite_films
+437/457 Test #437: ui.wave67_sprite_films ............   Passed    0.00 sec
+        Start 438: ui.wave67_window_atlases
+438/457 Test #438: ui.wave67_window_atlases ..........   Passed    0.01 sec
+        Start 439: ui.wave68_frontend_last_mile
+439/457 Test #439: ui.wave68_frontend_last_mile ......   Passed    0.01 sec
+        Start 440: ui.wave70_frontend
+440/457 Test #440: ui.wave70_frontend ................   Passed    0.01 sec
+        Start 441: ui.wave73_ui_refusals
+441/457 Test #441: ui.wave73_ui_refusals .............   Passed    0.01 sec
+        Start 442: ui.wave74_frontend
+442/457 Test #442: ui.wave74_frontend ................   Passed    0.00 sec
+        Start 443: ui.wave75_frontend
+443/457 Test #443: ui.wave75_frontend ................   Passed    0.00 sec
+        Start 444: ui.wave76_frontend
+444/457 Test #444: ui.wave76_frontend ................   Passed    0.04 sec
+        Start 445: ui.wave77_hud_art
+445/457 Test #445: ui.wave77_hud_art .................   Passed    0.00 sec
+        Start 446: ui.window
+446/457 Test #446: ui.window .........................   Passed    0.00 sec
+        Start 447: ui.wnd_hard_notification
+447/457 Test #447: ui.wnd_hard_notification ..........   Passed    0.01 sec
+        Start 448: ui.wnd_list
+448/457 Test #448: ui.wnd_list .......................   Passed    0.00 sec
+        Start 449: ui.wnd_message
+449/457 Test #449: ui.wnd_message ....................   Passed    0.00 sec
+        Start 450: ui.wnd_options
+450/457 Test #450: ui.wnd_options ....................   Passed    0.00 sec
+        Start 451: ui.wnd_options_condensed
+451/457 Test #451: ui.wnd_options_condensed ..........   Passed    0.00 sec
+        Start 452: ui.wnd_story
+452/457 Test #452: ui.wnd_story ......................   Passed    0.00 sec
+        Start 453: ui.wnd_titled_message
+453/457 Test #453: ui.wnd_titled_message .............   Passed    0.00 sec
+        Start 454: utils.barray
+454/457 Test #454: utils.barray ......................   Passed    0.00 sec
+        Start 455: utils.deque
+455/457 Test #455: utils.deque .......................   Passed    0.00 sec
+        Start 456: utils.linkedlist
+456/457 Test #456: utils.linkedlist ..................   Passed    0.00 sec
+        Start 457: utils.sparsearray
+457/457 Test #457: utils.sparsearray .................   Passed    0.00 sec
+
+100% tests passed out of 457
+
+Total Test time (real) =  28.08 sec

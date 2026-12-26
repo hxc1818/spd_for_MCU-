@@ -1,0 +1,41 @@
+{
+  "all_published_files": [
+    "pico-publish-ran.txt",
+    "pico/build.log",
+    "pico/commit.txt",
+    "pico/publish-ran.txt",
+    "pico/size.txt",
+    "report.md"
+  ],
+  "artifact_shas": [
+    "00f3174de255164212abd5ff040f844488ae587c"
+  ],
+  "build": {
+    "attempted": false,
+    "compiled_translation_units": null,
+    "error_count": 0,
+    "legs": []
+  },
+  "error_count": 0,
+  "errors_truncated": false,
+  "event": "push",
+  "inferred": {
+    "pc_binary": false,
+    "pc_ctest_log": false,
+    "pc_windows_binary": false,
+    "pico_elf": false,
+    "pico_uf2": false
+  },
+  "liveness": [
+    "pico"
+  ],
+  "payload_files": [],
+  "ref": "main",
+  "repo": "hxc1818/spd_for_MCU-",
+  "report_sha": "00f3174de255164212abd5ff040f844488ae587c",
+  "run_id": "51964173140",
+  "sha": "00f3174de255164212abd5ff040f844488ae587c",
+  "sha_mismatch": false,
+  "stale_commit_records_ignored": 0,
+  "workflow": "pico"
+}

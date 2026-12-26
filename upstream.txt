@@ -1,0 +1,6 @@
+needs.build-and-test.result=success
+needs.build-and-test.outputs={}
+needs.float-determinism-guard.result=success
+needs.windows-build.result=success
+needs.static-checks.result=
+matrix-leg-count=1

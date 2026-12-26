@@ -1,0 +1,7 @@
+workflow=pico
+job=publish
+started_at=2026-12-26T15:08:35Z
+commit=00f3174de255164212abd5ff040f844488ae587c
+event=push
+run_id=51964173140
+needs.firmware.result=failure
