@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Shopkeeper.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/DriedRose.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
@@ -473,22 +474,35 @@ void AscensionChallenge::onLevelSwitch() {
 void AscensionChallenge::saySwitch() {
 	if (Dungeon::bossLevel()) {
 		if (justAscended) {
-			// Java: GLog.p(Messages.get(this, "break")); -- unported UI.
+			utils::GLog::p(messages::Messages::get(messageClass(), "break"));
 			for (const spd::Ref<Actor>& actorRef : Actor::chars()) {
 				if (std::strcmp(actorRef->javaClassName(), kGhostHero) ==
 				    0) {
-					// SEAM: DriedRose.GhostHero is unported (see header).
-					spd::throwJavaException(
-						"UnsupportedOperationException",
-						"AscensionChallenge::saySwitch: "
-						"DriedRose$GhostHero::sayAppeared is not ported "
-						"(AscensionChallenge.java:296-300)");
+					static_cast<items::artifacts::DriedRose::GhostHero*>(
+						actorRef.get())
+						->sayAppeared();
 				}
 			}
 		}
 	} else {
-		// Java's GLog.n/h ladder (:303-318) is pure UI text; the stacks it
-		// reads are unchanged by it.
+		if (Dungeon::depth == 1) {
+			utils::GLog::n(messages::Messages::get(messageClass(), "almost"));
+		} else if (stacks >= 8.0f) {
+			utils::GLog::n(messages::Messages::get(messageClass(), "damage"));
+		} else if (stacks >= 6.0f) {
+			utils::GLog::n(messages::Messages::get(messageClass(), "slow"));
+		} else if (stacks >= 4.0f) {
+			utils::GLog::n(messages::Messages::get(messageClass(), "haste"));
+		} else if (stacks >= 2.0f) {
+			utils::GLog::n(messages::Messages::get(messageClass(), "beckon"));
+		}
+		if (stacks > 4.0f && !stacksLowered) {
+			utils::GLog::h(messages::Messages::get(messageClass(),
+			                                       "weaken_info_no_kills"));
+		} else if (stacks > 8.0f) {
+			utils::GLog::h(
+				messages::Messages::get(messageClass(), "weaken_info"));
+		}
 	}
 	justAscended = false;
 }

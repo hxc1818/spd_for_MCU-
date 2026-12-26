@@ -121,11 +121,12 @@ public:
 	DriedRose();
 	~DriedRose() override = default;
 
-	// Java (:397-470), (:490-539), (:541-872). Declared first so the Refs
-	// below name the nested types; defined after the class.
+	// Java (:397-470), (:490-539), (:541-872), (:874-1051). Declared first so
+	// the Refs below name the nested types; defined after the class.
 	class roseRecharge;
 	class Petal;
 	class GhostHero;
+	class WndGhostHero;
 
 	// The Ghost.Quest.completed() seam (see the header note). nullptr restores
 	// the default, which reports "not completed".

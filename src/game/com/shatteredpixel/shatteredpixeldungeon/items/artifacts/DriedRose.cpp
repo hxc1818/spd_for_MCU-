@@ -5,9 +5,11 @@
 
 #include <cstddef>
 #include <cstring>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "compat/java_math.h"
@@ -19,23 +21,32 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Buff.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Invisibility.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/Regeneration.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/Stasis.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Wraith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/BrokenSeal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/rings/Ring.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/melee/MeleeWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Catalog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
-#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/CellSelector.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BossHealthBar.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/ItemButton.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndInfoItem.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndQuest.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndUseItem.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
@@ -82,6 +93,46 @@ const char* const kGhostHeroName =
 	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
 	"DriedRose$GhostHero";
 
+const char* const kBackpackClass =
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings$Backpack";
+
+const messages::MessageClass kWndGhostHeroObjectClass{"java.lang.Object",
+                                                      nullptr};
+const messages::MessageClass kWndGhostHeroWindowClass{
+	"com.shatteredpixel.shatteredpixeldungeon.ui.Window",
+	&kWndGhostHeroObjectClass};
+const messages::MessageClass kWndGhostHeroClass{
+	"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+	"DriedRose$WndGhostHero",
+	&kWndGhostHeroWindowClass};
+
+class GhostItemButton : public ui::ItemButton {
+public:
+	GhostItemButton(std::function<void()> clickCb,
+	                std::function<bool()> longClickCb)
+	    : clickCb_(std::move(clickCb)),
+	      longClickCb_(std::move(longClickCb)) {}
+
+protected:
+	void onClick() override {
+		ui::ItemButton::onClick();
+		if (clickCb_) {
+			clickCb_();
+		}
+	}
+
+	bool onLongClick() override {
+		if (longClickCb_) {
+			return longClickCb_();
+		}
+		return false;
+	}
+
+private:
+	std::function<void()> clickCb_;
+	std::function<bool()> longClickCb_;
+};
+
 // Java (:363-369): private save keys.
 const char* const TALKEDTO = "talkedto";
 const char* const FIRSTSUMMON = "firstsummon";
@@ -127,6 +178,257 @@ private:
 };
 
 }  // namespace
+
+// Java (:874-1051): WndGhostHero -- the ghost weapon/armor outfit window.
+class DriedRose::WndGhostHero : public ui::Window {
+public:
+	explicit WndGhostHero(spd::Ref<DriedRose> roseArg)
+	    : Window(), rose_(std::move(roseArg)) {
+		spd::Ref<windows::IconTitle> titlebar =
+			spd::makeRef<windows::IconTitle>();
+		titlebar->icon(spd::makeRef<sprites::ItemSprite>(rose_.get()));
+		titlebar->label(
+			messages::Messages::get(&kWndGhostHeroClass, "title").str());
+		titlebar->setRect(0.0f, 0.0f, static_cast<float>(WIDTH), 0.0f);
+		add(titlebar);
+
+		spd::Ref<ui::RenderedTextBlock> message =
+			spd::makeRef<ui::RenderedTextBlock>(
+				messages::Messages::get(&kWndGhostHeroClass, "desc",
+				                        rose_->ghostStrength())
+					.str(),
+				6);
+		message->maxWidth(WIDTH);
+		message->setPos(0.0f, titlebar->bottom() + GAP);
+		add(message);
+
+		btnWeapon_ = spd::makeRef<GhostItemButton>(
+			[this]() {
+				if (rose_->weapon != nullptr) {
+					btnWeapon_->item(spd::makeRef<windows::WndBag::Placeholder>(
+						sprites::ItemSpriteSheet::WEAPON_HOLDER));
+					if (Dungeon::hero != nullptr &&
+					    !rose_->weapon->doPickUp(Dungeon::hero.get(),
+					                             Dungeon::hero->pos)) {
+						if (Dungeon::level != nullptr) {
+							Dungeon::level->drop(rose_->weapon,
+							                     Dungeon::hero->pos);
+						}
+					}
+					rose_->weapon = nullptr;
+				} else {
+					class WeaponSelector
+						: public windows::WndBag::ItemSelector {
+					public:
+						explicit WeaponSelector(WndGhostHero* wnd)
+						    : wnd_(wnd) {}
+
+						std::string textPrompt() override {
+							return messages::Messages::get(&kWndGhostHeroClass,
+							                               "weapon_prompt")
+								.str();
+						}
+
+						const spd::Class* preferredBag() override {
+							return spd::findClass(kBackpackClass);
+						}
+
+						bool itemSelectable(
+							spd::Ref<items::Item> candidate) override {
+							return candidate != nullptr &&
+							       candidate->isInstanceOf(kMeleeWeapon);
+						}
+
+						void onSelect(spd::Ref<items::Item> selected) override {
+							if (wnd_ == nullptr || selected == nullptr ||
+							    !selected->isInstanceOf(kMeleeWeapon)) {
+								return;
+							}
+							const spd::Ref<weapon::melee::MeleeWeapon> mw =
+								std::static_pointer_cast<
+									weapon::melee::MeleeWeapon>(selected);
+							if (mw->unique) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass, "cant_unique"));
+								wnd_->hide();
+							} else if (mw->cursed || !mw->cursedKnown) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass, "cant_cursed"));
+								wnd_->hide();
+							} else if (!mw->levelKnown &&
+							           mw->STRReq(0) >
+							               wnd_->rose_->ghostStrength()) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass,
+									"cant_strength_unknown"));
+								wnd_->hide();
+							} else if (mw->STRReq() >
+							           wnd_->rose_->ghostStrength()) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass, "cant_strength"));
+								wnd_->hide();
+							} else if (Dungeon::hero != nullptr) {
+								if (mw->isEquipped(Dungeon::hero.get())) {
+									mw->doUnequip(Dungeon::hero.get(), false,
+									              false);
+								} else {
+									mw->detach(
+										&Dungeon::hero->belongings.backpack);
+								}
+								wnd_->rose_->weapon = mw;
+								wnd_->btnWeapon_->item(wnd_->rose_->weapon);
+							}
+						}
+
+					private:
+						WndGhostHero* wnd_;
+					};
+					scenes::GameScene::selectItem(
+						spd::makeRef<WeaponSelector>(this));
+				}
+			},
+			[this]() {
+				const spd::Ref<items::Item> cur = btnWeapon_->item();
+				if (cur != nullptr && !cur->name().empty()) {
+					scenes::GameScene::show(
+						spd::makeRef<windows::WndInfoItem>(cur));
+					return true;
+				}
+				return false;
+			});
+		btnWeapon_->init();
+		btnWeapon_->setRect(
+			(static_cast<float>(WIDTH) - BTN_GAP) / 2.0f -
+				static_cast<float>(BTN_SIZE),
+			message->top() + message->height() + GAP,
+			static_cast<float>(BTN_SIZE), static_cast<float>(BTN_SIZE));
+		if (rose_->weapon != nullptr) {
+			btnWeapon_->item(rose_->weapon);
+		} else {
+			btnWeapon_->item(spd::makeRef<windows::WndBag::Placeholder>(
+				sprites::ItemSpriteSheet::WEAPON_HOLDER));
+		}
+		add(btnWeapon_);
+
+		btnArmor_ = spd::makeRef<GhostItemButton>(
+			[this]() {
+				if (rose_->armor != nullptr) {
+					btnArmor_->item(spd::makeRef<windows::WndBag::Placeholder>(
+						sprites::ItemSpriteSheet::ARMOR_HOLDER));
+					if (Dungeon::hero != nullptr &&
+					    !rose_->armor->doPickUp(Dungeon::hero.get(),
+					                            Dungeon::hero->pos)) {
+						if (Dungeon::level != nullptr) {
+							Dungeon::level->drop(rose_->armor,
+							                     Dungeon::hero->pos);
+						}
+					}
+					rose_->armor = nullptr;
+				} else {
+					class ArmorSelector
+						: public windows::WndBag::ItemSelector {
+					public:
+						explicit ArmorSelector(WndGhostHero* wnd)
+						    : wnd_(wnd) {}
+
+						std::string textPrompt() override {
+							return messages::Messages::get(&kWndGhostHeroClass,
+							                               "armor_prompt")
+								.str();
+						}
+
+						const spd::Class* preferredBag() override {
+							return spd::findClass(kBackpackClass);
+						}
+
+						bool itemSelectable(
+							spd::Ref<items::Item> candidate) override {
+							return candidate != nullptr &&
+							       candidate->isInstanceOf(kArmor);
+						}
+
+						void onSelect(spd::Ref<items::Item> selected) override {
+							if (wnd_ == nullptr || selected == nullptr ||
+							    !selected->isInstanceOf(kArmor)) {
+								return;
+							}
+							const spd::Ref<armor::Armor> ar =
+								std::static_pointer_cast<armor::Armor>(
+									selected);
+							if (ar->unique || ar->checkSeal() != nullptr) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass, "cant_unique"));
+								wnd_->hide();
+							} else if (ar->cursed || !ar->cursedKnown) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass, "cant_cursed"));
+								wnd_->hide();
+							} else if (!ar->levelKnown &&
+							           ar->STRReq(0) >
+							               wnd_->rose_->ghostStrength()) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass,
+									"cant_strength_unknown"));
+								wnd_->hide();
+							} else if (ar->STRReq() >
+							           wnd_->rose_->ghostStrength()) {
+								utils::GLog::w(messages::Messages::get(
+									&kWndGhostHeroClass, "cant_strength"));
+								wnd_->hide();
+							} else if (Dungeon::hero != nullptr) {
+								if (ar->isEquipped(Dungeon::hero.get())) {
+									ar->doUnequip(Dungeon::hero.get(), false,
+									              false);
+								} else {
+									ar->detach(
+										&Dungeon::hero->belongings.backpack);
+								}
+								wnd_->rose_->armor = ar;
+								wnd_->btnArmor_->item(wnd_->rose_->armor);
+							}
+						}
+
+					private:
+						WndGhostHero* wnd_;
+					};
+					scenes::GameScene::selectItem(
+						spd::makeRef<ArmorSelector>(this));
+				}
+			},
+			[this]() {
+				const spd::Ref<items::Item> cur = btnArmor_->item();
+				if (cur != nullptr && !cur->name().empty()) {
+					scenes::GameScene::show(
+						spd::makeRef<windows::WndInfoItem>(cur));
+					return true;
+				}
+				return false;
+			});
+		btnArmor_->init();
+		btnArmor_->setRect(btnWeapon_->right() + BTN_GAP, btnWeapon_->top(),
+		                   static_cast<float>(BTN_SIZE),
+		                   static_cast<float>(BTN_SIZE));
+		if (rose_->armor != nullptr) {
+			btnArmor_->item(rose_->armor);
+		} else {
+			btnArmor_->item(spd::makeRef<windows::WndBag::Placeholder>(
+				sprites::ItemSpriteSheet::ARMOR_HOLDER));
+		}
+		add(btnArmor_);
+
+		resize(WIDTH, static_cast<int>(btnArmor_->bottom() + GAP));
+	}
+
+private:
+	static constexpr int BTN_SIZE = 32;
+	static constexpr float GAP = 2.0f;
+	static constexpr float BTN_GAP = 12.0f;
+	static constexpr int WIDTH = 116;
+
+	spd::Ref<DriedRose> rose_;
+	spd::Ref<ui::ItemButton> btnWeapon_;
+	spd::Ref<ui::ItemButton> btnArmor_;
+};
 
 // Java (:87-96).
 DriedRose::DriedRose() {
@@ -326,9 +628,13 @@ void DriedRose::execute(actors::hero::Hero* hero, const spd::String& action) {
 				spd::makeRef<GhostDirector>(ghost));
 		}
 	} else if (action.equals(AC_OUTFIT)) {
-		// Java: GameScene.show(new WndGhostHero(this)); -- UI.
+		// Java: GameScene.show(new WndGhostHero(this));
 		if (scenes::GameScene::scene != nullptr) {
-			unportedMethod("DriedRose::execute(OUTFIT)", "WndGhostHero");
+			const spd::Ref<DriedRose> self =
+				std::static_pointer_cast<DriedRose>(weak_from_this().lock());
+			if (self != nullptr) {
+				scenes::GameScene::show(spd::makeRef<WndGhostHero>(self));
+			}
 		}
 	}
 }

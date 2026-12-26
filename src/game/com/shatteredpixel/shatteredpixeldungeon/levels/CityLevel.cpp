@@ -9,8 +9,15 @@
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Imp.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClothArmor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/quest/EscapeCrystal.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CityPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BlazingTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/CorrosionTrap.h"
@@ -30,6 +37,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WarpingTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WeakeningTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ImpSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -279,22 +289,107 @@ bool CityLevel::activateTransition(
 	spd::Ref<actors::hero::Hero> hero,
 	spd::Ref<features::LevelTransition> transition) {
 	if (transition->type == features::LevelTransition::Type::BRANCH_EXIT) {
-		// unported: Java returns false here, but only after
-		//   * reading Imp.Quest.isOld()/isCompleted()/given();
-		//   * reading the hero's AscensionChallenge/LostInventory buffs;
-		//   * scheduling a GameScene WndOptions (ImpSprite, Imp name and
-		//     enter_text/enter_yes/enter_no) whose onSelect resets the hero
-		//     (Dungeon.hero.live(), HP = HT), stores the belongings in an
-		//     EscapeCrystal and equips an identified ClothArmor.
-		// Imp.Quest, those buffs, EscapeCrystal and the window UI are not
-		// ported, so the branch cannot be represented faithfully; refusing is
-		// the documented policy, never a silent false.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"CityLevel::activateTransition(BRANCH_EXIT) is not implemented "
-			"yet: it needs Imp.Quest, AscensionChallenge, LostInventory, "
-			"EscapeCrystal and the GameScene Imp window, which are not "
-			"ported");
+		if (scenes::GameScene::scene == nullptr) {
+			spd::throwJavaException(
+				"UnsupportedOperationException",
+				"CityLevel::activateTransition(BRANCH_EXIT) requires an "
+				"active GameScene");
+		}
+		static const char* const kAscensionChallenge =
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			"AscensionChallenge";
+		static const char* const kLostInventory =
+			"com.shatteredpixel.shatteredpixeldungeon.actors.buffs."
+			"LostInventory";
+		static const char* const kEscapeCrystal =
+			"com.shatteredpixel.shatteredpixeldungeon.items.quest."
+			"EscapeCrystal";
+		static const messages::MessageClass kObjectMsg{"java.lang.Object",
+		                                               nullptr};
+		static const messages::MessageClass kActorMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+			&kObjectMsg};
+		static const messages::MessageClass kCharMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.Char",
+			&kActorMsg};
+		static const messages::MessageClass kMobMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob",
+			&kCharMsg};
+		static const messages::MessageClass kNpcMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+			&kMobMsg};
+		static const messages::MessageClass kImpMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp",
+			&kNpcMsg};
+
+		if (actors::mobs::npcs::Imp::Quest::isOld() ||
+		    actors::mobs::npcs::Imp::Quest::isCompleted() ||
+		    !actors::mobs::npcs::Imp::Quest::given() ||
+		    (hero != nullptr && (hero->buff(kAscensionChallenge) != nullptr ||
+		                         hero->buff(kLostInventory) != nullptr))) {
+			return false;
+		}
+
+		class VaultEnterOptions : public windows::WndOptions {
+		public:
+			VaultEnterOptions(CityLevel* lvl,
+			                  spd::Ref<actors::hero::Hero> h,
+			                  spd::Ref<features::LevelTransition> tr,
+			                  const std::string& title,
+			                  const std::string& message,
+			                  const std::vector<std::string>& opts)
+			    : WndOptions(spd::makeRef<actors::sprites::ImpSprite>(), title,
+			                 message, opts),
+			      lvl_(lvl),
+			      hero_(std::move(h)),
+			      tr_(std::move(tr)) {}
+
+		protected:
+			void onSelect(int index) override {
+				if (index != 0 || lvl_ == nullptr || !hero_ || !Dungeon::hero) {
+					return;
+				}
+				// Java: Dungeon.hero.live(); hero.HP = hero.HT;
+				Dungeon::hero->live();
+				hero_->HP = hero_->HT;
+
+				spd::Ref<items::Item> existing =
+					hero_->belongings.getItem(kEscapeCrystal);
+				spd::Ref<items::quest::EscapeCrystal> crystal;
+				if (existing == nullptr) {
+					crystal = spd::makeRef<items::quest::EscapeCrystal>();
+				} else {
+					crystal = std::static_pointer_cast<
+						items::quest::EscapeCrystal>(existing);
+					crystal->detachAll(&Dungeon::hero->belongings.backpack);
+				}
+				if (!crystal->storedItems.has_value()) {
+					crystal->storeHeroBelongings(*Dungeon::hero);
+				}
+				crystal->collect();
+				hero_->belongings.armor_ =
+					spd::makeRef<items::armor::ClothArmor>();
+				hero_->belongings.armor_->identify();
+				hero_->updateHT(false);
+				lvl_->Level::activateTransition(hero_, tr_);
+			}
+
+		private:
+			CityLevel* lvl_;
+			spd::Ref<actors::hero::Hero> hero_;
+			spd::Ref<features::LevelTransition> tr_;
+		};
+
+		scenes::GameScene::show(spd::makeRef<VaultEnterOptions>(
+			this, hero, transition,
+			messages::Messages::titleCase(
+				messages::Messages::get(&kImpMsg, "name"))
+				.str(),
+			messages::Messages::get(&kImpMsg, "enter_text").str(),
+			std::vector<std::string>{
+				messages::Messages::get(&kImpMsg, "enter_yes").str(),
+				messages::Messages::get(&kImpMsg, "enter_no").str()}));
+		return false;
 	}
 	return Level::activateTransition(hero, transition);
 }
