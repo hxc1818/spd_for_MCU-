@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/journal/Notes.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -368,11 +369,12 @@ void Ratmogrify::activate(items::armor::ClassArmor& armor, Hero& hero,
 
 	if (ch == nullptr ||
 	    !flagAt(level.heroFOV, target, "Ratmogrify::activate(heroFOV)")) {
-		// Java: GLog.w(Messages.get(this, "no_target")); -- unported log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		return;
 	} else if (ch == &hero) {
 		if (!hero.hasTalent(Talent::RATFORCEMENTS)) {
-			// Java: GLog.w(Messages.get(this, "self_target"));
+			utils::GLog::w(
+				messages::Messages::get(messageClass(), "self_target"));
 			return;
 		} else {
 			spd::ArrayList<int32_t> spawnPoints;

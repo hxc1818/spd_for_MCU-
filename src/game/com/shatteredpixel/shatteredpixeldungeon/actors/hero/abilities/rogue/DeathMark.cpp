@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/noosa/Image.h"
@@ -266,10 +267,10 @@ void DeathMark::activate(items::armor::ClassArmor& armor, Hero& hero,
 
 	if (ch == nullptr ||
 	    !flagAt(level.heroFOV, target, "DeathMark::activate(heroFOV)")) {
-		// Java: GLog.w(Messages.get(this, "no_target")); -- unported log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		return;
 	} else if (ch->alignment != Char::Alignment::ENEMY) {
-		// Java: GLog.w(Messages.get(this, "ally_target")); -- unported log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "ally_target"));
 		return;
 	}
 

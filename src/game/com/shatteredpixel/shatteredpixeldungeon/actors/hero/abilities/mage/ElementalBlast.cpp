@@ -47,6 +47,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
@@ -358,7 +359,7 @@ void ElementalBlast::activate(items::armor::ClassArmor& armor, Hero& hero,
 	}
 
 	if (wandCls == nullptr) {
-		// Java: GLog.w(Messages.get(this, "no_staff")); -- unported log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_staff"));
 		return;
 	}
 

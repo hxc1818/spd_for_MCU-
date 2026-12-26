@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/ClassArmor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
@@ -92,7 +93,7 @@ void SpectralBlades::activate(items::armor::ClassArmor& armor, Hero& hero,
 	}
 
 	if (Actor::findChar(target) == &hero) {
-		// Java: GLog.w(Messages.get(this, "self_target")); -- GLog unported.
+		utils::GLog::w(messages::Messages::get(messageClass(), "self_target"));
 		return;
 	}
 
@@ -104,7 +105,7 @@ void SpectralBlades::activate(items::armor::ClassArmor& armor, Hero& hero,
 		b, hero, 2 * hero.pointsInTalent(Talent::PROJECTING_BLADES), targets);
 
 	if (enemy == nullptr || !fovAt(hero, enemy->pos)) {
-		// Java: GLog.w(Messages.get(this, "no_target")); -- GLog unported.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		return;
 	}
 

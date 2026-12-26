@@ -23,6 +23,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/WandOfLivingEarth.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
@@ -437,8 +438,11 @@ bool LightAlly::act() {
 
 // Java (:283-287).
 void LightAlly::defendPos(int cell) {
-	// Java: GLog.i(Messages.get(this, "direct_defend")); -- GLog is unported;
-	// the message-only call is skipped (Mageroyal precedent).
+	static const messages::MessageClass kLightAllyMsg{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+		"cleric.PowerOfMany$LightAlly",
+		nullptr};
+	utils::GLog::i(messages::Messages::get(&kLightAllyMsg, "direct_defend"));
 	defendingPos = cell;
 	movingToDefendPos = true;
 	aggro(nullptr);

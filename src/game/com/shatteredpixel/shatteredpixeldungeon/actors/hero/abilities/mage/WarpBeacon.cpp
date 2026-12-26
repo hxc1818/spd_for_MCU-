@@ -429,7 +429,7 @@ void WarpBeacon::activate(items::armor::ClassArmor& armor, Hero& hero,
 
 		if (level.distance(hero.pos, target) >
 		    4 * hero.pointsInTalent(Talent::REMOTE_BEACON)) {
-			// Java: GLog.w(Messages.get(this, "too_far")); -- unported log.
+			utils::GLog::w(messages::Messages::get(messageClass(), "too_far"));
 			return;
 		}
 

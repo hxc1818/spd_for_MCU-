@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/CursedWand.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Callback.h"
 #include "game/com/watabou/utils/Random.h"
@@ -120,7 +121,7 @@ void WildMagic::activate(items::armor::ClassArmor& armor, Hero& hero,
 		return;
 	}
 	if (target == hero.pos) {
-		// Java: GLog.w(Messages.get(this, "self_target")); -- unported log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "self_target"));
 		return;
 	}
 
@@ -188,7 +189,7 @@ void WildMagic::activate(items::armor::ClassArmor& armor, Hero& hero,
 	}
 
 	if (wands.size() == 0) {
-		// Java: GLog.w(Messages.get(this, "no_wands")); -- unported log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_wands"));
 		return;
 	}
 

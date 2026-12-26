@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/Door.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AfterImageSprite.h"
@@ -169,13 +170,14 @@ void Feint::activate(items::armor::ClassArmor& armor, Hero& hero,
 	levels::Level& level = requireLevel("Feint::activate");
 
 	if (!level.adjacent(hero.pos, target)) {
-		// Java: GLog.w(Messages.get(this, "too_far")); -- GLog is unported.
+		utils::GLog::w(messages::Messages::get(messageClass(), "too_far"));
 		return;
 	}
 
 	if (requireHero("Feint::activate").rooted) {
 		scenes::PixelScene::shake(1.0f, 1.0f);
-		// Java: GLog.w(Messages.get(this, "bad_location")); -- GLog.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "bad_location"));
 		return;
 	}
 

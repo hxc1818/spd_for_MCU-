@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/ConeAOE.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/watabou/utils/Random.h"
@@ -118,7 +119,7 @@ void Shockwave::activate(items::armor::ClassArmor& armor, Hero& hero,
 		return;
 	}
 	if (target == hero.pos) {
-		// Java: GLog.w(Messages.get(this, "self_target")); -- unported log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "self_target"));
 		return;
 	}
 	hero.busy();

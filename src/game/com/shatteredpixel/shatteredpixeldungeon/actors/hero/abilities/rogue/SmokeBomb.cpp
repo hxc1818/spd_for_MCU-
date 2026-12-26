@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
@@ -212,7 +213,7 @@ void SmokeBomb::activate(items::armor::ClassArmor& armor, Hero& hero,
 			    INT32_MAX ||
 		    !flagAt(level.heroFOV, target, "SmokeBomb::activate(heroFOV)") ||
 		    (target != hero.pos && Actor::findChar(target) != nullptr)) {
-			// Java: GLog.w(Messages.get(this, "fov")); -- unported log.
+			utils::GLog::w(messages::Messages::get(messageClass(), "fov"));
 			return;
 		}
 

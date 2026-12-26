@@ -25,6 +25,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
 namespace spd {
@@ -235,24 +236,24 @@ void HawkAlly::destroy() {
 	// GameScene.updateFog() is rendering only, skipped.
 }
 
-// Java (:247-251), the GLog line is unported.
 void HawkAlly::defendPos(int32_t cell) {
+	utils::GLog::i(messages::Messages::get(messageClass(), "direct_defend"));
 	defendingPos = cell;
 	movingToDefendPos = true;
 	aggro(nullptr);
 	state = WANDERING;
 }
 
-// Java (:253-257), the GLog line is unported.
 void HawkAlly::followHero() {
+	utils::GLog::i(messages::Messages::get(messageClass(), "direct_follow"));
 	defendingPos = -1;
 	movingToDefendPos = false;
 	aggro(nullptr);
 	state = WANDERING;
 }
 
-// Java (:259-263), the GLog line is unported.
 void HawkAlly::targetChar(Char* ch) {
+	utils::GLog::i(messages::Messages::get(messageClass(), "direct_attack"));
 	defendingPos = -1;
 	movingToDefendPos = false;
 	aggro(ch);
@@ -465,7 +466,7 @@ void SpiritHawk::activate(items::armor::ClassArmor& armor, Hero& hero,
 			buffs::Invisibility::dispel();
 			hero.spendAndNext(Actor::TICK);
 		} else {
-			// Java: GLog.w(Messages.get(this, "no_space")); -- GLog unported.
+			utils::GLog::w(messages::Messages::get(messageClass(), "no_space"));
 		}
 	}
 }
