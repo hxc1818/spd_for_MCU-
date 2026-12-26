@@ -80,15 +80,6 @@ int Crystal::proc(Weapon& weapon, actors::Char& attacker,
 		Dungeon::hero != nullptr && attacker.asHero() != nullptr &&
 		Dungeon::hero.get() == attacker.asHero();
 	if (hero || isGhostHero(attacker)) {
-		if (isGhostHero(attacker) && !hero) {
-			// DriedRose.GhostHero is unported; its repair target would be
-			// Dungeon.hero's weapons, which needs the DriedRose port.
-			spd::throwJavaException(
-				"UnsupportedOperationException",
-				"Crystal::proc: DriedRose$GhostHero is not ported "
-				"(Crystal.java:56-108)");
-		}
-
 		if (weapon.isInstanceOf(kMissileWeapon)) {
 			// We piggyback on thrown weapon durability, don't change our own
 			// (:57-58).
@@ -140,12 +131,13 @@ int Crystal::proc(Weapon& weapon, actors::Char& attacker,
 		actors::buffs::Buff::affect<CrystalRepair>(refOf(attacker),
 		                                          kRepair);
 	} else if (isGhostHero(attacker)) {
-		// Java: Buff.affect(Dungeon.hero, CrystalRepair.class). The branch is
-		// unreachable above (the ghost refuses first); kept as the guard.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"Crystal::proc: DriedRose$GhostHero is not ported "
-			"(Crystal.java:101-103)");
+		// Java: Buff.affect(Dungeon.hero, CrystalRepair.class).
+		if (Dungeon::hero != nullptr) {
+			actors::buffs::Buff::affect<CrystalRepair>(
+				static_cast<actors::Char*>(Dungeon::hero.get())
+					->shared_from_this(),
+				kRepair);
+		}
 	}
 
 	const int magicDmg = static_cast<int>(spd::Math::ceil(

@@ -5,11 +5,18 @@
 
 #include <array>
 #include <cstdint>
+#include <cstring>
+#include <string>
 #include <vector>
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Actor.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Belongings.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/npcs/Blacksmith.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/CavesPainter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/BurningTrap.h"
@@ -27,6 +34,11 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/SummoningTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/WarpingTrap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/BlacksmithSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndOptions.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndTitledMessage.h"
 #include "game/com/watabou/noosa/audio/Music.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -209,18 +221,94 @@ bool CavesLevel::activateTransition(
 	spd::Ref<actors::hero::Hero> hero,
 	spd::Ref<features::LevelTransition> transition) {
 	if (transition->type == features::LevelTransition::Type::BRANCH_EXIT) {
-		// unported: the Java branch is
-		//   if (BRANCH_EXIT && (!given || completed || !started))
-		// and then reads Blacksmith.Quest, the Blacksmith NPC in Actor.chars(),
-		// the hero's Pickaxe, GLog, GameScene windows (WndTitledMessage /
-		// WndOptions with BlacksmithSprite) and Blacksmith.Quest.start().
-		// The quest state cannot be observed in this port, so the Java
-		// condition cannot be evaluated either way; refuse instead of guessing.
-		spd::throwJavaException(
-			"UnsupportedOperationException",
-			"CavesLevel::activateTransition(BRANCH_EXIT) is not implemented "
-			"yet: it needs Blacksmith.Quest, the Blacksmith NPC, Pickaxe and "
-			"the GameScene window UI, which are not ported");
+		if (scenes::GameScene::scene == nullptr) {
+			spd::throwJavaException(
+				"UnsupportedOperationException",
+				"CavesLevel::activateTransition(BRANCH_EXIT) is not "
+				"implemented yet: it needs Blacksmith.Quest, the Blacksmith "
+				"NPC, Pickaxe and the GameScene window UI, which are not "
+				"ported");
+		}
+		using actors::mobs::npcs::Blacksmith;
+		if (!Blacksmith::Quest::given() || Blacksmith::Quest::completed() ||
+		    !Blacksmith::Quest::started()) {
+			static const char* const kBlacksmithName =
+				"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs."
+				"Blacksmith";
+			static const char* const kPickaxeName =
+				"com.shatteredpixel.shatteredpixeldungeon.items.quest.Pickaxe";
+			static const messages::MessageClass kBlacksmithMsg{kBlacksmithName,
+			                                                   nullptr};
+			bool foundSmith = false;
+			for (const spd::Ref<actors::Actor>& a : actors::Actor::chars()) {
+				actors::Char* const c = a != nullptr ? a->asChar() : nullptr;
+				if (c != nullptr &&
+				    std::strcmp(c->javaClassName(), kBlacksmithName) == 0) {
+					foundSmith = true;
+					break;
+				}
+			}
+			if (!foundSmith || !Blacksmith::Quest::given() ||
+			    Blacksmith::Quest::completed()) {
+				utils::GLog::w(
+					messages::Messages::get(&kBlacksmithMsg,
+					                        "entrance_blocked"));
+			} else if (hero == nullptr ||
+			           hero->belongings.getItem(kPickaxeName) == nullptr) {
+				scenes::GameScene::show(
+					spd::makeRef<windows::WndTitledMessage>(
+						spd::makeRef<actors::sprites::BlacksmithSprite>(),
+						messages::Messages::titleCase(
+							messages::Messages::get(&kBlacksmithMsg, "name"))
+							.str(),
+						messages::Messages::get(&kBlacksmithMsg, "lost_pick")
+							.str()));
+			} else {
+				class MineEnterOptions : public windows::WndOptions {
+				public:
+					MineEnterOptions(
+						CavesLevel* lvl,
+						spd::Ref<actors::hero::Hero> h,
+						spd::Ref<features::LevelTransition> tr,
+						const std::string& title,
+						const std::string& message,
+						const std::vector<std::string>& opts)
+					    : WndOptions(
+					          spd::makeRef<actors::sprites::BlacksmithSprite>(),
+					          title, message, opts),
+					      lvl_(lvl),
+					      hero_(std::move(h)),
+					      tr_(std::move(tr)) {}
+
+				protected:
+					void onSelect(int index) override {
+						if (index == 0 && lvl_ != nullptr) {
+							Blacksmith::Quest::start();
+							lvl_->Level::activateTransition(hero_, tr_);
+						}
+					}
+
+				private:
+					CavesLevel* lvl_;
+					spd::Ref<actors::hero::Hero> hero_;
+					spd::Ref<features::LevelTransition> tr_;
+				};
+				scenes::GameScene::show(spd::makeRef<MineEnterOptions>(
+					this, hero, transition,
+					messages::Messages::titleCase(
+						messages::Messages::get(&kBlacksmithMsg, "name"))
+						.str(),
+					messages::Messages::get(&kBlacksmithMsg,
+					                        "quest_start_prompt")
+						.str(),
+					std::vector<std::string>{
+						messages::Messages::get(&kBlacksmithMsg, "enter_yes")
+							.str(),
+						messages::Messages::get(&kBlacksmithMsg, "enter_no")
+							.str()}));
+			}
+			return false;
+		}
 	}
 	return Level::activateTransition(hero, transition);
 }
