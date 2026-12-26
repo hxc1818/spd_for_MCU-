@@ -233,6 +233,31 @@ void testGameSettings() {
 
 	GameSettings::clearAll();
 	check(!GameSettings::contains("k"), "clearAll() empties the store");
+
+	// Disk persistence round-trip (escaped chars: '=', '\\', '\n').
+	const char* const prefsFile = "test_prefs_roundtrip.xml";
+	GameSettings::load(prefsFile);
+	GameSettings::put("p_int", 42);
+	GameSettings::put("p_long", static_cast<int64_t>(9876543210123LL));
+	GameSettings::put("p_bool", true);
+	GameSettings::put("p_str", std::string("a=b\\c\nd"));
+
+	GameSettings::clearAll();
+	check(!GameSettings::contains("p_int"), "clearAll drops in-memory keys");
+
+	GameSettings::load(prefsFile);
+	check(GameSettings::getInt("p_int", 0) == 42,
+	      "persisted int round-trips across load()");
+	check(GameSettings::getLong("p_long", 0) == 9876543210123LL,
+	      "persisted long round-trips across load()");
+	check(GameSettings::getBoolean("p_bool", false),
+	      "persisted bool round-trips across load()");
+	check(GameSettings::getString("p_str", "") == "a=b\\c\nd",
+	      "persisted escaped string round-trips across load()");
+
+	GameSettings::setPersistenceEnabled(false);
+	GameSettings::clearAll();
+	(void)hal_files_remove(prefsFile);
 }
 
 void testSPDSettings() {

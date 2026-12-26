@@ -3,7 +3,9 @@
 
 #include <cerrno>
 #include <cstdlib>
+#include <string>
 
+#include "hal/hal.h"
 #include "game/com/watabou/utils/GameMath.h"
 
 namespace spd {
@@ -11,6 +13,55 @@ namespace game {
 namespace com {
 namespace watabou {
 namespace utils {
+
+namespace {
+
+bool& persistenceEnabled() {
+	static bool enabled = false;
+	return enabled;
+}
+
+std::string& prefsFile() {
+	static std::string path = GameSettings::DEFAULT_PREFS_FILE;
+	return path;
+}
+
+std::string escapeField(const std::string& s) {
+	std::string out;
+	out.reserve(s.size());
+	for (char c : s) {
+		switch (c) {
+		case '\\': out += "\\\\"; break;
+		case '\n': out += "\\n"; break;
+		case '\r': out += "\\r"; break;
+		case '=': out += "\\="; break;
+		default: out.push_back(c); break;
+		}
+	}
+	return out;
+}
+
+std::string unescapeField(const std::string& s) {
+	std::string out;
+	out.reserve(s.size());
+	for (std::size_t i = 0; i < s.size(); ++i) {
+		if (s[i] == '\\' && i + 1 < s.size()) {
+			const char next = s[++i];
+			switch (next) {
+			case '\\': out.push_back('\\'); break;
+			case 'n': out.push_back('\n'); break;
+			case 'r': out.push_back('\r'); break;
+			case '=': out.push_back('='); break;
+			default: out.push_back(next); break;
+			}
+		} else {
+			out.push_back(s[i]);
+		}
+	}
+	return out;
+}
+
+}  // namespace
 
 std::map<std::string, std::string>& GameSettings::store() {
 	// Java: private static Preferences prefs; lazily initialised. One store for
@@ -134,22 +185,93 @@ std::string GameSettings::getString(const std::string& key,
 void GameSettings::put(const std::string& key, int value) {
 	// libGDX stores every preference as a string in settings.xml.
 	store()[key] = std::to_string(value);
+	if (persistenceEnabled()) save();
 }
 
 void GameSettings::put(const std::string& key, int64_t value) {
 	store()[key] = std::to_string(value);
+	if (persistenceEnabled()) save();
 }
 
 void GameSettings::put(const std::string& key, bool value) {
 	store()[key] = value ? "true" : "false";
+	if (persistenceEnabled()) save();
 }
 
 void GameSettings::put(const std::string& key, const std::string& value) {
 	store()[key] = value;
+	if (persistenceEnabled()) save();
 }
 
 void GameSettings::clearAll() {
 	store().clear();
+}
+
+void GameSettings::setPersistenceEnabled(bool enabled) {
+	persistenceEnabled() = enabled;
+}
+
+void GameSettings::save() {
+	const std::string& path = prefsFile();
+	if (path.empty()) return;
+	std::string out;
+	for (const auto& entry : store()) {
+		out += escapeField(entry.first);
+		out.push_back('=');
+		out += escapeField(entry.second);
+		out.push_back('\n');
+	}
+	(void)hal_files_write(path.c_str(), out.data(),
+	                      static_cast<int32_t>(out.size()));
+}
+
+void GameSettings::load(const char* file) {
+	prefsFile() = (file != nullptr && file[0] != '\0')
+	                  ? std::string(file)
+	                  : std::string(DEFAULT_PREFS_FILE);
+	persistenceEnabled() = true;
+	store().clear();
+
+	const int32_t sz = hal_files_size(prefsFile().c_str());
+	if (sz <= 0 || sz > 1024 * 1024) return;
+
+	std::string buf(static_cast<std::size_t>(sz), '\0');
+	const int32_t readBytes =
+	    hal_files_read(prefsFile().c_str(), &buf[0], sz);
+	if (readBytes <= 0) return;
+	buf.resize(static_cast<std::size_t>(readBytes));
+
+	std::size_t lineStart = 0;
+	while (lineStart < buf.size()) {
+		const std::size_t nl = buf.find('\n', lineStart);
+		std::size_t lineEnd = (nl == std::string::npos) ? buf.size() : nl;
+		if (lineEnd > lineStart && buf[lineEnd - 1] == '\r') {
+			--lineEnd;
+		}
+		if (lineEnd > lineStart) {
+			bool escaped = false;
+			std::size_t sep = std::string::npos;
+			for (std::size_t i = lineStart; i < lineEnd; ++i) {
+				if (escaped) {
+					escaped = false;
+				} else if (buf[i] == '\\') {
+					escaped = true;
+				} else if (buf[i] == '=') {
+					sep = i;
+					break;
+				}
+			}
+			if (sep != std::string::npos) {
+				const std::string key =
+				    unescapeField(buf.substr(lineStart, sep - lineStart));
+				const std::string val =
+				    unescapeField(buf.substr(sep + 1, lineEnd - (sep + 1)));
+				store()[key] = val;
+			}
+		}
+		if (nl == std::string::npos) break;
+		lineStart = nl + 1;
+	}
 }
 
 }  // namespace utils

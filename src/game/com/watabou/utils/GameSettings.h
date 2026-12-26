@@ -78,6 +78,15 @@ public:
 	// Port-only: drop every stored value (tests, and a future "reset options").
 	static void clearAll();
 
+	// Loads preferences from `file` (under hal_files_root()) and enables
+	// auto-flush on subsequent put() calls. Safe if the file does not exist yet.
+	static void load(const char* file = DEFAULT_PREFS_FILE);
+	// Flushes the current in-memory map to the configured preferences file.
+	static void save();
+	// Enables/disables auto-flush on put() (defaults to false so headless unit
+	// tests never touch the filesystem unless they explicitly opt in).
+	static void setPersistenceEnabled(bool enabled);
+
 private:
 	// Java: private static Preferences get(). The store is process-wide.
 	static std::map<std::string, std::string>& store();

@@ -11,14 +11,17 @@
 #include "debug/Replay.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/SPDSettings.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/HeroSelectScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/InterlevelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/StartScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/TitleScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/watabou/noosa/NoosaScript.h"
 #include "game/com/watabou/utils/BitmapCache.h"
 #include "game/com/watabou/utils/FileUtils.h"
+#include "game/com/watabou/utils/GameSettings.h"
 
 namespace spd {
 namespace game {
@@ -126,6 +129,20 @@ extern "C" int spd_game_main(int argc, char** argv) {
 	spd::game::com::watabou::utils::FileUtils::setDefaultFileProperties(
 	    spd::game::com::watabou::utils::FileUtils::FileType::Local,
 	    spd::String(""));
+
+	// Boot: load persisted preferences and apply audio/brightness state before
+	// creating the first scene.
+	spd::game::com::watabou::utils::GameSettings::load();
+	{
+		using spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDSettings;
+		SPDSettings::music(SPDSettings::music());
+		SPDSettings::musicVol(SPDSettings::musicVol());
+		SPDSettings::soundFx(SPDSettings::soundFx());
+		SPDSettings::SFXVol(SPDSettings::SFXVol());
+		spd::game::com::watabou::noosa::NoosaScript::brightness(
+		    1.0f /
+		    (1.0f - static_cast<float>(SPDSettings::brightness()) / 10.0f));
+	}
 
 	// Boot: make the HAL-backed loader (asset_manifest -> HAL files -> PNG
 	// decode) the process-wide BitmapCache source. This is one function-

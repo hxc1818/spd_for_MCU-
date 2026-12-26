@@ -2,6 +2,7 @@
 #include "game/com/watabou/noosa/Game.h"
 
 #include <algorithm>
+#include <chrono>
 
 #include "hal/hal.h"
 #include "game/com/watabou/noosa/Audio.h"
@@ -162,7 +163,13 @@ void Game::update() {
 	elapsed = timeScale * frameDelta;
 	timeTotal += elapsed;
 
-	realTime = static_cast<int64_t>(hal_time_ms());
+	const int64_t wallMs =
+	    std::chrono::duration_cast<std::chrono::milliseconds>(
+	        std::chrono::system_clock::now().time_since_epoch())
+	        .count();
+	realTime = wallMs > 1000000000000LL
+	               ? wallMs
+	               : static_cast<int64_t>(hal_time_ms());
 
 	if (inputHandler) {
 		// Port bridge: libGDX delivers events asynchronously; the HAL is
