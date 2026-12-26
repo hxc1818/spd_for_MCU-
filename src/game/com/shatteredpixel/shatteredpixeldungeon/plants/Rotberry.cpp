@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Heap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
@@ -85,8 +86,7 @@ void seedToxicGas(int32_t cell, int32_t amount) {
 		spd::throwJavaException("NullPointerException",
 		                        "Rotberry: Blob.seed returned null");
 	}
-	// GameScene.add -> Actor.add plus a blob sprite (VFX, skipped).
-	actors::Actor::add(gas);
+	scenes::GameScene::add(gas);
 }
 
 }  // namespace

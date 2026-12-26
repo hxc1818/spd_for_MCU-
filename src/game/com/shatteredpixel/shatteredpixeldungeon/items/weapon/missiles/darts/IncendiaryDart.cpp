@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
@@ -101,9 +102,7 @@ void IncendiaryDart::onThrow(int32_t cell) {
 				"NullPointerException",
 				"IncendiaryDart::onThrow: Blob.seed returned null");
 		}
-		// GameScene.add(gas) -> Actor.add(gas) plus a blob sprite; the
-		// sprite is VFX and skipped, scheduling the blob is real state.
-		actors::Actor::add(gas);
+		scenes::GameScene::add(gas);
 
 		decrementDurability();
 		if (durability > 0 || spawnedForEffect) {

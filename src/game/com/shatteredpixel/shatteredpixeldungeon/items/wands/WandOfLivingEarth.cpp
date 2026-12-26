@@ -325,19 +325,7 @@ bool WandOfLivingEarth::placeGuardian(
 // WandOfRegrowth::addLotus convention).
 void WandOfLivingEarth::addGuardian(const spd::Ref<EarthGuardian>& guardian) {
 	levels::Level& level = levelOrThrow("WandOfLivingEarth::addGuardian");
-	level.mobs.add(guardian);
-
-	// Java: delay = (float)Math.ceil(Actor.now() + delay) - Actor.now() with
-	// delay = 1.
-	const float delay =
-		static_cast<float>(std::ceil(static_cast<double>(actors::Actor::now()) +
-		                             1.0)) -
-		actors::Actor::now();
-	if (scenes::GameScene::scene != nullptr) {
-		actors::Actor::addDelayed(guardian, delay);
-		guardian->spendToWhole();
-	}
-
+	scenes::GameScene::add(guardian, 1.0f);
 	level.occupyCell(*guardian);
 }
 

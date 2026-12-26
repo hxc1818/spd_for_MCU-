@@ -531,17 +531,8 @@ void WandOfRegrowth::plantSeed(int32_t cell, plants::Plant::Seed& seed) {
 // scene port, so its body is reproduced here (GameScene.java:1176-1185, the
 // FlockTrap/Ghoul convention).
 void WandOfRegrowth::addLotus(const spd::Ref<Lotus>& lotus) {
-	levels::Level& level = levelOrThrow("WandOfRegrowth::addLotus");
-	level.mobs.add(lotus);
-	const float delay =
-		static_cast<float>(std::ceil(
-			static_cast<double>(actors::Actor::now()))) -
-		actors::Actor::now();
-	if (scenes::GameScene::scene != nullptr) {
-		// scene.addMobSprite(lotus) -- rendering only.
-		actors::Actor::addDelayed(lotus, delay);
-		lotus->spendToWhole();
-	}
+	(void)levelOrThrow("WandOfRegrowth::addLotus");
+	scenes::GameScene::add(lotus);
 }
 
 // Java (:323-338).

@@ -417,21 +417,14 @@ void seedBlobAt(int cell, int amount, const char* className,
 		spd::throwJavaException("NullPointerException",
 		                        "%s: Blob.seed returned null", where);
 	}
-	actors::Actor::add(blob);
+	scenes::GameScene::add(blob);
 }
 
 // Java: GameScene.add(Mob) (GameScene.java:1176-1185) -- the scheduler half
 // reproduced exactly as FlockTrap.cpp does; the sprite half is VFX.
 void addMobToScene(const spd::Ref<actors::mobs::Mob>& mob, const char* where) {
-	levels::Level& level = requireLevel(where);
-	level.mobs.add(mob);
-	const float delay =
-		static_cast<float>(std::ceil(static_cast<double>(actors::Actor::now()))) -
-		actors::Actor::now();
-	if (scenes::GameScene::scene != nullptr) {
-		actors::Actor::addDelayed(mob, delay);
-		mob->spendToWhole();
-	}
+	(void)requireLevel(where);
+	scenes::GameScene::add(mob);
 }
 
 // Java's callback.call() with the null check Java's NPE would provide.

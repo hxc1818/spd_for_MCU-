@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 
@@ -125,9 +126,7 @@ void Firebloom::activate(actors::Char* ch) {
 			"NullPointerException",
 			"Firebloom::activate: Blob.seed returned null");
 	}
-	// Java: GameScene.add(flame) -> Actor.add(flame) plus a blob sprite.
-	// The sprite is VFX and skipped; scheduling the blob is real state.
-	actors::Actor::add(flame);
+	scenes::GameScene::add(flame);
 
 	// Java: if (Dungeon.level.heroFOV[pos])
 	//           CellEmitter.get(pos).burst(FlameParticle.FACTORY, 5);

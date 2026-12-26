@@ -376,17 +376,8 @@ spd::String WandOfWarding::upgradeStat2(int32_t level) {
 // (:163). GameScene::add(Mob) is not in the M1 scene port, so its body is
 // reproduced here (the WandOfRegrowth::addLotus convention).
 void WandOfWarding::addWard(const spd::Ref<Ward>& ward) {
-	levels::Level& level = levelOrThrow("WandOfWarding::addWard");
-	level.mobs.add(ward);
-	const float delay =
-		static_cast<float>(std::ceil(
-			static_cast<double>(actors::Actor::now()))) -
-		actors::Actor::now();
-	if (scenes::GameScene::scene != nullptr) {
-		// scene.addMobSprite(ward) -- rendering only.
-		actors::Actor::addDelayed(ward, delay);
-		ward->spendToWhole();
-	}
+	(void)levelOrThrow("WandOfWarding::addWard");
+	scenes::GameScene::add(ward, 1.0f);
 }
 
 // ---------------------------------------------------------------------------

@@ -417,6 +417,14 @@ Tengu::PrisonBossState prisonBossState() {
 		level.javaClassName());
 }
 
+void advancePrisonBossLevel(Tengu& tengu) {
+	tengu.progressCalls++;
+	if (Dungeon::level != nullptr &&
+	    std::strcmp(Dungeon::level->javaClassName(), kPrisonBossLevel) == 0) {
+		static_cast<levels::PrisonBossLevel&>(*Dungeon::level).progress();
+	}
+}
+
 // ---------------------------------------------------------------------------
 // The two delayed actors Java creates inline in damage() (:163-175, :189-201).
 // They are anonymous classes and are never saved.
@@ -438,7 +446,7 @@ public:
 
 	bool act() override {
 		Actor::remove(shared_from_this());
-		tengu_->progressCalls++;
+		advancePrisonBossLevel(*tengu_);
 		return true;
 	}
 
@@ -653,8 +661,8 @@ void Tengu::damage(int32_t dmg, const Char::DamageSource& src) {
 	if (bossState == PrisonBossState::FIGHT_START && HP <= HT / 2) {
 		HP = HT / 2;
 		// Java: yell(Messages.get(this, "interesting")); -- GLog is UI.
-		// Java: ((PrisonBossLevel)Dungeon.level).progress(); -- recorded.
-		progressCalls++;
+		// Java: ((PrisonBossLevel)Dungeon.level).progress();
+		advancePrisonBossLevel(*this);
 		ui::BossHealthBar::bleed(true);
 	} else if (newBracket != curbracket) {
 		// Java: let the full attack action complete first, then jump().

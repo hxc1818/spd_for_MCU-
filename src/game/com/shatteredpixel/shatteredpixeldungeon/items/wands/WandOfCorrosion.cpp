@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/effects/MagicMissile.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/watabou/utils/ColorMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
@@ -136,8 +137,7 @@ void WandOfCorrosion::onZap(const mechanics::Ballistica& bolt) {
 	gas->setStrength(2 + buffedLvl(),
 	                 requireClass(kName, "WandOfCorrosion::onZap"));
 
-	// Java: GameScene.add(gas); -- the blob sprite half is rendering only.
-	actors::Actor::add(gas);
+	scenes::GameScene::add(gas);
 	// Java: Sample.INSTANCE.play(Assets.Sounds.GAS); -- audio, not ported.
 
 	for (const int32_t i : com::watabou::utils::PathFinder::NEIGHBOURS9) {

@@ -55,6 +55,7 @@
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
@@ -218,6 +219,9 @@ void resetWorld() {
 	spdn::Dungeon::branch = 0;
 	spdn::Dungeon::seed = 0x5EEDF00DLL;
 	spdn::Statistics::reset();
+	spd::Bundle emptyBadges;
+	spdn::Badges::loadGlobal(emptyBadges);
+	spdn::Badges::reset();
 	Random::resetGenerators();
 	g_observes = 0;
 }
