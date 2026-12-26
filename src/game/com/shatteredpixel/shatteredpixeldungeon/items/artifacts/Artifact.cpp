@@ -307,7 +307,7 @@ void Artifact::restoreFromBundle(spd::Bundle& bundle) {
 	Item::restoreFromBundle(bundle);
 	exp = bundle.getInt(EXP);
 	if (chargeCap > 0) {
-		charge_ = std::min(chargeCap, bundle.getInt(CHARGE));
+		charge_ = std::min<int32_t>(chargeCap, bundle.getInt(CHARGE));
 	} else {
 		charge_ = bundle.getInt(CHARGE);
 	}

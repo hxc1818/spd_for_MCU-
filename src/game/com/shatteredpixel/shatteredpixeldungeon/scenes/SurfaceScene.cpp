@@ -486,11 +486,11 @@ void SurfaceScene::create() {
 			roseLevel = driedRose->level() / 2;
 			if (driedRose->ghostWeapon() != nullptr) {
 				roseLevel =
-				    std::max(roseLevel, driedRose->ghostWeapon()->level());
+				    std::max<int32_t>(roseLevel, driedRose->ghostWeapon()->level());
 			}
 			if (driedRose->ghostArmor() != nullptr) {
 				roseLevel =
-				    std::max(roseLevel, driedRose->ghostArmor()->level());
+				    std::max<int32_t>(roseLevel, driedRose->ghostArmor()->level());
 			}
 		}
 	}
@@ -517,10 +517,10 @@ void SurfaceScene::create() {
 			        staffItem);
 			if (staff->wandClass() ==
 			    items::wands::WandOfLivingEarth::staticMessageClass()) {
-				earthLevel = std::max(earthLevel, staff->level());
+				earthLevel = std::max<int32_t>(earthLevel, staff->level());
 			} else if (staff->wandClass() ==
 			           items::wands::WandOfWarding::staticMessageClass()) {
-				wardLevel = std::max(wardLevel, staff->level());
+				wardLevel = std::max<int32_t>(wardLevel, staff->level());
 			}
 		}
 	}

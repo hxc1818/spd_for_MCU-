@@ -1027,7 +1027,7 @@ void AlchemyScene::create() {
 	bubbleEmitter->autoKill = false;
 
 	lowerBubbles->pos(0, static_cast<float>(pos), static_cast<float>(2 * centerW),
-	                  static_cast<float>(std::max(0, h - pos)));
+	                  static_cast<float>(std::max<int32_t>(0, h - pos)));
 	lowerBubbles->autoKill = false;
 	// Java: lowerBubbles.pour( Speck.factory( Speck.BUBBLE ), 0.1f )
 	lowerBubbles->pour(effects::Speck::factory(effects::Speck::BUBBLE), 0.1f);

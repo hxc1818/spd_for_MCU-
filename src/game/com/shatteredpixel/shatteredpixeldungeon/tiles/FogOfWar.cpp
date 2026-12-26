@@ -147,10 +147,10 @@ void FogOfWar::updateFog(int cell, int radius) {
 	Rect update(col - radius, row - radius,
 	            col - radius + 1 + 2 * radius,
 	            row - radius + 1 + 2 * radius);
-	update.left = std::max(0, update.left);
-	update.top = std::max(0, update.top);
-	update.right = std::min(mapWidth_, update.right);
-	update.bottom = std::min(mapHeight_, update.bottom);
+	update.left = std::max<int32_t>(0, update.left);
+	update.top = std::max<int32_t>(0, update.top);
+	update.right = std::min<int32_t>(mapWidth_, update.right);
+	update.bottom = std::min<int32_t>(mapHeight_, update.bottom);
 
 	if (update.isEmpty()) return;
 	updateFog(update);
