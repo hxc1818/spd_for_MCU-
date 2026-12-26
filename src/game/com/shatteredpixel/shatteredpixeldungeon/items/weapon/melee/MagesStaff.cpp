@@ -443,9 +443,9 @@ void MagesStaff::updateWand(bool levelled) {
 		const int curCharges = wand->curCharges;
 		wand->level(level());
 		// gives the wand one additional max charge
-		wand->maxCharges = std::min(wand->maxCharges + 1, 10);
+		wand->maxCharges = std::min<int32_t>(wand->maxCharges + 1, 10);
 		wand->curCharges =
-			std::min(curCharges + (levelled ? 1 : 0), wand->maxCharges);
+			std::min<int32_t>(curCharges + (levelled ? 1 : 0), wand->maxCharges);
 		updateQuickslot();
 	}
 }
@@ -788,7 +788,7 @@ void MagesStaff::restoreFromBundle(spd::Bundle& bundle) {
 	spd::Bundlable* const raw = bundle.get(WAND);
 	if (raw != nullptr) {
 		wand = spd::Ref<wands::Wand>(static_cast<wands::Wand*>(raw));
-		wand->maxCharges = std::min(wand->maxCharges + 1, 10);
+		wand->maxCharges = std::min<int32_t>(wand->maxCharges + 1, 10);
 	} else {
 		wand = nullptr;
 	}
