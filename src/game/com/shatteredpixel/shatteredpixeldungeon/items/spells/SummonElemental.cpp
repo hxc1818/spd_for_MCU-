@@ -32,6 +32,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
 #include "game/com/watabou/noosa/audio/Sample.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
@@ -299,8 +300,11 @@ void SummonElemental::onCast(actors::hero::Hero& hero) {
 		}
 
 	} else {
-		// GLog.w(Messages.get(SpiritHawk.class, "no_space")) -- the message
-		// log.
+		static const messages::MessageClass kSpiritHawkMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+			"huntress.SpiritHawk",
+			nullptr};
+		utils::GLog::w(messages::Messages::get(&kSpiritHawkMsg, "no_space"));
 	}
 }
 

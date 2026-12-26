@@ -7,6 +7,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/buffs/MagicImmune.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -59,8 +60,7 @@ void Spell::execute(actors::hero::Hero* hero, const spd::String& action) {
 		}
 		(void)kLinkMagicImmune;
 		if (curUser->buff(kMagicImmune) != nullptr) {
-			// GLog.w(Messages.get(this, "no_magic")) -- the message log is
-			// unported; the cast is still skipped exactly like Java.
+			utils::GLog::w(messages::Messages::get(messageClass(), "no_magic"));
 			return;
 		}
 		onCast(*hero);

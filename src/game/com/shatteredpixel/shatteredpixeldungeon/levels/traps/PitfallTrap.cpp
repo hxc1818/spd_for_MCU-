@@ -115,9 +115,19 @@ void PitfallTrap::activate() {
 	// (:71-75) -- GLog is unported, both are UI-only no-ops. Reading
 	// heroFOV keeps the state access; a null hero is Java's NPE.
 	actors::hero::Hero* const hero = Dungeon::hero.get();
-	if (hero != nullptr && pos != hero->pos &&
-	    level->heroFOV[static_cast<size_t>(pos)]) {
-		// GLog.n(Messages.get(this, "triggered")): UI-only.
+	if (hero != nullptr) {
+		static const messages::MessageClass kPitfallMsg{
+			"com.shatteredpixel.shatteredpixeldungeon.levels.traps."
+			"PitfallTrap",
+			nullptr};
+		if (pos == hero->pos) {
+			utils::GLog::n(
+				messages::Messages::get(&kPitfallMsg, "triggered_hero"));
+		} else if (pos >= 0 &&
+		           static_cast<size_t>(pos) < level->heroFOV.size() &&
+		           level->heroFOV[static_cast<size_t>(pos)]) {
+			utils::GLog::n(messages::Messages::get(&kPitfallMsg, "triggered"));
+		}
 	}
 }
 

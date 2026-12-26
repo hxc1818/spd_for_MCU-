@@ -14,7 +14,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -113,7 +115,7 @@ void PhaseShift::affectTarget(mechanics::Ballistica& bolt,
 			}
 		}
 	} else {
-		// GLog.w(Messages.get(this, "no_target")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 	}
 	onSpellused();
 }

@@ -11,6 +11,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/Weapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -92,8 +93,15 @@ void StoneOfDetectMagic::onItemSelected(Item& item) {
 		}
 	}
 
-	// Java (:77-85): GLog.i/h/p/w with the four Messages lines -- the message
-	// log is unported (the MissileWeapon precedent).
+	if (!positiveMagic && !negativeMagic) {
+		utils::GLog::i(messages::Messages::get(messageClass(), "detected_none"));
+	} else if (positiveMagic && negativeMagic) {
+		utils::GLog::h(messages::Messages::get(messageClass(), "detected_both"));
+	} else if (positiveMagic) {
+		utils::GLog::p(messages::Messages::get(messageClass(), "detected_good"));
+	} else if (negativeMagic) {
+		utils::GLog::w(messages::Messages::get(messageClass(), "detected_bad"));
+	}
 
 	// Java: if (!anonymous) { curItem.detach(curUser.belongings.backpack);
 	//           Catalog.countUse(getClass());

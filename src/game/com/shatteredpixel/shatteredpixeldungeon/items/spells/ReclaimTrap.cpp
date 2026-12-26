@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/traps/Trap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -117,7 +118,7 @@ void ReclaimTrap::affectTarget(mechanics::Ballistica& bolt,
 			// Bestiary.setSeen(t.getClass()) -- Bestiary is unported.
 
 		} else {
-			// GLog.w(Messages.get(this, "no_trap")) -- the message log.
+			utils::GLog::w(messages::Messages::get(messageClass(), "no_trap"));
 		}
 
 		// The spell is not consumed, so it does not count as a full use.
