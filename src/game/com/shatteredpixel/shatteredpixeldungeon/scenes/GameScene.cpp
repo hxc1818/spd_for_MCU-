@@ -83,6 +83,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/StyledButton.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Tag.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/TargetHealthIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toast.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Toolbar.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndBag.h"
@@ -651,7 +652,39 @@ void GameScene::selectCell(const spd::Ref<CellSelector::Listener>& listener) {
 	}
 	if (scene != nullptr && selector->listener != nullptr) {
 		scene->prompt_ = spd::String(selector->listener->prompt());
+		scene->showPromptToast(scene->prompt_.str());
 	}
+}
+
+void GameScene::showPromptToast(const std::string& text) {
+	if (promptToast_ != nullptr) {
+		promptToast_->killAndErase();
+		remove(promptToast_);
+		promptToast_ = nullptr;
+	}
+	if (text.empty() || uiCamera == nullptr || toolbar_ == nullptr) {
+		return;
+	}
+	class PromptToast : public ui::Toast {
+	public:
+		explicit PromptToast(const std::string& msg) : Toast(msg) {}
+
+	protected:
+		void onClose() override { GameScene::cancel(); }
+	};
+	auto toast = spd::makeRef<PromptToast>(text);
+	toast->init();
+	toast->camera_ = uiCamera;
+	toast->setPos(
+	    (static_cast<float>(uiCamera->width) - toast->width()) / 2.0f,
+	    static_cast<float>(uiCamera->height) - 60.0f);
+	if (inventory != nullptr && inventory->visible &&
+	    toast->right() > inventory->left() - 10.0f) {
+		toast->setPos(inventory->left() - toast->width() - 10.0f,
+		              toast->top());
+	}
+	promptToast_ = toast;
+	add(promptToast_);
 }
 
 spd::String GameScene::cellSelectorPrompt() {
@@ -2535,6 +2568,7 @@ void GameScene::destroy() {
 	statusPane_ = nullptr;
 	bossHealthBar_ = nullptr;
 	toolbar_ = nullptr;
+	promptToast_ = nullptr;
 	gameLog_ = nullptr;
 	attackIndicator_ = nullptr;
 	lootIndicator_ = nullptr;

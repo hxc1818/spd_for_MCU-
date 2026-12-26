@@ -187,6 +187,17 @@ int main() {
 		checkEq(classRec->armorTier, 6, "ClassArmor submits armorTier 6");
 	}
 
+	// 4. Rankings::Record::desc() chains base package MessageClasses.
+	if (clothRec != nullptr) {
+		check(clothRec->desc() == spd::String("Killed by: cloth armor"),
+		      "item cause resolves via Item rankings_desc");
+	}
+	spdn::Rankings::Record nullCauseRec;
+	nullCauseRec.win = false;
+	nullCauseRec.cause = nullptr;
+	check(nullCauseRec.desc() == spd::String("Killed by Something"),
+	      "null cause falls back to Killed by Something");
+
 	spdn::Rankings::INSTANCE.unload();
 	spdn::Dungeon::setHeroCharProvider(nullptr);
 	spdn::Dungeon::hero = nullptr;

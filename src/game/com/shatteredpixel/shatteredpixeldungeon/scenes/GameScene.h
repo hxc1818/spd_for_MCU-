@@ -105,6 +105,7 @@ class ResumeIndicator;
 class StatusPane;
 class StyledButton;
 class TargetHealthIndicator;
+class Toast;
 class Toolbar;
 }  // namespace ui
 
@@ -678,7 +679,9 @@ private:
 	// Java: scene.prompt(...) installs the targeting prompt on the HUD. The
 	// HUD prompt widget is UI; the last prompt text is kept here instead.
 	// Last member: adding it changes no earlier field offset.
+	void showPromptToast(const std::string& text);
 	spd::String prompt_;
+	spd::Ref<ui::Toast> promptToast_;
 };
 
 }  // namespace scenes

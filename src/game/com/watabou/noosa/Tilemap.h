@@ -27,6 +27,8 @@
 // no ported caller does.
 #pragma once
 
+#include <cstdint>
+#include <type_traits>
 #include <vector>
 
 #include "compat/compat.h"
@@ -49,6 +51,17 @@ public:
 
 	// Java: public void map( int[] data, int cols )
 	virtual void map(const std::vector<int>& cells, int cols);
+	template <typename T,
+	          typename std::enable_if<std::is_same<T, int32_t>::value &&
+	                                      !std::is_same<int32_t, int>::value,
+	                                  int>::type = 0>
+	void map(const std::vector<T>& cells, int cols) {
+		std::vector<int> tmp(cells.size());
+		for (size_t i = 0; i < cells.size(); ++i) {
+			tmp[i] = static_cast<int>(cells[i]);
+		}
+		map(tmp, cols);
+	}
 
 	// Java: public Image image( int x, int y )
 	// Returns Java's null as nullptr (a cell with no visual or no film entry).

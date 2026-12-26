@@ -111,6 +111,72 @@ actors::Char* rankingsHeroAsChar() {
 	return Dungeon::hero.get();
 }
 
+const messages::MessageClass kMobMessageClass = {
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob", nullptr};
+const messages::MessageClass kYogFistMessageClass = {
+	"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist",
+	&kMobMessageClass};
+const messages::MessageClass kTrapMessageClass = {
+	"com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap", nullptr};
+const messages::MessageClass kItemMessageClass = {
+	"com.shatteredpixel.shatteredpixeldungeon.items.Item", nullptr};
+const messages::MessageClass kBombMessageClass = {
+	"com.shatteredpixel.shatteredpixeldungeon.items.bombs.Bomb",
+	&kItemMessageClass};
+const messages::MessageClass kArmorGlyphMessageClass = {
+	"com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor$Glyph",
+	nullptr};
+const messages::MessageClass kWeaponEnchantMessageClass = {
+	"com.shatteredpixel.shatteredpixeldungeon.items.weapon.Weapon$Enchantment",
+	nullptr};
+
+bool startsWith(const char* s, const char* prefix) {
+	return std::strncmp(s, prefix, std::strlen(prefix)) == 0;
+}
+
+const messages::MessageClass* causeSuperclass(const char* name) {
+	if (name == nullptr) return nullptr;
+	if (startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist$")) {
+		return &kYogFistMessageClass;
+	}
+	if (startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.")) {
+		return &kMobMessageClass;
+	}
+	if (startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.levels.traps.")) {
+		return &kTrapMessageClass;
+	}
+	if (startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.items.armor.glyphs.")) {
+		return &kArmorGlyphMessageClass;
+	}
+	if (startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.items.weapon.enchantments.") ||
+	    startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.items.weapon.curses.")) {
+		return &kWeaponEnchantMessageClass;
+	}
+	if (startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.items.bombs.")) {
+		return &kBombMessageClass;
+	}
+	if (startsWith(
+	        name,
+	        "com.shatteredpixel.shatteredpixeldungeon.items.")) {
+		return &kItemMessageClass;
+	}
+	return nullptr;
+}
+
 }  // namespace
 
 Rankings Rankings::INSTANCE;
@@ -129,9 +195,10 @@ spd::String Rankings::Record::desc() const {
 		return messages::Messages::get(&kRecordMessageClass, "something");
 	}
 	// Java: Messages.get(cause, "rankings_desc", Messages.get(cause, "name")).
-	// The registry Class has no superclass link here; a missing key falls back
-	// to NO_TEXT_FOUND and then to "something", exactly like Java.
-	const messages::MessageClass causeClass = {cause->name, nullptr};
+	// Chain package-level base classes so mobs/traps/items/glyphs/enchants/bombs
+	// inherit their base rankings_desc instead of falling back to "something".
+	const messages::MessageClass causeClass = {cause->name,
+	                                           causeSuperclass(cause->name)};
 	const spd::String result = messages::Messages::get(
 		&causeClass, "rankings_desc",
 		messages::Messages::get(&causeClass, "name"));

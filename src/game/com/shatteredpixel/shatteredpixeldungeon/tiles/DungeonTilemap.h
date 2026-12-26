@@ -50,6 +50,7 @@ public:
 
 	// Java: @Override public void map( int[] data, int cols )
 	// Keeps the terrain array in map_ and gives Tilemap a zeroed visual array.
+	using watabou::noosa::Tilemap::map;
 	void map(const std::vector<int>& cells, int cols) override;
 
 	// Port-only: re-copy Dungeon.level.map into map_. Java's map field IS
