@@ -505,7 +505,7 @@ bool Bomb::DoubleBomb::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 		return false;
 	}
 	if (hero != nullptr && hero->sprite != nullptr) {
-		hero->sprite->showStatus(sprites::CharSprite::NEUTRAL,
+		hero->sprite->showStatus(actors::sprites::CharSprite::NEUTRAL,
 		                         spd::String("1+1 free!"));
 	}
 	return true;
