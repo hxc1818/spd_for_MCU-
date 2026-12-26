@@ -88,7 +88,7 @@ pio_program_t g_programInfo;
 /* Side-set field for the two pins: bit0 = BCLK, bit1 = LRCK. */
 std::uint16_t side(std::uint16_t instruction, std::uint8_t value) {
 	return (std::uint16_t)(
-	    instruction | pio_encode_sideset(kI2sSidesetBits, value));
+	    instruction | pio_encode_sideset(spd::pico::kI2sSidesetBits, value));
 }
 
 /* Encode the step table from i2s_program.h into PIO instructions and return
@@ -96,20 +96,20 @@ std::uint16_t side(std::uint16_t instruction, std::uint8_t value) {
  * shape; the host model test executes the same table. */
 uint build_program() {
 	uint n = 0;
-	for (int i = 0; i < kI2sProgramLength; ++i) {
-		const I2sStep& step = kI2sProgram[i];
+	for (int i = 0; i < spd::pico::kI2sProgramLength; ++i) {
+		const spd::pico::I2sStep& step = spd::pico::kI2sProgram[i];
 		std::uint16_t instruction = 0;
 		switch (step.op) {
-		case I2sOp::SetX:
+		case spd::pico::I2sOp::SetX:
 			instruction = (std::uint16_t)pio_encode_set(pio_x, step.arg);
 			break;
-		case I2sOp::OutBit:
+		case spd::pico::I2sOp::OutBit:
 			instruction = (std::uint16_t)pio_encode_out(pio_pins, 1);
 			break;
-		case I2sOp::Nop:
+		case spd::pico::I2sOp::Nop:
 			instruction = (std::uint16_t)pio_encode_mov(pio_y, pio_y);
 			break;
-		case I2sOp::JmpXDec:
+		case spd::pico::I2sOp::JmpXDec:
 			instruction =
 			    (std::uint16_t)pio_encode_jmp_x_dec(step.arg);
 			break;
@@ -141,7 +141,7 @@ void release_all() {
 }
 
 int start() {
-	if (!i2s_wired()) return HAL_ERR_UNSUPPORTED;
+	if (!spd::pico::i2s_wired()) return HAL_ERR_UNSUPPORTED;
 
 	const uint length = build_program();
 
