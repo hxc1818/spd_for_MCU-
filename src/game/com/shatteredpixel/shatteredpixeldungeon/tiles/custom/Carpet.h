@@ -34,7 +34,7 @@ namespace custom {
 
 class Carpet : public CustomTilemap {
 public:
-	Carpet() = default;
+	Carpet();
 
 	// Java (:66-68).
 	static constexpr int SKIP = -1;

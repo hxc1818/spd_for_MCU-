@@ -24,6 +24,7 @@
 #include "game/com/watabou/utils/GameMath.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -452,6 +453,7 @@ const char* MineEntrance::javaClassName() const {
 // Java's instance initializer (:154-158): texture = CAVES_QUEST;
 // tileW = tileH = 3. The texture cannot be loaded without Assets (unported).
 MineEntrance::QuestExit::QuestExit() {
+	textureAsset = Assets::Environment::CAVES_QUEST;
 	tileW = 3;
 	tileH = 3;
 }

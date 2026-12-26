@@ -17,6 +17,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -149,8 +150,7 @@ bool WeakFloorRoom::isInstanceOf(const char* javaClassName) const {
 // Java's instance initializer (:81-84):
 //   texture = Assets.Environment.WEAK_FLOOR; tileW = tileH = 1;
 WeakFloorRoom::HiddenWell::HiddenWell() {
-	// TODO(Assets): Assets.Environment.WEAK_FLOOR is not ported, so the
-	// texture stays null (CustomTilemap::create() then asserts, faithfully).
+	textureAsset = Assets::Environment::WEAK_FLOOR;
 	tileW = 1;
 	tileH = 1;
 }

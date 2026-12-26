@@ -591,6 +591,7 @@ private:
 	spd::Ref<tiles::RaisedTerrainTilemap> raisedTerrain_;
 	spd::Ref<tiles::DungeonWallsTilemap> wallsTilemap_;
 	spd::Ref<tiles::WallBlockingTilemap> wallBlocking_;
+	std::vector<spd::Ref<watabou::noosa::Tilemap>> customTileVisuals_;
 
 	// Java: private FogOfWar fog (:170).
 	spd::Ref<tiles::FogOfWar> fog_;

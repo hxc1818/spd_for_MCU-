@@ -278,7 +278,11 @@ void FloatingText::update() {
 			kill();
 		} else {
 			float p = timeLeft / LIFESPAN;
-			alpha(p > 0.5f ? 1 : p * 2);
+			const float a = p > 0.5f ? 1.0f : p * 2.0f;
+			alpha(a);
+			if (text_ != nullptr) {
+				text_->alpha(a);
+			}
 
 			float yMove = (DISTANCE / LIFESPAN) * Game::elapsed;
 			// Java moves the block and every RenderedText word; the port's
@@ -287,7 +291,7 @@ void FloatingText::update() {
 
 			if (icon != nullptr) {
 				// icon.y moves with the component through layout().
-				icon->alpha(p > 0.5f ? 1 : p * 2);
+				icon->alpha(a);
 			}
 		}
 	}
@@ -304,15 +308,25 @@ void FloatingText::layout() {
 	if (icon != nullptr) {
 		if (iconLeft) {
 			icon->x = left();
+			text_->x = left() + icon->width - 0.5f;
 		} else {
-			// Java: left() + width() - icon.width(); width() includes the icon,
-			// which cancels the icon width down to the text width.
+			text_->x = left();
 			icon->x = left() + text_->width - 0.5f;
 		}
 		icon->y = top();
+		text_->y = top();
 		if (Camera::main) {
 			icon->x = PixelScene::align(Camera::main.get(), icon->x);
 			icon->y = PixelScene::align(Camera::main.get(), icon->y);
+			text_->x = PixelScene::align(Camera::main.get(), text_->x);
+			text_->y = PixelScene::align(Camera::main.get(), text_->y);
+		}
+	} else {
+		text_->x = left();
+		text_->y = top();
+		if (Camera::main) {
+			text_->x = PixelScene::align(Camera::main.get(), text_->x);
+			text_->y = PixelScene::align(Camera::main.get(), text_->y);
 		}
 	}
 }
@@ -359,6 +373,12 @@ void FloatingText::reset(float x, float y, const std::string& textValue,
 
 	text_->text(textValue);
 	text_->hardlight(color);
+	text_->alpha(1.0f);
+
+	if (icon != nullptr) {
+		remove(icon);
+		icon = nullptr;
+	}
 
 	if (iconIdx != NO_ICON) {
 		const TextureFilm* film = iconFilm();
@@ -369,12 +389,11 @@ void FloatingText::reset(float x, float y, const std::string& textValue,
 				icon->frame(*iconFrame);
 			}
 		}
+		icon->alpha(1.0f);
 		add(icon);
 		iconLeft = left;
 		// Java: if (iconLeft) align( RIGHT_ALIGN ); -- BitmapText has no
 		// alignment mode; layout() places the icon on the requested side.
-	} else {
-		icon = nullptr;
 	}
 
 	width_ = text_->width;

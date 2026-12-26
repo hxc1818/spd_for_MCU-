@@ -148,6 +148,7 @@ const char* DemonSpawnerRoom::javaClassName() const {
 
 // Java's instance initializer (:86-88): texture = Assets.Environment.HALLS_SP.
 DemonSpawnerRoom::CustomFloor::CustomFloor() {
+	textureAsset = shatteredpixeldungeon::Assets::Environment::HALLS_SP;
 	// Java: texture = Assets.Environment.HALLS_SP.
 	texture = watabou::noosa::Texture::get(
 	    shatteredpixeldungeon::Assets::Environment::HALLS_SP);

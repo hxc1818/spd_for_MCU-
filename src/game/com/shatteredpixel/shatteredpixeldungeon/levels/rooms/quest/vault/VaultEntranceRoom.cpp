@@ -15,6 +15,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/custom/Carpet.h"
 #include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -190,8 +191,7 @@ const char* VaultEntranceRoom::javaClassName() const { return JAVA_CLASS_NAME; }
 // Java's instance initializer (:162-166):
 //   texture = Assets.Environment.CITY_QUEST; tileW = tileH = 3;
 VaultEntranceRoom::QuestEntranceInternal::QuestEntranceInternal() {
-	// TODO(Assets): Assets.Environment.CITY_QUEST is not ported, so `texture`
-	// stays null; CustomTilemap::create() then refuses loudly (see the .h).
+	textureAsset = Assets::Environment::CITY_QUEST;
 	tileW = 3;
 	tileH = 3;
 }

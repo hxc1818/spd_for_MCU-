@@ -262,6 +262,7 @@ int MiningLevel::randomDropCell() {
 // Java's instance initializer (:348-350):
 //   texture = Assets.Environment.CAVES_QUEST;
 MiningLevel::BorderTopDarken::BorderTopDarken() {
+	textureAsset = Assets::Environment::CAVES_QUEST;
 	// Java: texture = Assets.Environment.CAVES_QUEST.
 	texture = watabou::noosa::Texture::get(Assets::Environment::CAVES_QUEST);
 	// tileW/tileH stay at the base defaults (1, 1) until build()'s
@@ -306,8 +307,7 @@ MiningLevel::BorderTopDarken::image(int x, int y) {
 // Java's instance initializer (:369-371):
 //   texture = Assets.Environment.CAVES_QUEST;
 MiningLevel::BorderWallsDarken::BorderWallsDarken() {
-	// TODO(Assets.Environment.CAVES_QUEST): see BorderTopDarken. tileW/tileH
-	// are set by build()'s setRect(0, 0, width, height).
+	textureAsset = Assets::Environment::CAVES_QUEST;
 }
 
 const char* MiningLevel::BorderWallsDarken::javaClassName() const {

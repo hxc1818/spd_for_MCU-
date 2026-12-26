@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -264,6 +265,7 @@ const char* BlacksmithRoom::javaClassName() const {
 // Java's instance initializer (:187-192): texture = CAVES_QUEST;
 // tileW = tileH = 1.
 BlacksmithRoom::QuestEntrance::QuestEntrance() {
+	textureAsset = Assets::Environment::CAVES_QUEST;
 	tileW = 1;
 	tileH = 1;
 }
@@ -296,7 +298,9 @@ const char* BlacksmithRoom::QuestEntrance::javaClassName() const {
 
 // Java's instance initializer (:214-217): texture = CAVES_QUEST. tileW/tileH
 // stay 1 until setRect() gives the visual its real size.
-BlacksmithRoom::SmithyVisuals::SmithyVisuals() = default;
+BlacksmithRoom::SmithyVisuals::SmithyVisuals() {
+	textureAsset = Assets::Environment::CAVES_QUEST;
+}
 
 const char* BlacksmithRoom::SmithyVisuals::name(int x, int y) {
 	// Java (:254-261): if the level cell is CUSTOM_DECO/CUSTOM_DECO_WTR return
@@ -350,7 +354,9 @@ const char* BlacksmithRoom::SmithyVisuals::javaClassName() const {
 // ---------------------------------------------------------------------------
 
 // Java's instance initializer (:275-279): texture = CAVES_QUEST.
-BlacksmithRoom::FurnaceOverhang::FurnaceOverhang() = default;
+BlacksmithRoom::FurnaceOverhang::FurnaceOverhang() {
+	textureAsset = Assets::Environment::CAVES_QUEST;
+}
 
 const char* BlacksmithRoom::FurnaceOverhang::javaClassName() const {
 	return kFurnaceOverhangName;

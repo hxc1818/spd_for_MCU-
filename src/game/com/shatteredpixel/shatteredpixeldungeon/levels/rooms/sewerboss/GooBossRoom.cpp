@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/sewerboss/WalledGooRoom.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Tilemap.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -107,11 +108,7 @@ void GooBossRoom::setupGooNest(Level& level) {
 
 // Java's instance initializer (:68-70): texture = Assets.Environment.SEWER_BOSS.
 GooBossRoom::GooNest::GooNest() {
-	// TODO(Assets): Assets.Environment.SEWER_BOSS is only a path constant in
-	// the port -- there is no texture pipeline, so `texture` keeps its null
-	// default and CustomTilemap::create() refuses loudly if it is reached.
-	// tileW/tileH are not touched here: Java's initializer leaves them at the
-	// CustomTilemap default 1.
+	textureAsset = Assets::Environment::SEWER_BOSS;
 }
 
 // Java: @Override public Tilemap create() (:72-118)

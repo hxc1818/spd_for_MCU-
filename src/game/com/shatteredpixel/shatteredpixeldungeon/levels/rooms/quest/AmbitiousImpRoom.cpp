@@ -221,6 +221,7 @@ const char* AmbitiousImpRoom::javaClassName() const {
 // Java's instance initializer (:146-150): texture = CITY_QUEST;
 // tileW = tileH = 5.
 AmbitiousImpRoom::QuestEntrance::QuestEntrance() {
+	textureAsset = Assets::Environment::CITY_QUEST;
 	// Java: texture = Assets.Environment.CITY_QUEST.
 	texture =
 	    watabou::noosa::Texture::get(Assets::Environment::CITY_QUEST);
@@ -277,6 +278,7 @@ const char* AmbitiousImpRoom::QuestEntrance::javaClassName() const {
 // Java's instance initializer (:185-189): texture = CITY_QUEST;
 // tileW = 7; tileH = 3.
 AmbitiousImpRoom::WallBanners::WallBanners() {
+	textureAsset = Assets::Environment::CITY_QUEST;
 	// Java: texture = Assets.Environment.CITY_QUEST.
 	texture =
 	    watabou::noosa::Texture::get(Assets::Environment::CITY_QUEST);
@@ -361,6 +363,7 @@ const char* AmbitiousImpRoom::WallBanners::javaClassName() const {
 // Java's instance initializer (:248-252): texture = CITY_QUEST;
 // tileW = tileH = 3.
 AmbitiousImpRoom::EntranceBarrier::EntranceBarrier() {
+	textureAsset = Assets::Environment::CITY_QUEST;
 	// Java: texture = Assets.Environment.CITY_QUEST.
 	texture =
 	    watabou::noosa::Texture::get(Assets::Environment::CITY_QUEST);

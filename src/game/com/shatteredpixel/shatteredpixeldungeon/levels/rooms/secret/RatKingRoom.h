@@ -115,7 +115,7 @@ public:
 	// ------------------------------------------------------------------
 	class RatKingRoomDeco : public tiles::CustomTilemap {
 	public:
-		RatKingRoomDeco() = default;
+		RatKingRoomDeco();
 		~RatKingRoomDeco() override = default;
 
 		// Java: @Override public String name(int tileX, int tileY) (:174-184) /
@@ -132,7 +132,7 @@ public:
 
 	class RatKingStatues : public tiles::CustomTilemap {
 	public:
-		RatKingStatues() = default;
+		RatKingStatues();
 		~RatKingStatues() override = default;
 
 		const char* javaClassName() const override;
@@ -140,7 +140,7 @@ public:
 
 	class StatueOverhang : public tiles::CustomTilemap {
 	public:
-		StatueOverhang() = default;
+		StatueOverhang();
 		~StatueOverhang() override = default;
 
 		const char* javaClassName() const override;

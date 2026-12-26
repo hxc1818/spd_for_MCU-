@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/features/LevelTransition.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/watabou/noosa/Image.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/noosa/Tilemap.h"
 
 namespace spd {
@@ -100,9 +101,7 @@ const char* SewerBossExitRoom::javaClassName() const {
 // Java's instance initializer (:82-87):
 //   texture = Assets.Environment.SEWER_BOSS; tileW = 3; tileH = 3;
 SewerBossExitRoom::SewerExit::SewerExit() {
-	// TODO(Assets): Assets.Environment.SEWER_BOSS is only a path constant in
-	// the port -- there is no texture pipeline, so `texture` keeps its null
-	// default and CustomTilemap::create() refuses loudly if it is reached.
+	textureAsset = Assets::Environment::SEWER_BOSS;
 	tileW = 3;
 	tileH = 3;
 }
@@ -142,7 +141,7 @@ const char* SewerBossExitRoom::SewerExit::javaClassName() const {
 // Java's instance initializer (:113-118):
 //   texture = Assets.Environment.SEWER_BOSS; tileW = 3; tileH = 2;
 SewerBossExitRoom::SewerExitOverhang::SewerExitOverhang() {
-	// TODO(Assets): same unported texture as SewerExit.
+	textureAsset = Assets::Environment::SEWER_BOSS;
 	tileW = 3;
 	tileH = 2;
 }

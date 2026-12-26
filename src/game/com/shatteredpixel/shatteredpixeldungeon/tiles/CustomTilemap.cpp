@@ -101,10 +101,19 @@ std::vector<int> CustomTilemap::mapSimpleImage(int txX, int txY, int texW) {
 	return data;
 }
 
+bool CustomTilemap::resolveTexture() {
+	if (texture == nullptr && textureAsset != nullptr) {
+		texture = watabou::noosa::Texture::get(textureAsset);
+	}
+	return texture != nullptr;
+}
+
 // Java: public Tilemap create() (:88-113)
 spd::Ref<Tilemap> CustomTilemap::create() {
 	// Java: if (vis != null && vis.alive) vis.killAndErase();
 	if (vis != nullptr && vis->alive) vis->killAndErase();
+
+	(void)resolveTexture();
 
 	// Java: vis = new Tilemap(texture, new TextureFilm(texture, SIZE, SIZE)){...}
 	SPD_ASSERT(texture != nullptr, "CustomTilemap::create: no texture");

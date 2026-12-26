@@ -999,8 +999,7 @@ void CavesBossLevel::restoreFromBundle(spd::Bundle& bundle) {
 // Java's instance initializer (:654-656): texture = Assets.Environment.
 // CAVES_BOSS.
 CavesBossLevel::CityEntrance::CityEntrance() {
-	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported, so the
-	// texture stays null (CustomTilemap::create() then asserts, faithfully).
+	textureAsset = Assets::Environment::CAVES_BOSS;
 }
 
 const char* CavesBossLevel::CityEntrance::javaClassName() const {
@@ -1080,8 +1079,7 @@ CavesBossLevel::CityEntrance::create() {
 // Java's instance initializer (:712-714): texture = Assets.Environment.
 // CAVES_BOSS.
 CavesBossLevel::EntranceTerrain::EntranceTerrain() {
-	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported (see
-	// CityEntrance).
+	textureAsset = Assets::Environment::CAVES_BOSS;
 }
 
 const char* CavesBossLevel::EntranceTerrain::javaClassName() const {
@@ -1142,8 +1140,7 @@ CavesBossLevel::EntranceTerrain::image(int x, int y) {
 // Java's instance initializer (:751-753): texture = Assets.Environment.
 // CAVES_BOSS.
 CavesBossLevel::EntranceOverhang::EntranceOverhang() {
-	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported (see
-	// CityEntrance).
+	textureAsset = Assets::Environment::CAVES_BOSS;
 }
 
 const char* CavesBossLevel::EntranceOverhang::javaClassName() const {
@@ -1203,8 +1200,7 @@ CavesBossLevel::EntranceOverhang::create() {
 // Java's instance initializer (:795-797): texture = Assets.Environment.
 // CAVES_BOSS.
 CavesBossLevel::ArenaVisuals::ArenaVisuals() {
-	// TODO(Assets): Assets.Environment.CAVES_BOSS is not ported (see
-	// CityEntrance).
+	textureAsset = Assets::Environment::CAVES_BOSS;
 }
 
 const char* CavesBossLevel::ArenaVisuals::javaClassName() const {

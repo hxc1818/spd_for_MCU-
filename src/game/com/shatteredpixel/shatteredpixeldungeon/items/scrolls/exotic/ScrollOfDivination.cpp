@@ -24,8 +24,13 @@
 #pragma clang diagnostic pop
 #endif
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/RenderedTextBlock.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/windows/IconTitle.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -215,11 +220,52 @@ void ScrollOfDivination::doRead() {
 	if (left == 4) {
 		utils::GLog::n(messages::Messages::get(messageClass(),
 		                                      "nothing_left"));
-	} else {
-		// Java: GameScene.show(new WndDivination(IDed)); -- the window is
-		// UI only; it just lists the identified items.
+	} else if (scenes::GameScene::scene != nullptr) {
+		class WndDivination : public ui::Window {
+		public:
+			WndDivination(ScrollOfDivination* scroll,
+			              const spd::ArrayList<spd::Ref<items::Item>>& ided)
+			    : ui::Window() {
+				static constexpr int kWidth = 120;
+				static const messages::MessageClass kWndDivinationClass{
+					"com.shatteredpixel.shatteredpixeldungeon.items.scrolls."
+					"exotic.ScrollOfDivination$WndDivination",
+					nullptr};
+				spd::Ref<windows::IconTitle> cur =
+					spd::makeRef<windows::IconTitle>(
+						spd::makeRef<sprites::ItemSprite>(scroll),
+						messages::Messages::titleCase(
+							messages::Messages::get(
+								ScrollOfDivination::staticMessageClass(),
+								"name"))
+							.str());
+				cur->setRect(0.0f, 0.0f, static_cast<float>(kWidth), 0.0f);
+				add(cur);
+
+				spd::Ref<ui::RenderedTextBlock> msg =
+					spd::makeRef<ui::RenderedTextBlock>(
+						messages::Messages::get(&kWndDivinationClass, "desc")
+							.str(),
+						6);
+				msg->maxWidth(kWidth);
+				msg->setPos(0.0f, cur->bottom() + 2.0f);
+				add(msg);
+
+				float pos = msg->bottom() + 10.0f;
+				for (const spd::Ref<items::Item>& idItem : ided) {
+					if (idItem == nullptr) continue;
+					spd::Ref<windows::IconTitle> row =
+						spd::makeRef<windows::IconTitle>(idItem);
+					row->setRect(0.0f, pos, static_cast<float>(kWidth), 0.0f);
+					add(row);
+					pos = row->bottom() + 2.0f;
+				}
+				resize(kWidth, static_cast<int>(pos));
+			}
+		};
+		scenes::GameScene::show(
+			spd::makeRef<WndDivination>(this, identified));
 	}
-	(void)identified;
 
 	// readAnimation() -- Scroll's loud stub; guarded like the sibling scrolls.
 	if (curUser->sprite != nullptr) {

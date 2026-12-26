@@ -55,6 +55,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/DiscardedItemSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/HeroSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/CustomTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTerrainTilemap.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTileSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/tiles/DungeonTilemap.h"
@@ -1800,11 +1801,28 @@ void GameScene::create() {
 		terrainTexture = fallbackTileSheet();
 	}
 
+	auto addCustomLayer =
+	    [&](const spd::ArrayList<spd::Ref<tiles::CustomTilemap>>& list) {
+		    for (const spd::Ref<tiles::CustomTilemap>& ct : list) {
+			    if (ct != nullptr && ct->resolveTexture()) {
+				    spd::Ref<watabou::noosa::Tilemap> vis = ct->create();
+				    if (vis != nullptr) {
+					    vis->x *= tileScale;
+					    vis->y *= tileScale;
+					    vis->scale.set(tileScale, tileScale);
+					    terrain->add(vis);
+					    customTileVisuals_.push_back(vis);
+				    }
+			    }
+		    }
+	    };
+
 	// Java :264-265. Its static instance backs DungeonTerrainTilemap::tile()
 	// (WndInfoCell) and it is the CellSelector's target below, like Java.
 	terrainTilemap_ = spd::makeRef<tiles::DungeonTerrainTilemap>(terrainTexture);
 	terrainTilemap_->scale.set(tileScale, tileScale);
 	terrain->add(terrainTilemap_);
+	addCustomLayer(Dungeon::level->customTiles);
 
 	// Java :270-271: visualGrid = new GridTileMap(); terrain.add( visualGrid ).
 	// GridTileMap reads Assets.Environment.VISUAL_GRID; the grid is a
@@ -1839,6 +1857,7 @@ void GameScene::create() {
 	    &Dungeon::level->plants, &Dungeon::level->traps);
 	terrainFeatures_->scale.set(tileScale, tileScale);
 	terrain->add(terrainFeatures_);
+	addCustomLayer(Dungeon::level->customTerrain);
 
 	// Java :313-314: raisedTerrain = new RaisedTerrainTilemap();
 	// add( raisedTerrain ).
@@ -1854,6 +1873,7 @@ void GameScene::create() {
 	wallsTilemap_ = spd::makeRef<tiles::DungeonWallsTilemap>(terrainTexture);
 	wallsTilemap_->scale.set(tileScale, tileScale);
 	terrain->add(wallsTilemap_);
+	addCustomLayer(Dungeon::level->customWalls);
 
 	// Java :325-326: wallBlocking = new WallBlockingTilemap();
 	// add( wallBlocking ). Driven by updateFog() below, like Java.
@@ -2499,6 +2519,7 @@ void GameScene::destroy() {
 	raisedTerrain_ = nullptr;
 	wallBlocking_ = nullptr;
 	wallsTilemap_ = nullptr;
+	customTileVisuals_.clear();
 	// TerrainFeaturesTilemap's destructor unregisters its own static instance
 	// once the terrain group below releases it.
 	terrainFeatures_ = nullptr;
@@ -2590,6 +2611,11 @@ void GameScene::remapTilemaps() {
 		    std::vector<int>(static_cast<size_t>(Dungeon::level->length()), 0),
 		    width);
 	}
+	for (const spd::Ref<watabou::noosa::Tilemap>& vis : customTileVisuals_) {
+		if (vis != nullptr) {
+			vis->updateMap();
+		}
+	}
 }
 
 void GameScene::remapTilemapCell(int cell) {
@@ -2603,6 +2629,11 @@ void GameScene::remapTilemapCell(int cell) {
 		if (layer != nullptr) {
 			layer->syncMapFromLevel();
 			layer->updateMapCell(cell);
+		}
+	}
+	for (const spd::Ref<watabou::noosa::Tilemap>& vis : customTileVisuals_) {
+		if (vis != nullptr) {
+			vis->updateMapCell(cell);
 		}
 	}
 }

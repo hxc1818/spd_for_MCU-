@@ -78,6 +78,10 @@ public:
 	// subclasses override it (Carpet does).
 	virtual spd::Ref<spd::game::com::watabou::noosa::Tilemap> create();
 
+	// Port-only: lazily load `texture` from `textureAsset` (no-op when
+	// already loaded or no asset loader is installed).
+	bool resolveTexture();
+
 	// Java: public boolean allowWater(int tileX, int tileY) (:124-126)
 	bool allowWater(int x, int y);
 	// Java: public Image image(int tileX, int tileY) (:129-135)
@@ -97,6 +101,8 @@ public:
 protected:
 	// Java: protected Object texture; (:39) -- see the port note.
 	spd::Ref<spd::game::com::watabou::noosa::Texture> texture;
+	// Port-only: logical asset path resolved lazily by resolveTexture().
+	const char* textureAsset = nullptr;
 	// Java: protected Tilemap vis = null; (:40)
 	spd::Ref<spd::game::com::watabou::noosa::Tilemap> vis;
 

@@ -377,6 +377,7 @@ spd::String LastLevel::tileDesc(int tile) {
 // Java's instance initializer (:258-260): texture = HALLS_SP (tileW/tileH are
 // set later by build()'s setRect(5, 0, 7, height - ROOM_TOP)).
 LastLevel::CustomFloor::CustomFloor() {
+	textureAsset = Assets::Environment::HALLS_SP;
 	// Java: texture = Assets.Environment.HALLS_SP.
 	texture = watabou::noosa::Texture::get(Assets::Environment::HALLS_SP);
 }
@@ -479,7 +480,7 @@ LastLevel::CustomFloor::create() {
 // Java's instance initializer (:329-334):
 //   texture = Assets.Environment.HALLS_SP; tileW = 16; tileH = 10;
 LastLevel::CenterPieceVisuals::CenterPieceVisuals() {
-	// TODO(Assets.Environment.HALLS_SP): see CustomFloor.
+	textureAsset = Assets::Environment::HALLS_SP;
 	tileW = 16;
 	tileH = 10;
 }
@@ -519,7 +520,7 @@ LastLevel::CenterPieceVisuals::create() {
 // Java's instance initializer (:359-364):
 //   texture = Assets.Environment.HALLS_SP; tileW = 16; tileH = 9;
 LastLevel::CenterPieceWalls::CenterPieceWalls() {
-	// TODO(Assets.Environment.HALLS_SP): see CustomFloor.
+	textureAsset = Assets::Environment::HALLS_SP;
 	tileW = 16;
 	tileH = 9;
 }

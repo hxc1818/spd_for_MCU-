@@ -632,6 +632,7 @@ spd::String HallsBossLevel::tileDesc(int tile) {
 // Java's instance initializer (:413-418):
 //   texture = Assets.Environment.HALLS_SP; tileW = 9; tileH = 8;
 HallsBossLevel::CenterPieceVisuals::CenterPieceVisuals() {
+	textureAsset = Assets::Environment::HALLS_SP;
 	// Java: texture = Assets.Environment.HALLS_SP.
 	texture = watabou::noosa::Texture::get(Assets::Environment::HALLS_SP);
 	tileW = 9;
@@ -687,7 +688,7 @@ void HallsBossLevel::CenterPieceVisuals::updateState() {
 // Java's instance initializer (:452-457):
 //   texture = Assets.Environment.HALLS_SP; tileW = 9; tileH = 9;
 HallsBossLevel::CenterPieceWalls::CenterPieceWalls() {
-	// TODO(Assets.Environment.HALLS_SP): see CenterPieceVisuals.
+	textureAsset = Assets::Environment::HALLS_SP;
 	tileW = 9;
 	tileH = 9;
 }

@@ -8,6 +8,7 @@
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 
 namespace spd {
@@ -28,6 +29,10 @@ const char* const kName =
 const messages::MessageClass kCarpetMessageClass{kName, nullptr};
 
 }  // namespace
+
+Carpet::Carpet() {
+	textureAsset = Assets::Environment::CARPET;
+}
 
 // Java (:80-84): a tile in carpet coordinates.
 void Carpet::overrideTile(int x, int y, int override) {

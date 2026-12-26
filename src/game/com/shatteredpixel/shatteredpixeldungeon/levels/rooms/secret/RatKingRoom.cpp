@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/painters/Painter.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -257,6 +258,10 @@ const char* RatKingRoom::javaClassName() const {
 
 // Java: @Override public String name(int tileX, int tileY) (:174-184)
 // NAME DEVIATION: the parameters are x/y; tileX/tileY would shadow the fields.
+RatKingRoom::RatKingRoomDeco::RatKingRoomDeco() {
+	textureAsset = Assets::Environment::RAT_KING_ROOM;
+}
+
 const char* RatKingRoom::RatKingRoomDeco::name(int x, int y) {
 	const int cell = tileX + x + (tileY + y) * dungeonWidth();
 	if (dungeonMapAt(cell) == Terrain::CUSTOM_DECO) {
@@ -297,8 +302,16 @@ RatKingRoom::RatKingRoomDeco::staticMessageClass() {
 	return &kChain;
 }
 
+RatKingRoom::RatKingStatues::RatKingStatues() {
+	textureAsset = Assets::Environment::RAT_KING_ROOM;
+}
+
 const char* RatKingRoom::RatKingStatues::javaClassName() const {
 	return kStatuesName;
+}
+
+RatKingRoom::StatueOverhang::StatueOverhang() {
+	textureAsset = Assets::Environment::RAT_KING_ROOM;
 }
 
 const char* RatKingRoom::StatueOverhang::javaClassName() const {

@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -213,7 +214,9 @@ const char* MassGraveRoom::javaClassName() const {
 // ---------------------------------------------------------------------------
 
 // Java's instance initializer (:168-170): texture = PRISON_QUEST.
-MassGraveRoom::Bones::Bones() = default;
+MassGraveRoom::Bones::Bones() {
+	textureAsset = Assets::Environment::PRISON_QUEST;
+}
 
 // Java: @Override public Image image(int tileX, int tileY) (:184-188)
 spd::Ref<spd::game::com::watabou::noosa::Image>
@@ -253,6 +256,7 @@ const char* MassGraveRoom::Bones::javaClassName() const {
 // Java's instance initializer (:203-208): texture = PRISON_QUEST;
 // tileW = 9; tileH = 9.
 MassGraveRoom::MassGraveDeco::MassGraveDeco() {
+	textureAsset = Assets::Environment::PRISON_QUEST;
 	tileW = 9;
 	tileH = 9;
 }
@@ -301,7 +305,9 @@ const char* MassGraveRoom::MassGraveDeco::javaClassName() const {
 // ---------------------------------------------------------------------------
 
 // Java's instance initializer (:255-257): texture = PRISON_QUEST.
-MassGraveRoom::StatueRaised::StatueRaised() = default;
+MassGraveRoom::StatueRaised::StatueRaised() {
+	textureAsset = Assets::Environment::PRISON_QUEST;
+}
 
 const char* MassGraveRoom::StatueRaised::javaClassName() const {
 	return kStatueRaisedName;

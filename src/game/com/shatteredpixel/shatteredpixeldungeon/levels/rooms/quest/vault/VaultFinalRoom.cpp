@@ -26,6 +26,7 @@
 #include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -462,8 +463,7 @@ const char* VaultFinalRoom::javaClassName() const { return JAVA_CLASS_NAME; }
 // Java's instance initializer (:422-425):
 //   texture = Assets.Environment.CITY_QUEST; tileW = tileH = 9;
 VaultFinalRoom::MarkerTiles::MarkerTiles() {
-	// TODO(Assets): Assets.Environment.CITY_QUEST is not ported, so `texture`
-	// stays null; CustomTilemap::create() then refuses loudly.
+	textureAsset = Assets::Environment::CITY_QUEST;
 	tileW = 9;
 	tileH = 9;
 }
@@ -539,7 +539,7 @@ const char* VaultFinalRoom::MarkerTiles::javaClassName() const {
 // Java's instance initializer (:475-478):
 //   texture = Assets.Environment.CITY_QUEST; tileW = tileH = 1;
 VaultFinalRoom::FinalRoomDoor::FinalRoomDoor() {
-	// TODO(Assets): CITY_QUEST is not ported; see MarkerTiles().
+	textureAsset = Assets::Environment::CITY_QUEST;
 	tileW = 1;
 	tileH = 1;
 }
@@ -668,7 +668,7 @@ const char* VaultFinalRoom::FinalRoomDoor::javaClassName() const {
 // Java's instance initializer (:558-562):
 //   texture = Assets.Environment.CITY_QUEST; tileW = 1; tileH = 2;
 VaultFinalRoom::FinalRoomDoorOverhang::FinalRoomDoorOverhang() {
-	// TODO(Assets): CITY_QUEST is not ported; see MarkerTiles().
+	textureAsset = Assets::Environment::CITY_QUEST;
 	tileW = 1;
 	tileH = 2;  // always placed 1 tile above door, for vertical overlap
 }
@@ -762,7 +762,9 @@ const char* VaultFinalRoom::FinalRoomDoorOverhang::javaClassName() const {
 // ---------------------------------------------------------------------------
 
 // Java's instance initializer (:621-623): texture = CITY_QUEST (unported).
-VaultFinalRoom::VaultTreasure::VaultTreasure() = default;
+VaultFinalRoom::VaultTreasure::VaultTreasure() {
+	textureAsset = Assets::Environment::CITY_QUEST;
+}
 
 // Java: @Override public Tilemap create() (:625-663)
 spd::Ref<spd::game::com::watabou::noosa::Tilemap>

@@ -771,6 +771,7 @@ spd::String CityBossLevel::tileDesc(int tile) {
 // Java's instance initializer (:457-461):
 //   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
 CityBossLevel::CustomGroundVisuals::CustomGroundVisuals() {
+	textureAsset = Assets::Environment::CITY_BOSS;
 	// Java: texture = Assets.Environment.CITY_BOSS.
 	texture = watabou::noosa::Texture::get(Assets::Environment::CITY_BOSS);
 	tileW = 15;
@@ -1058,6 +1059,7 @@ const char* CityBossLevel::CustomGroundVisuals::desc(int x, int y) {
 // Java's instance initializer (:682-686):
 //   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
 CityBossLevel::CustomTerrainVisuals::CustomTerrainVisuals() {
+	textureAsset = Assets::Environment::CITY_BOSS;
 	// Java: texture = Assets.Environment.CITY_BOSS.
 	texture = watabou::noosa::Texture::get(Assets::Environment::CITY_BOSS);
 	tileW = 15;
@@ -1154,6 +1156,7 @@ CityBossLevel::CustomTerrainVisuals::image(int x, int y) {
 // Java's instance initializer (:757-761):
 //   texture = Assets.Environment.CITY_BOSS; tileW = 15; tileH = 48;
 CityBossLevel::CustomWallVisuals::CustomWallVisuals() {
+	textureAsset = Assets::Environment::CITY_BOSS;
 	// Java: texture = Assets.Environment.CITY_BOSS.
 	texture = watabou::noosa::Texture::get(Assets::Environment::CITY_BOSS);
 	tileW = 15;

@@ -16,6 +16,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/rooms/Room.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/watabou/utils/Point.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Assets.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -203,6 +204,7 @@ const char* RitualSiteRoom::javaClassName() const {
 // Java's instance initializer (:155-160): texture = PRISON_QUEST;
 // tileW = tileH = 5.
 RitualSiteRoom::RitualMarker::RitualMarker() {
+	textureAsset = Assets::Environment::PRISON_QUEST;
 	tileW = 5;
 	tileH = 5;
 }
@@ -257,6 +259,7 @@ const char* RitualSiteRoom::RitualMarker::javaClassName() const {
 // Java's instance initializer (:202-207): texture = PRISON_QUEST;
 // tileW = 1; tileH = 2.
 RitualSiteRoom::Table::Table() {
+	textureAsset = Assets::Environment::PRISON_QUEST;
 	tileW = 1;
 	tileH = 2;
 }

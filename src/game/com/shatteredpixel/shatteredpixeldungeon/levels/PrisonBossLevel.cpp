@@ -1408,9 +1408,7 @@ spd::String PrisonBossLevel::tileDesc(int tile) {
 
 // Java's instance initializer (:781-783): texture = TERRAIN_FEATURES.
 PrisonBossLevel::FadingTraps::FadingTraps() {
-	// TODO(Assets): Assets.Environment.TERRAIN_FEATURES is not ported, so
-	// `texture` keeps its null default and CustomTilemap::create() refuses
-	// loudly if it is ever reached.
+	textureAsset = Assets::Environment::TERRAIN_FEATURES;
 }
 
 // Java: public void setCoveringArea(Rect area) (:791-798).
@@ -1615,8 +1613,7 @@ const char* PrisonBossLevel::FadingTraps::javaClassName() const {
 // Java's instance initializer (:888-893):
 //   texture = Assets.Environment.PRISON_EXIT; tileW = 14; tileH = 11;
 PrisonBossLevel::ExitVisual::ExitVisual() {
-	// TODO(Assets): Assets.Environment.PRISON_EXIT is not ported, so `texture`
-	// keeps its null default and CustomTilemap::create() refuses loudly.
+	textureAsset = Assets::Environment::PRISON_EXIT;
 	tileW = 14;
 	tileH = 11;
 }
@@ -1662,8 +1659,7 @@ const char* PrisonBossLevel::ExitVisual::javaClassName() const {
 // Java's instance initializer (:934-939):
 //   texture = Assets.Environment.PRISON_EXIT; tileW = 14; tileH = 22;
 PrisonBossLevel::ExitVisualWalls::ExitVisualWalls() {
-	// TODO(Assets): Assets.Environment.PRISON_EXIT is not ported (see
-	// ExitVisual).
+	textureAsset = Assets::Environment::PRISON_EXIT;
 	tileW = 14;
 	tileH = 22;
 }
