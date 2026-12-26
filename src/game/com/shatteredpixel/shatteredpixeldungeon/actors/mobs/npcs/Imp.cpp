@@ -94,7 +94,7 @@ bool visitedAt(levels::Level& level, int cell, const char* where) {
 	return level.visited[static_cast<size_t>(cell)] != 0;
 }
 
-int32_t& questScoreAt(size_t i) {
+int& questScoreAt(size_t i) {
 	if (i >= Statistics::questScores.size()) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "Statistics.questScores[%d], length %d",

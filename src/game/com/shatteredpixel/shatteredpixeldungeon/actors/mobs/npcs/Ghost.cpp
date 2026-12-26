@@ -116,7 +116,7 @@ levels::Level& levelOrThrow(const char* method) {
 	return *Dungeon::level;
 }
 
-int32_t& questScoreAt(size_t i) {
+int& questScoreAt(size_t i) {
 	if (i >= Statistics::questScores.size()) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "Statistics.questScores[%d], length %d",

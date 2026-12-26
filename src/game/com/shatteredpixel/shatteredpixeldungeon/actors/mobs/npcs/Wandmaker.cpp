@@ -96,7 +96,7 @@ const char* const WAND1 = "wand1";
 const char* const WAND2 = "wand2";
 const char* const RITUALPOS = "ritualpos";
 
-int32_t& questScoreAt(size_t i) {
+int& questScoreAt(size_t i) {
 	if (i >= Statistics::questScores.size()) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "Statistics.questScores[%d], length %d",

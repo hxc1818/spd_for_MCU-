@@ -80,7 +80,7 @@ const char* const SMITH_REWARDS = "smith_rewards";
 const char* const ENCHANT = "enchant";
 const char* const GLYPH = "glyph";
 
-int32_t& questScoreAt(size_t i) {
+int& questScoreAt(size_t i) {
 	if (i >= Statistics::questScores.size()) {
 		spd::throwJavaException("ArrayIndexOutOfBoundsException",
 		                        "Statistics.questScores[%d], length %d",
