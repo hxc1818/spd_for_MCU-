@@ -81,6 +81,7 @@
 #include "game/com/watabou/noosa/Group.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/SkinnedBlock.h"
+#include "game/com/watabou/noosa/Tilemap.h"
 #include "game/com/watabou/noosa/particles/Emitter.h"
 #include "game/com/watabou/utils/Point.h"
 
