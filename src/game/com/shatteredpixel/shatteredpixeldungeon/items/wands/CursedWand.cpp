@@ -1101,6 +1101,39 @@ public:
 // Java (:689-726).
 class CursedWand::SheepPolymorph : public CursedWand::CursedEffect {
 public:
+	static bool isNpcChar(const actors::Char* ch) {
+		if (ch == nullptr) {
+			return false;
+		}
+		const char* const cls = ch->javaClassName();
+		if (std::strncmp(
+		        cls,
+		        "com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.",
+		        58) == 0) {
+			return true;
+		}
+		static const char* const kNestedNpcs[] = {
+			"com.shatteredpixel.shatteredpixeldungeon.items.artifacts."
+			"DriedRose$GhostHero",
+			"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+			"WandOfWarding$Ward",
+			"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+			"WandOfRegrowth$Lotus",
+			"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+			"WandOfLivingEarth$EarthGuardian",
+			"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+			"rogue.SmokeBomb$NinjaLog",
+			"com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities."
+			"rogue.ShadowClone$ShadowAlly",
+		};
+		for (const char* const name : kNestedNpcs) {
+			if (std::strcmp(cls, name) == 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	bool valid(items::Item*, actors::Char*, const mechanics::Ballistica& bolt,
 	            bool) override {
 		actors::Char* const ch = actors::Actor::findChar(
@@ -1114,12 +1147,9 @@ public:
 			return false;
 		}
 		// Java: !(ch instanceof NPC && ch.alignment == NEUTRAL).
-		// Char has no -fno-rtti isInstanceOf seam, so `instanceof NPC` cannot
-		// be decided; for a NEUTRAL char it changes the answer, so refuse
-		// instead of guessing (a non-NEUTRAL char is unaffected).
-		if (ch->alignment == actors::Char::Alignment::NEUTRAL) {
-			unportedMethod("CursedWand$SheepPolymorph::valid",
-			               "instanceof NPC (Char has no isInstanceOf seam)");
+		if (ch->alignment == actors::Char::Alignment::NEUTRAL &&
+		    isNpcChar(ch)) {
+			return false;
 		}
 		return true;
 	}

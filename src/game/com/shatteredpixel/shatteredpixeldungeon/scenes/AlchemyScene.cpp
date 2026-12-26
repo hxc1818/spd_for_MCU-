@@ -1107,10 +1107,9 @@ void AlchemyScene::create() {
 			auto cata = std::static_pointer_cast<items::trinkets::TrinketCatalyst>(
 			    cataItem);
 			if (cata->hasRolledTrinkets()) {
-				// Java: addToFront( new TrinketCatalyst.WndTrinket( cata ) );
-				// WndTrinket is not ported (see TrinketCatalyst.h).
-				spd::javaLog(
-				    "AlchemyScene: TrinketCatalyst.WndTrinket is not ported");
+				addToFront(
+				    spd::makeRef<items::trinkets::TrinketCatalyst::WndTrinket>(
+				        cata));
 			}
 		}
 	}
@@ -1242,10 +1241,12 @@ void AlchemyScene::updateState() {
 		combines[static_cast<size_t>(i)]->enable(cost <= availableEnergy, cost);
 
 		if (cost > availableEnergy) {
-			// Java also tests `recipe instanceof TrinketCatalyst.Recipe`.
-			// That nested recipe class is not ported (see
-			// TrinketCatalyst.h), so no recipe in this build can match and
-			// the prompt stays off.
+			if (ingredients.size() == 1 && ingredients.get(0) != nullptr &&
+			    ingredients.get(0)->isInstanceOf(
+			        items::trinkets::TrinketCatalyst::staticMessageClass()
+			            ->name)) {
+				promptToAddEnergy = true;
+			}
 		}
 	}
 

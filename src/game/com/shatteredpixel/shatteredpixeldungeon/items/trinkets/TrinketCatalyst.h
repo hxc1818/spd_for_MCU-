@@ -43,7 +43,9 @@
 #include "compat/Bundle.h"
 #include "compat/java_list.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/items/Recipe.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/trinkets/Trinket.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Window.h"
 
 namespace spd {
 namespace game {
@@ -55,8 +57,14 @@ namespace trinkets {
 
 class TrinketCatalyst : public Item {
 public:
+	// Java (:110-144): public static class Recipe extends items.Recipe.
+	class Recipe;
+
 	// Java (:146): public static class RandomTrinket extends Item.
 	class RandomTrinket;
+
+	// Java (:154-264): public static class WndTrinket extends Window.
+	class WndTrinket;
 
 	TrinketCatalyst();
 	~TrinketCatalyst() override = default;
@@ -89,6 +97,19 @@ private:
 	spd::ArrayList<spd::Ref<Trinket>> rolledTrinkets;
 };
 
+// Java (:110-144), out of line.
+class TrinketCatalyst::Recipe : public items::Recipe {
+public:
+	bool testIngredients(
+		const spd::ArrayList<spd::Ref<items::Item>>& ingredients) override;
+	int32_t cost(
+		const spd::ArrayList<spd::Ref<items::Item>>& ingredients) override;
+	spd::Ref<items::Item> brew(
+		const spd::ArrayList<spd::Ref<items::Item>>& ingredients) override;
+	spd::Ref<items::Item> sampleOutput(
+		const spd::ArrayList<spd::Ref<items::Item>>& ingredients) override;
+};
+
 // Java (:146-152), out of line.
 class TrinketCatalyst::RandomTrinket : public Item {
 public:
@@ -99,6 +120,13 @@ public:
 	static const messages::MessageClass* staticMessageClass();
 	const messages::MessageClass* messageClass() const override;
 	bool isInstanceOf(const char* javaClassName) const override;
+};
+
+// Java (:154-264), out of line.
+class TrinketCatalyst::WndTrinket : public ui::Window {
+public:
+	explicit WndTrinket(spd::Ref<TrinketCatalyst> cata);
+	void onBackPressed() override;
 };
 
 }  // namespace trinkets

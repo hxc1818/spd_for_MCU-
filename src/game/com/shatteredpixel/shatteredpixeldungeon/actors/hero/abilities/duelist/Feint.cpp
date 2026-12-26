@@ -31,6 +31,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/AfterImageSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 
@@ -387,12 +388,12 @@ bool AfterImage::add(const spd::Ref<buffs::Buff>& buff) {
 }
 
 // Java (:241-246): super.sprite() then AfterImageSprite.updateArmor().
-// AfterImageSprite is a MirrorSprite and neither is ported.
 sprites::CharSprite* AfterImage::sprite() {
-	spd::throwJavaException(
-		"UnsupportedOperationException",
-		"AfterImage::sprite: AfterImageSprite (a MirrorSprite) is not ported "
-		"(Feint.java:242-246)");
+	sprites::CharSprite* const s = Mob::sprite();
+	if (s != nullptr) {
+		static_cast<sprites::AfterImageSprite*>(s)->updateArmor();
+	}
+	return s;
 }
 
 const char* AfterImage::javaClassName() const {
