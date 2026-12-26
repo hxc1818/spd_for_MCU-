@@ -4,12 +4,15 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/EnergyCrystal.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/Bundle.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Statistics.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 
 namespace spd {
@@ -71,8 +74,11 @@ bool EnergyCrystal::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	// (GameScene.java:1282-1284); the headless port has no toolbar.
 	(void)pos;
 
-	// Java: hero.sprite.showStatusWithIcon(0x44CCFF, Integer.toString(quantity),
-	//     FloatingText.ENERGY); -- CharSprite/FloatingText are unported.
+	if (hero->sprite != nullptr) {
+		hero->sprite->showStatusWithIcon(
+			0x44CCFF, std::to_string(quantity()).c_str(),
+			effects::FloatingText::ENERGY);
+	}
 
 	// Java (:67).
 	hero->spendAndNext(pickupDelay());

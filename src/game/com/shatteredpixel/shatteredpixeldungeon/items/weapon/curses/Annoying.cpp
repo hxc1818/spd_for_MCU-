@@ -13,6 +13,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mob.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -62,21 +63,15 @@ int Annoying::proc(Weapon& weapon, actors::Char& attacker,
 
 		actors::buffs::Invisibility::dispel();
 
-		// Java: if (Random.Int(33) != 0)
-		//           GLog.n(Messages.get(this, "msg_" + Random.IntRange(1, 10)));
-		//       else
-		//           GLog.n(Messages.get(this, "msg_" + Random.IntRange(11, 13)));
-		// GLog is unported: the draws (and the pure Messages lookup) are
-		// kept, the text is discarded.
 		int msgIndex;
 		if (spd::game::com::watabou::utils::Random::Int(33) != 0) {
 			msgIndex = spd::game::com::watabou::utils::Random::IntRange(1, 10);
 		} else {
 			msgIndex = spd::game::com::watabou::utils::Random::IntRange(11, 13);
 		}
-		(void)messages::Messages::get(
+		utils::GLog::n(messages::Messages::get(
 			messageClass(),
-			spd::String("msg_") + spd::String(std::to_string(msgIndex)));
+			spd::String("msg_") + spd::String(std::to_string(msgIndex))));
 	}
 
 	return damage;

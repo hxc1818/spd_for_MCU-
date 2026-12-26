@@ -3,14 +3,17 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/Vampiric.h"
 
 #include <cstring>
+#include <string>
 
 #include "compat/java_math.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/CrystalMimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/GoldenMimic.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/mobs/Mimic.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/effects/FloatingText.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/enchantments/EnchantmentProc.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -85,8 +88,12 @@ int Vampiric::proc(Weapon& weapon, actors::Char& attacker,
 
 		if (healAmt > 0 && attacker.isAlive()) {
 			attacker.HP += healAmt;
-			// Java (:58-59): the floating "+N" healing status is
-			// CharSprite/FloatingText -- unported, so it is dropped.
+			if (attacker.sprite != nullptr) {
+				attacker.sprite->showStatusWithIcon(
+					actors::sprites::CharSprite::POSITIVE,
+					std::to_string(healAmt).c_str(),
+					effects::FloatingText::HEALING);
+			}
 		}
 
 		// Linker anchors, not calls: see kLinkMimic.

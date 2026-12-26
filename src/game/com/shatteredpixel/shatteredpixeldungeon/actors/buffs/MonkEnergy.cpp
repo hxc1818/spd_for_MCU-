@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/PixelScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/windows/WndMonkAbilities.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/GameMath.h"
@@ -666,7 +667,9 @@ void MonkEnergy::MonkAbility::Flurry::doAbility(
 	if (enemy == nullptr || enemy == &hero ||
 	    hero.isCharmedBy(*enemy) ||
 	    !requireLevel("Flurry").heroFOV[static_cast<size_t>(*target)]) {
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_no_target"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_no_target"));
 		return;
 	}
 
@@ -678,7 +681,9 @@ void MonkEnergy::MonkAbility::Flurry::doAbility(
 	const spd::Ref<UnarmedAbilityTracker> tracker =
 		Buff::affect<UnarmedAbilityTracker>(heroRef, kUnarmedAbilityTracker);
 	if (!hero.canAttack(enemy)) {
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_target_range"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_target_range"));
 		tracker->detach();
 		if (hero.buff(kFlurryEmpowerTracker) != nullptr) {
 			hero.buff(kFlurryEmpowerTracker)->detach();
@@ -811,18 +816,24 @@ void MonkEnergy::MonkAbility::Dash::doAbility(
 	requireHero("Dash");
 	if (Dungeon::hero->rooted) {
 		scenes::PixelScene::shake(1.0f, 1.0f);
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_target_range"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_target_range"));
 		return;
 	}
 
 	levels::Level& level = requireLevel("Dash");
 	if (level.distance(hero.pos, *target) > range) {
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_target_range"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_target_range"));
 		return;
 	}
 
 	if (Actor::findChar(*target) != nullptr) {
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_occupied"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_occupied"));
 		return;
 	}
 
@@ -832,7 +843,9 @@ void MonkEnergy::MonkAbility::Dash::doAbility(
 	if (dash.collisionPos != target ||
 	    (level.solid[static_cast<size_t>(*target)] &&
 	     !level.passable[static_cast<size_t>(*target)])) {
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_target_range"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_target_range"));
 		return;
 	}
 
@@ -903,14 +916,18 @@ void MonkEnergy::MonkAbility::DragonKick::doAbility(
 	    hero.isCharmedBy(*enemy) ||
 	    !requireLevel("DragonKick")
 	         .heroFOV[static_cast<size_t>(*target)]) {
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_no_target"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_no_target"));
 		return;
 	}
 
 	const spd::Ref<UnarmedAbilityTracker> tracker =
 		Buff::affect<UnarmedAbilityTracker>(heroRef, kUnarmedAbilityTracker);
 	if (!hero.canAttack(enemy)) {
-		// Java: GLog.w(Messages.get(MeleeWeapon.class, "ability_target_range"));
+		utils::GLog::w(messages::Messages::get(
+			items::weapon::melee::MeleeWeapon::staticMessageClass(),
+			"ability_target_range"));
 		tracker->detach();
 		return;
 	}

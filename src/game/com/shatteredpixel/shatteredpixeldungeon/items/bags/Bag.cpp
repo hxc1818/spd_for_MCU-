@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/Dungeon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/Char.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
@@ -83,7 +84,7 @@ bool Bag::collect(Bag* container) {
 
 	if (Item::collect(container)) {
 		owner = container->owner;
-		// TODO: Badges::validateAllBagsBought(this) once Badges is ported.
+		Badges::validateAllBagsBought(*this);
 		return true;
 	}
 	return false;

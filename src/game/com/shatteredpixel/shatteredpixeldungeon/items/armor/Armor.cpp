@@ -529,8 +529,7 @@ void Armor::affixSeal(spd::Ref<BrokenSeal> seal) {
 		// doesn't trigger upgrading logic such as affecting curses/glyphs
 		const int newLevel = trueLevel() + 1;
 		level(newLevel);
-		// Badges.validateItemLevelAquired(this): an achievement hook with no
-		// game state; Badges is unported, so it is skipped, not faked.
+		Badges::validateItemLevelAquired(*this);
 	}
 	if (seal->getGlyph() != nullptr) {
 		inscribe(seal->getGlyph());

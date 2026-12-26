@@ -12,6 +12,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -101,8 +102,12 @@ bool GravityChaosTracker::act() {
 			blocked.clear();
 			left--;
 			if (left <= 0) {
-				// Java: GLog.w(Messages.get(CursedWand.class,
-				// "gravity_end")); Sample.INSTANCE.play(...); -- UI/audio.
+				static const messages::MessageClass kCursedWandMsg{
+					"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+					"CursedWand",
+					nullptr};
+				utils::GLog::w(
+					messages::Messages::get(&kCursedWandMsg, "gravity_end"));
 				detach();
 			} else {
 				spend(static_cast<float>(Random::IntRange(1, 3)));
@@ -148,7 +153,12 @@ bool GravityChaosTracker::act() {
 	if (blocked.isEmpty()) {
 		left--;
 		if (left <= 0) {
-			// Java: GLog.w(...); Sample.INSTANCE.play(...); -- UI/audio.
+			static const messages::MessageClass kCursedWandMsg{
+				"com.shatteredpixel.shatteredpixeldungeon.items.wands."
+				"CursedWand",
+				nullptr};
+			utils::GLog::w(
+				messages::Messages::get(&kCursedWandMsg, "gravity_end"));
 			detach();
 		} else {
 			spend(static_cast<float>(Random::IntRange(1, 3)));

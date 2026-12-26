@@ -16,6 +16,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/weapon/missiles/MissileWeapon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
 
@@ -105,22 +107,20 @@ int Explosive::proc(Weapon& weapon, actors::Char& attacker,
 	durability -= durToReduce;
 
 	if (currentDurability > 50 && durability <= 50) {
-		// Java: attacker.sprite.showStatus(CharSprite.WARNING,
-		//                                    Messages.get(this, "warm"));
-		//       GLog.w(Messages.get(this, "desc_warm"));
-		//       attacker.sprite.emitter().burst(SmokeParticle.FACTORY, 4);
-		// Sprite/particle effects are unported and the GLog lines are
-		// skipped; the text lookups and the quickslot refresh are kept.
-		(void)messages::Messages::get(messageClass(), "warm");
-		(void)messages::Messages::get(messageClass(), "desc_warm");
+		if (attacker.sprite != nullptr) {
+			attacker.sprite->showStatus(
+				actors::sprites::CharSprite::WARNING,
+				messages::Messages::get(messageClass(), "warm"));
+		}
+		utils::GLog::w(messages::Messages::get(messageClass(), "desc_warm"));
 		Item::updateQuickslot();
 	} else if (currentDurability > 10 && durability <= 10) {
-		// Java: attacker.sprite.showStatus(CharSprite.WARNING,
-		//                                    Messages.get(this, "hot"));
-		//       GLog.n(Messages.get(this, "desc_hot"));
-		//       attacker.sprite.emitter().burst(BlastParticle.FACTORY, 5);
-		(void)messages::Messages::get(messageClass(), "hot");
-		(void)messages::Messages::get(messageClass(), "desc_hot");
+		if (attacker.sprite != nullptr) {
+			attacker.sprite->showStatus(
+				actors::sprites::CharSprite::WARNING,
+				messages::Messages::get(messageClass(), "hot"));
+		}
+		utils::GLog::n(messages::Messages::get(messageClass(), "desc_hot"));
 		Item::updateQuickslot();
 	} else if (durability <= 0) {
 		levels::Level& level = requireLevel("Explosive::proc");

@@ -360,12 +360,13 @@ void AscensionChallenge::processEnemyKill(Char& enemy) {
 	chal->stacks = spd::Math::max(0.0f, chal->stacks);
 	if (!chal->stacksLowered) {
 		chal->stacksLowered = true;
-		// Java: GLog.p(Messages.get(AscensionChallenge.class, "weaken"));
-		// -- GLog is unported UI.
+		utils::GLog::p(
+			messages::Messages::get(staticMessageClass(), "weaken"));
 	} else if (chal->stacks < 8.0f &&
 	           static_cast<int32_t>(chal->stacks / 2.0f) !=
 	               static_cast<int32_t>(oldStacks / 2.0f)) {
-		// Java: GLog.p(... "weaken") -- unported UI.
+		utils::GLog::p(
+			messages::Messages::get(staticMessageClass(), "weaken"));
 	}
 
 	// If the hero is at the max level, grant them 10 effective xp per stack
@@ -377,7 +378,7 @@ void AscensionChallenge::processEnemyKill(Char& enemy) {
 			chal->javaClassName());
 	}
 
-	// Java: BuffIndicator.refreshHero(); -- unported UI.
+	ui::BuffIndicator::refreshHero();
 }
 
 // Java (:214-240).
