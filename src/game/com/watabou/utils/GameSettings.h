@@ -28,6 +28,7 @@
 
 #include <cstdint>
 #include <map>
+#include <type_traits>
 #include <string>
 
 namespace spd {
@@ -71,6 +72,13 @@ public:
 	// value and (in Java) flushes the preferences file; the in-memory store has
 	// nothing to flush.
 	static void put(const std::string& key, int value);
+	template <typename T,
+	          typename std::enable_if<std::is_same<T, int32_t>::value &&
+	                                      !std::is_same<int32_t, int>::value,
+	                                  int>::type = 0>
+	static void put(const std::string& key, T value) {
+		put(key, static_cast<int>(value));
+	}
 	static void put(const std::string& key, int64_t value);
 	static void put(const std::string& key, bool value);
 	static void put(const std::string& key, const std::string& value);

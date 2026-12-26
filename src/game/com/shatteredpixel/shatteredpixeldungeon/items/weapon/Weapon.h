@@ -46,6 +46,7 @@
 #pragma once
 
 #include <cstdint>
+#include <type_traits>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -78,6 +79,13 @@ public:
 		float delayFactor_ = 1.0f;
 
 		int damageFactor(int dmg) const;
+		template <typename T,
+		          typename std::enable_if<std::is_same<T, int32_t>::value &&
+		                                      !std::is_same<int32_t, int>::value,
+		                                  int>::type = 0>
+		int damageFactor(T dmg) const {
+			return damageFactor(static_cast<int>(dmg));
+		}
 		float damageFactor(float dmg) const;
 		float delayFactor(float dly) const;
 

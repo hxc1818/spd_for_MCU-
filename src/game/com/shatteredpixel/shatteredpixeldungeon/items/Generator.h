@@ -35,6 +35,7 @@
 
 #include <array>
 #include <cstdint>
+#include <type_traits>
 #include <vector>
 
 #include "compat/Bundle.h"
@@ -150,10 +151,24 @@ public:
 	static spd::Ref<Item> randomArmor(int floorSet);
 	static spd::Ref<Item> randomWeapon();
 	static spd::Ref<Item> randomWeapon(int floorSet);
+	template <typename T,
+	          typename std::enable_if<std::is_same<T, int32_t>::value &&
+	                                      !std::is_same<int32_t, int>::value,
+	                                  int>::type = 0>
+	static spd::Ref<Item> randomWeapon(T floorSet) {
+		return randomWeapon(static_cast<int>(floorSet));
+	}
 	static spd::Ref<Item> randomWeapon(bool useDefaults);
 	static spd::Ref<Item> randomWeapon(int floorSet, bool useDefaults);
 	static spd::Ref<Item> randomMissile();
 	static spd::Ref<Item> randomMissile(int floorSet);
+	template <typename T,
+	          typename std::enable_if<std::is_same<T, int32_t>::value &&
+	                                      !std::is_same<int32_t, int>::value,
+	                                  int>::type = 0>
+	static spd::Ref<Item> randomMissile(T floorSet) {
+		return randomMissile(static_cast<int>(floorSet));
+	}
 	static spd::Ref<Item> randomMissile(bool useDefaults);
 	static spd::Ref<Item> randomMissile(int floorSet, bool useDefaults);
 	// `selected` (optional, used by random() so the observer seam does not
