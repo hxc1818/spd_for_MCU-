@@ -3,6 +3,9 @@
 // batched vertex buffer).
 #include "game/com/watabou/noosa/Tilemap.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "game/com/watabou/noosa/Game.h"
 #include "game/com/watabou/noosa/Image.h"
 #include "game/com/watabou/noosa/Renderer.h"
@@ -109,12 +112,61 @@ void Tilemap::draw() {
 
 	const Lighting lit = lighting();
 
+	// Cull cells outside the camera/framebuffer viewport before invoking the
+	// software rasteriser per cell (most of the dungeon map is off-screen).
+	int row0 = 0;
+	int row1 = mapHeight - 1;
+	int col0 = 0;
+	int col1 = mapWidth - 1;
+	if (cellW > 0.0f && cellH > 0.0f) {
+		int clipL = 0;
+		int clipT = 0;
+		int clipR = renderer->width();
+		int clipB = renderer->height();
+		if (!cam->fullScreen) {
+			clipL = std::max(clipL, cam->x);
+			clipT = std::max(clipT, cam->y);
+			clipR = std::min(clipR, cam->x + cam->screenWidth);
+			clipB = std::min(clipB, cam->y + cam->screenHeight);
+		}
+		if (clipL >= clipR || clipT >= clipB) return;
+
+		const Transform2D full = cam->renderTransform().multiply(matrix_);
+		Transform2D inv;
+		if (full.invert(inv)) {
+			float lx[4], ly[4];
+			const float sx0 = static_cast<float>(clipL);
+			const float sy0 = static_cast<float>(clipT);
+			const float sx1 = static_cast<float>(clipR);
+			const float sy1 = static_cast<float>(clipB);
+			inv.transformPoint(sx0, sy0, lx[0], ly[0]);
+			inv.transformPoint(sx1, sy0, lx[1], ly[1]);
+			inv.transformPoint(sx1, sy1, lx[2], ly[2]);
+			inv.transformPoint(sx0, sy1, lx[3], ly[3]);
+			const float minLx = std::min(std::min(lx[0], lx[1]),
+			                             std::min(lx[2], lx[3]));
+			const float maxLx = std::max(std::max(lx[0], lx[1]),
+			                             std::max(lx[2], lx[3]));
+			const float minLy = std::min(std::min(ly[0], ly[1]),
+			                             std::min(ly[2], ly[3]));
+			const float maxLy = std::max(std::max(ly[0], ly[1]),
+			                             std::max(ly[2], ly[3]));
+			col0 = std::max(0, static_cast<int>(std::floor(minLx / cellW)) - 1);
+			col1 = std::min(mapWidth - 1,
+			                static_cast<int>(std::ceil(maxLx / cellW)));
+			row0 = std::max(0, static_cast<int>(std::floor(minLy / cellH)) - 1);
+			row1 = std::min(mapHeight - 1,
+			                static_cast<int>(std::ceil(maxLy / cellH)));
+		}
+	}
+	if (row0 > row1 || col0 > col1) return;
+
 	// Java draws the whole quad set in one call; the software rasteriser has
-	// no batch, so each renderable cell becomes its own textured quad in the
+	// no batch, so each visible cell becomes its own textured quad in the
 	// same row-major order. The model matrix is the tilemap's own transform
 	// composed with the cell offset, exactly like the per-vertex x1/y1.
-	for (int i = 0; i < mapHeight; i++) {
-		for (int j = 0; j < mapWidth; j++) {
+	for (int i = row0; i <= row1; i++) {
+		for (int j = col0; j <= col1; j++) {
 			const int pos = i * mapWidth + j;
 			if (!needsRender(pos)) continue;
 

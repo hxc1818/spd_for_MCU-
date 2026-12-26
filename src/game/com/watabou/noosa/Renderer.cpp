@@ -62,11 +62,115 @@ inline bool insideEdge(float w, bool topLeft) {
 // premultiplied), horizontally first and then vertically, with round-half-up
 // quantization -- the same rounding Color::light uses. Nearest sampling and
 // the final RGB565 conversion (Color::toRgb565) are untouched.
-uint32_t sampleBilinear(const Bitmap& bitmap, float fx, float fy,
-                        bool repeat = false) {
-	const int w = bitmap.width();
-	const int h = bitmap.height();
+inline uint16_t packRgb565(uint32_t argb) {
+	return static_cast<uint16_t>((((argb >> 16) & 0xF8u) << 8) |
+	                             (((argb >> 8) & 0xFCu) << 3) |
+	                             ((argb & 0xF8u) >> 3));
+}
 
+inline int clamp255Fast(int v) {
+	return v < 0 ? 0 : (v > 255 ? 255 : v);
+}
+
+inline float clamp01Fast(float v) {
+	return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+}
+
+inline int toByteFast(float v) {
+	if (v != v) return 0;
+	if (v >= 1.0f) return 255;
+	if (v <= 0.0f) return 0;
+	return static_cast<int>(v * 255.0f + 0.5f);
+}
+
+inline uint32_t lightPixelFast(uint32_t texel, const Lighting& l) {
+	const float tr = static_cast<float>((texel >> 16) & 0xFFu) / 255.0f;
+	const float tg = static_cast<float>((texel >> 8) & 0xFFu) / 255.0f;
+	const float tb = static_cast<float>(texel & 0xFFu) / 255.0f;
+	const float ta = static_cast<float>((texel >> 24) & 0xFFu) / 255.0f;
+
+	const uint32_t r = static_cast<uint32_t>(toByteFast(clamp01Fast(tr * l.rm + l.ra)));
+	const uint32_t g = static_cast<uint32_t>(toByteFast(clamp01Fast(tg * l.gm + l.ga)));
+	const uint32_t b = static_cast<uint32_t>(toByteFast(clamp01Fast(tb * l.bm + l.ba)));
+	const uint32_t a = static_cast<uint32_t>(toByteFast(clamp01Fast(ta * l.am + l.aa)));
+	return (a << 24) | (r << 16) | (g << 8) | b;
+}
+
+inline void writePixelFast(uint16_t& dstSlot, uint32_t argb,
+                           Renderer::BlendMode mode) {
+	const int sa = static_cast<int>((argb >> 24) & 0xFFu);
+	if (sa == 0) return;
+	if (mode == Renderer::BlendMode::Normal && sa == 255) {
+		dstSlot = packRgb565(argb);
+		return;
+	}
+	const uint16_t dst565 = dstSlot;
+	const int r5 = (dst565 >> 11) & 0x1F;
+	const int g6 = (dst565 >> 5) & 0x3F;
+	const int b5 = dst565 & 0x1F;
+	const int dr = (r5 << 3) | (r5 >> 2);
+	const int dg = (g6 << 2) | (g6 >> 4);
+	const int db = (b5 << 3) | (b5 >> 2);
+
+	const int sr = static_cast<int>((argb >> 16) & 0xFFu);
+	const int sg = static_cast<int>((argb >> 8) & 0xFFu);
+	const int sb = static_cast<int>(argb & 0xFFu);
+
+	if (mode == Renderer::BlendMode::Normal) {
+		const int ia = 255 - sa;
+		const uint32_t r = static_cast<uint32_t>((sr * sa + dr * ia + 127) / 255);
+		const uint32_t g = static_cast<uint32_t>((sg * sa + dg * ia + 127) / 255);
+		const uint32_t b = static_cast<uint32_t>((sb * sa + db * ia + 127) / 255);
+		dstSlot = packRgb565(0xFF000000u | (r << 16) | (g << 8) | b);
+	} else {
+		const uint32_t r = static_cast<uint32_t>(std::min(255, (sr * sa + 127) / 255 + dr));
+		const uint32_t g = static_cast<uint32_t>(std::min(255, (sg * sa + 127) / 255 + dg));
+		const uint32_t b = static_cast<uint32_t>(std::min(255, (sb * sa + 127) / 255 + db));
+		dstSlot = packRgb565(0xFF000000u | (r << 16) | (g << 8) | b);
+	}
+}
+
+inline uint32_t fetchTexel(const uint32_t* pixels, int w, int h, int sx, int sy) {
+	if (sx < 0 || sy < 0 || sx >= w || sy >= h) return 0u;
+	return pixels[static_cast<size_t>(sy) * static_cast<size_t>(w) +
+	              static_cast<size_t>(sx)];
+}
+
+inline uint32_t bilinearLerpColor(uint32_t c00, uint32_t c10,
+                                  uint32_t c01, uint32_t c11,
+                                  float tx, float ty) {
+	const auto lerp = [tx, ty](int a00, int a10, int a01, int a11) {
+		const float top = static_cast<float>(a00) +
+		                  (static_cast<float>(a10) - static_cast<float>(a00)) * tx;
+		const float bottom = static_cast<float>(a01) +
+		                     (static_cast<float>(a11) - static_cast<float>(a01)) * tx;
+		return clamp255Fast(static_cast<int>(top + (bottom - top) * ty + 0.5f));
+	};
+	const uint32_t r = static_cast<uint32_t>(lerp(
+	    static_cast<int>((c00 >> 16) & 0xFFu),
+	    static_cast<int>((c10 >> 16) & 0xFFu),
+	    static_cast<int>((c01 >> 16) & 0xFFu),
+	    static_cast<int>((c11 >> 16) & 0xFFu)));
+	const uint32_t g = static_cast<uint32_t>(lerp(
+	    static_cast<int>((c00 >> 8) & 0xFFu),
+	    static_cast<int>((c10 >> 8) & 0xFFu),
+	    static_cast<int>((c01 >> 8) & 0xFFu),
+	    static_cast<int>((c11 >> 8) & 0xFFu)));
+	const uint32_t b = static_cast<uint32_t>(lerp(
+	    static_cast<int>(c00 & 0xFFu),
+	    static_cast<int>(c10 & 0xFFu),
+	    static_cast<int>(c01 & 0xFFu),
+	    static_cast<int>(c11 & 0xFFu)));
+	const uint32_t a = static_cast<uint32_t>(lerp(
+	    static_cast<int>((c00 >> 24) & 0xFFu),
+	    static_cast<int>((c10 >> 24) & 0xFFu),
+	    static_cast<int>((c01 >> 24) & 0xFFu),
+	    static_cast<int>((c11 >> 24) & 0xFFu)));
+	return (a << 24) | (r << 16) | (g << 8) | b;
+}
+
+uint32_t sampleBilinear(const uint32_t* pixels, int w, int h,
+                        float fx, float fy, bool repeat = false) {
 	const float x = fx - 0.5f;
 	const float y = fy - 0.5f;
 	const int xi = static_cast<int>(std::floor(x));
@@ -81,32 +185,17 @@ uint32_t sampleBilinear(const Bitmap& bitmap, float fx, float fy,
 		}
 		return std::min(std::max(c, 0), size - 1);
 	};
-	const int x0 = wrapCoord(xi, w);
-	const int x1 = wrapCoord(xi + 1, w);
-	const int y0 = wrapCoord(yi, h);
-	const int y1 = wrapCoord(yi + 1, h);
+	const int tx0 = wrapCoord(xi, w);
+	const int tx1 = wrapCoord(xi + 1, w);
+	const int ty0 = wrapCoord(yi, h);
+	const int ty1 = wrapCoord(yi + 1, h);
 
-	const uint32_t c00 = bitmap.get(x0, y0);
-	const uint32_t c10 = bitmap.get(x1, y0);
-	const uint32_t c01 = bitmap.get(x0, y1);
-	const uint32_t c11 = bitmap.get(x1, y1);
-
-	const auto lerp = [tx, ty](int a00, int a10, int a01, int a11) {
-		const float top = static_cast<float>(a00) +
-		                  (static_cast<float>(a10) - static_cast<float>(a00)) * tx;
-		const float bottom = static_cast<float>(a01) +
-		                     (static_cast<float>(a11) - static_cast<float>(a01)) * tx;
-		return static_cast<int>(top + (bottom - top) * ty + 0.5f);
-	};
-
-	return Color::rgba(
-	    lerp(Color::red(c00), Color::red(c10), Color::red(c01), Color::red(c11)),
-	    lerp(Color::green(c00), Color::green(c10), Color::green(c01),
-	         Color::green(c11)),
-	    lerp(Color::blue(c00), Color::blue(c10), Color::blue(c01),
-	         Color::blue(c11)),
-	    lerp(Color::alpha(c00), Color::alpha(c10), Color::alpha(c01),
-	         Color::alpha(c11)));
+	return bilinearLerpColor(
+	    fetchTexel(pixels, w, h, tx0, ty0),
+	    fetchTexel(pixels, w, h, tx1, ty0),
+	    fetchTexel(pixels, w, h, tx0, ty1),
+	    fetchTexel(pixels, w, h, tx1, ty1),
+	    tx, ty);
 }
 
 }  // namespace
@@ -253,46 +342,170 @@ void Renderer::drawTexture(const Texture& texture, const utils::RectF& frame,
 	// TextureCache.createGradient()/create(); everything else stays NEAREST.
 	const bool linear = texture.filter() == Texture::Filter::LINEAR;
 	const bool repeat = texture.wrap() == Texture::Wrap::REPEAT;
+	const bool identityLight =
+	    lighting.rm == 1.0f && lighting.gm == 1.0f &&
+	    lighting.bm == 1.0f && lighting.am == 1.0f &&
+	    lighting.ra == 0.0f && lighting.ga == 0.0f &&
+	    lighting.ba == 0.0f && lighting.aa == 0.0f;
+	const uint32_t* const texPixels = bitmap.data();
+	const int bw = bitmap.width();
+	const int bh = bitmap.height();
+	const float invQuadW = 1.0f / quadW;
+	const float invQuadH = 1.0f / quadH;
+	uint16_t* const fbData = fb_.data();
+	const BlendMode mode = blendMode_;
+
+	if (inv.b == 0.0f && inv.c == 0.0f) {
+		// Axis-aligned fast path (bit-exact with the general path below).
+		for (int py = y0; py < y1; py++) {
+			const float ly = inv.d * (static_cast<float>(py) + 0.5f) + inv.f;
+			if (ly < 0.0f || ly >= quadH) continue;
+
+			const float v = ly * invQuadH;
+			const float fy =
+			    (v0 + (flipVertical ? (1.0f - v) : v) * dv) * texH;
+			uint16_t* const dstRow =
+			    fbData + static_cast<size_t>(py) * static_cast<size_t>(width_);
+
+			if (!linear) {
+				int sy = 0;
+				if (!repeat) {
+					if (!(fy >= 0.0f && fy < texH)) continue;
+					sy = static_cast<int>(fy);
+				} else {
+					sy = static_cast<int>(std::floor(fy));
+					if (bh > 0) {
+						sy %= bh;
+						if (sy < 0) sy += bh;
+					}
+					if (sy < 0 || sy >= bh) continue;
+				}
+				const uint32_t* const srcRow =
+				    texPixels + static_cast<size_t>(sy) * static_cast<size_t>(bw);
+
+				for (int px = x0; px < x1; px++) {
+					const float lx =
+					    inv.a * (static_cast<float>(px) + 0.5f) + inv.e;
+					if (lx < 0.0f || lx >= quadW) continue;
+
+					const float u = lx * invQuadW;
+					const float fx =
+					    (u0 + (flipHorizontal ? (1.0f - u) : u) * du) * texW;
+					int sx = 0;
+					if (!repeat) {
+						if (!(fx >= 0.0f && fx < texW)) continue;
+						sx = static_cast<int>(fx);
+					} else {
+						sx = static_cast<int>(std::floor(fx));
+						if (bw > 0) {
+							sx %= bw;
+							if (sx < 0) sx += bw;
+						}
+						if (sx < 0 || sx >= bw) continue;
+					}
+
+					const uint32_t texel = srcRow[static_cast<size_t>(sx)];
+					if ((texel >> 24) == 0u) continue;
+					const uint32_t lit =
+					    identityLight ? texel : lightPixelFast(texel, lighting);
+					writePixelFast(dstRow[static_cast<size_t>(px)], lit, mode);
+				}
+			} else {
+				const float yf = fy - 0.5f;
+				const int yi = static_cast<int>(std::floor(yf));
+				const float ty = yf - static_cast<float>(yi);
+				int ty0 = yi;
+				int ty1 = yi + 1;
+				if (repeat && bh > 0) {
+					ty0 %= bh;
+					if (ty0 < 0) ty0 += bh;
+					ty1 %= bh;
+					if (ty1 < 0) ty1 += bh;
+				} else {
+					ty0 = std::min(std::max(ty0, 0), bh - 1);
+					ty1 = std::min(std::max(ty1, 0), bh - 1);
+				}
+				const uint32_t* const srcRow0 =
+				    texPixels + static_cast<size_t>(ty0) * static_cast<size_t>(bw);
+				const uint32_t* const srcRow1 =
+				    texPixels + static_cast<size_t>(ty1) * static_cast<size_t>(bw);
+
+				for (int px = x0; px < x1; px++) {
+					const float lx =
+					    inv.a * (static_cast<float>(px) + 0.5f) + inv.e;
+					if (lx < 0.0f || lx >= quadW) continue;
+
+					const float u = lx * invQuadW;
+					const float fx =
+					    (u0 + (flipHorizontal ? (1.0f - u) : u) * du) * texW;
+					const float xf = fx - 0.5f;
+					const int xi = static_cast<int>(std::floor(xf));
+					const float tx = xf - static_cast<float>(xi);
+					int tx0 = xi;
+					int tx1 = xi + 1;
+					if (repeat && bw > 0) {
+						tx0 %= bw;
+						if (tx0 < 0) tx0 += bw;
+						tx1 %= bw;
+						if (tx1 < 0) tx1 += bw;
+					} else {
+						tx0 = std::min(std::max(tx0, 0), bw - 1);
+						tx1 = std::min(std::max(tx1, 0), bw - 1);
+					}
+					const uint32_t texel = bilinearLerpColor(
+					    srcRow0[static_cast<size_t>(tx0)],
+					    srcRow0[static_cast<size_t>(tx1)],
+					    srcRow1[static_cast<size_t>(tx0)],
+					    srcRow1[static_cast<size_t>(tx1)],
+					    tx, ty);
+					if ((texel >> 24) == 0u) continue;
+					const uint32_t lit =
+					    identityLight ? texel : lightPixelFast(texel, lighting);
+					writePixelFast(dstRow[static_cast<size_t>(px)], lit, mode);
+				}
+			}
+		}
+		return;
+	}
 
 	for (int py = y0; py < y1; py++) {
+		uint16_t* const dstRow =
+		    fbData + static_cast<size_t>(py) * static_cast<size_t>(width_);
 		for (int px = x0; px < x1; px++) {
 			float lx = 0, ly = 0;
 			inv.transformPoint(static_cast<float>(px) + 0.5f,
 			                   static_cast<float>(py) + 0.5f, lx, ly);
 			if (lx < 0.0f || ly < 0.0f || lx >= quadW || ly >= quadH) continue;
 
-			const float u = lx / quadW;
-			const float v = ly / quadH;
+			const float u = lx * invQuadW;
+			const float v = ly * invQuadH;
 
 			const float fx = (u0 + (flipHorizontal ? (1.0f - u) : u) * du) * texW;
 			const float fy = (v0 + (flipVertical ? (1.0f - v) : v) * dv) * texH;
 
 			uint32_t texel = 0;
 			if (linear) {
-				texel = sampleBilinear(bitmap, fx, fy, repeat);
+				texel = sampleBilinear(texPixels, bw, bh, fx, fy, repeat);
 			} else {
 				int sx = static_cast<int>(std::floor(fx));
 				int sy = static_cast<int>(std::floor(fy));
 				if (repeat) {
-					const int w = bitmap.width();
-					const int h = bitmap.height();
-					if (w > 0) {
-						sx %= w;
-						if (sx < 0) sx += w;
+					if (bw > 0) {
+						sx %= bw;
+						if (sx < 0) sx += bw;
 					}
-					if (h > 0) {
-						sy %= h;
-						if (sy < 0) sy += h;
+					if (bh > 0) {
+						sy %= bh;
+						if (sy < 0) sy += bh;
 					}
 				}
-				texel = bitmap.get(sx, sy);
+				texel = fetchTexel(texPixels, bw, bh, sx, sy);
 			}
-			if (Color::alpha(texel) == 0) continue;
+			if ((texel >> 24) == 0u) continue;
 
-			const uint32_t lit = Color::light(texel,
-			                                 lighting.rm, lighting.gm, lighting.bm, lighting.am,
-			                                 lighting.ra, lighting.ga, lighting.ba, lighting.aa);
-			blendPixel(px, py, lit);
+			const uint32_t lit =
+			    identityLight ? texel : lightPixelFast(texel, lighting);
+			writePixelFast(dstRow[static_cast<size_t>(px)], lit, mode);
 		}
 	}
 }
@@ -315,6 +528,9 @@ void Renderer::drawTriangles(const Texture& texture,
 	// Same filter flag as the quad path (Flare's gradient fan is the main
 	// LINEAR user here).
 	const bool linear = texture.filter() == Texture::Filter::LINEAR;
+	const uint32_t* const texPixels = bitmap.data();
+	const int bw = bitmap.width();
+	const int bh = bitmap.height();
 
 	// Float copies of the scissor bounds: the bbox is clamped in float space
 	// before it is cast to int (same reasoning as drawTexture). Also clip to
@@ -437,8 +653,9 @@ void Renderer::drawTriangles(const Texture& texture,
 				if (!(u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f)) continue;
 
 				const uint32_t texel =
-				    linear ? sampleBilinear(bitmap, u * texW, v * texH)
-				           : bitmap.get(static_cast<int>(u * texW),
+				    linear ? sampleBilinear(texPixels, bw, bh, u * texW, v * texH)
+				           : fetchTexel(texPixels, bw, bh,
+				                        static_cast<int>(u * texW),
 				                        static_cast<int>(v * texH));
 				if (Color::alpha(texel) == 0) continue;
 

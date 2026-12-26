@@ -76,8 +76,27 @@ int GameMain::runHeadlessFrames(int maxFrames, int w, int h) {
 		}
 	}
 
+	const bool realTimeLoop =
+	    !spd::debug::Replay::active() && maxFrames == INT_MAX &&
+	    std::strcmp(hal_backend_name(), "stub") != 0;
+	uint64_t prevMs = realTimeLoop ? hal_time_ms() : 0u;
+
 	int rendered = 0;
 	while (rendered < maxFrames) {
+		if (realTimeLoop) {
+			const uint64_t nowMs = hal_time_ms();
+			if (rendered == 0) {
+				game.setFrameDelta(1.0f / 60.0f);
+			} else {
+				const uint64_t diffMs =
+				    (nowMs >= prevMs) ? (nowMs - prevMs) : 0u;
+				float dt = static_cast<float>(diffMs) / 1000.0f;
+				if (dt < 0.001f) dt = 0.001f;
+				if (dt > 0.2f) dt = 0.2f;
+				game.setFrameDelta(dt);
+			}
+			prevMs = nowMs;
+		}
 		// Inject this frame's scripted input before the game's update runs, and
 		// run end-of-frame captures after it was drawn (Replay.h).
 		spd::debug::Replay::onFrameStart(rendered);
