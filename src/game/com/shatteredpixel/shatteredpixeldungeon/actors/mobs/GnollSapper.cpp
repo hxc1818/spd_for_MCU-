@@ -377,7 +377,7 @@ bool GnollSapper::Hunting::act(bool enemyInFOV, bool justAlerted) {
 }
 
 // Java: public class Wandering extends Mob.Wandering (:230-235)
-int32_t GnollSapper::Wandering::randomDestination() {
+int GnollSapper::Wandering::randomDestination() {
 	return sapper_.spawnPos;
 }
 

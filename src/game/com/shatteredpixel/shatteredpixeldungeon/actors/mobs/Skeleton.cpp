@@ -219,7 +219,7 @@ void Skeleton::die() {
 		// (:125) -- Java evaluates the left drRoll() first; sequence them.
 		const int32_t dr1 = ch->drRoll();
 		const int32_t dr2 = ch->drRoll();
-		damage = std::max(0, damage - (dr1 + dr2));
+		damage = std::max<int32_t>(0, damage - (dr1 + dr2));
 
 		// Java: ch.damage( damage, this ); (:126)
 		ch->damage(damage, Char::DamageSource(*this));

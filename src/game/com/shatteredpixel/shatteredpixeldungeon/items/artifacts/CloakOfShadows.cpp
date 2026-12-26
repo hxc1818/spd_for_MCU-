@@ -90,9 +90,9 @@ CloakOfShadows::CloakOfShadows() {
 	exp = 0;
 	levelCap = 10;
 
-	charge_ = std::min(level() + 3, 10);
+	charge_ = std::min<int32_t>(level() + 3, 10);
 	partialCharge = 0.0f;
-	chargeCap = std::min(level() + 3, 10);
+	chargeCap = std::min<int32_t>(level() + 3, 10);
 
 	defaultAction_ = spd::String(AC_STEALTH);
 

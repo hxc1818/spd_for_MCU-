@@ -109,7 +109,7 @@ public:
 	public:
 		explicit Wandering(GnollGuard& g) : Mob::Wandering(g), guard_(g) {}
 
-		int32_t randomDestination() override;
+		int randomDestination() override;
 
 	private:
 		GnollGuard& guard_;

@@ -593,7 +593,7 @@ int Wand::buffedLvl() {
 
 // Java (:428-431).
 void Wand::updateLevel() {
-	maxCharges = std::min(initialCharges() + level(), 10);
+	maxCharges = std::min<int32_t>(initialCharges() + level(), 10);
 	curCharges = std::min(curCharges, maxCharges);
 }
 

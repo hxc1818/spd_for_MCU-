@@ -119,7 +119,7 @@ public:
 	public:
 		explicit Wandering(GnollSapper& s) : Mob::Wandering(s), sapper_(s) {}
 
-		int32_t randomDestination() override;
+		int randomDestination() override;
 
 	private:
 		GnollSapper& sapper_;

@@ -617,7 +617,7 @@ int Ring::getBuffedBonus(actors::Char& target, const char* ringBuffClassName) {
 // Java (:388-395).
 int Ring::soloBonus() {
 	if (cursed) {
-		return std::min(0, level() - 2);
+		return std::min<int32_t>(0, level() - 2);
 	}
 	return level() + 1;
 }

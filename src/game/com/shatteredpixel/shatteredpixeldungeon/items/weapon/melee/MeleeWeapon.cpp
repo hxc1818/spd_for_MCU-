@@ -924,9 +924,9 @@ int MeleeWeapon::Charger::chargeCap() {
 			"NPE'd at Dungeon.hero.subClass, MeleeWeapon.java:484)");
 	}
 	if (Dungeon::hero->subClass == actors::hero::HeroSubClass::CHAMPION) {
-		return std::min(10, 4 + (Dungeon::hero->lvl - 1) / 3);
+		return std::min<int32_t>(10, 4 + (Dungeon::hero->lvl - 1) / 3);
 	}
-	return std::min(8, 2 + (Dungeon::hero->lvl - 1) / 3);
+	return std::min<int32_t>(8, 2 + (Dungeon::hero->lvl - 1) / 3);
 }
 
 // Java (:491-504).

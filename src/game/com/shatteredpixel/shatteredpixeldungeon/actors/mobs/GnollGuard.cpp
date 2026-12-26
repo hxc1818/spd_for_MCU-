@@ -245,7 +245,7 @@ void GnollGuard::restoreFromBundle(spd::Bundle& bundle) {
 }
 
 // Java: public class Wandering extends Mob.Wandering (:153-162)
-int32_t GnollGuard::Wandering::randomDestination() {
+int GnollGuard::Wandering::randomDestination() {
 	if (guard_.hasSapper()) {
 		const spd::Ref<Actor> sapper = Actor::findById(guard_.sapperID);
 		if (!sapper) {

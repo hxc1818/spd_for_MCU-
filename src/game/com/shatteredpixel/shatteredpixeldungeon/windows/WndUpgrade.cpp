@@ -460,9 +460,9 @@ WndUpgrade::WndUpgrade(spd::Ref<items::Item> upgrader,
 		    levelFrom + (staff != nullptr ? 1 : 0);
 		bottom = fillFields(
 		    messages::Messages::get(&WND_UPGRADE, "charges").str(),
-		    std::to_string(std::min(
+		    std::to_string(std::min<int32_t>(
 		        10, wandPtr->initialCharges() + chargeboost)),
-		    std::to_string(std::min(
+		    std::to_string(std::min<int32_t>(
 		        10, wandPtr->initialCharges() + chargeboost + 1)),
 		    bottom);
 	}
