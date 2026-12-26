@@ -59,6 +59,9 @@ const messages::MessageClass kWndSadGhostWindowClass{
 const messages::MessageClass kWndSadGhostClass{
 	"com.shatteredpixel.shatteredpixeldungeon.windows.WndSadGhost",
 	&kWndSadGhostWindowClass};
+const messages::MessageClass kHeroMsgClass{
+	"com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero",
+	&kWndSadGhostObjectClass};
 
 class TrinketItemButton : public ui::ItemButton {
 public:
@@ -116,7 +119,7 @@ public:
 						                     Dungeon::hero->pos)) {
 							utils::GLog::p(messages::Messages::capitalize(
 								messages::Messages::get(
-									Dungeon::hero->messageClass(),
+									&kHeroMsgClass,
 									"you_now_have", result->name())));
 						} else if (Dungeon::level != nullptr) {
 							Dungeon::level->drop(result, Dungeon::hero->pos);
