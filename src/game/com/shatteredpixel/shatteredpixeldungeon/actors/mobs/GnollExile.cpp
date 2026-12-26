@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -298,8 +299,8 @@ bool GnollExile::Passive::act(bool enemyInFOV, bool justAlerted) {
 	           "GnollExile::Passive::act(): fieldOfView") &&
 	    heroFovAt(level, exile_.pos, "GnollExile::Passive::act(): heroFOV")) {
 		if (exile_.seenNotifyCooldown <= 0) {
-			// SEAM: GLog.p(Messages.get(GnollExile.class, "seen_passive"));
-			// -- unported notification text, no game-state effect.
+			utils::GLog::p(messages::Messages::get(gnollExileMessageClass(),
+			                                       "seen_passive"));
 		}
 		exile_.seenNotifyCooldown = 30;
 	} else {
@@ -309,7 +310,8 @@ bool GnollExile::Passive::act(bool enemyInFOV, bool justAlerted) {
 	if (enemyInFOV && justAlerted) {
 		if (heroFovAt(level, exile_.pos,
 		              "GnollExile::Passive::act(): heroFOV")) {
-			// SEAM: GLog.w(Messages.get(GnollExile.class, "seen_aggro"));
+			utils::GLog::w(messages::Messages::get(gnollExileMessageClass(),
+			                                       "seen_aggro"));
 		}
 		return noticeEnemy();
 	}
@@ -319,7 +321,8 @@ bool GnollExile::Passive::act(bool enemyInFOV, bool justAlerted) {
 
 // Java: private class Wandering extends Mob.Wandering (:198-204)
 bool GnollExile::Wandering::noticeEnemy() {
-	// SEAM: GLog.w(Messages.get(GnollExile.class, "seen_aggro"));
+	utils::GLog::w(
+		messages::Messages::get(gnollExileMessageClass(), "seen_aggro"));
 	return Mob::Wandering::noticeEnemy();
 }
 

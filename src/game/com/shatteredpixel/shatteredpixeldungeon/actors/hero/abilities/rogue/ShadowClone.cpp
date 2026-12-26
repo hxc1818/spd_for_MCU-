@@ -21,6 +21,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/CharSprite.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -100,6 +101,29 @@ void addMob(const spd::Ref<mobs::Mob>& mob) {
 	levels::Level& level = levelFor("ShadowClone::activate");
 	level.mobs.add(mob);
 	Actor::add(mob);
+}
+
+const messages::MessageClass* shadowAllyMessageClass() {
+	static const messages::MessageClass kObjectClass{"java.lang.Object",
+	                                                 nullptr};
+	static const messages::MessageClass kActorClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Actor",
+		&kObjectClass};
+	static const messages::MessageClass kCharClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.Char", &kActorClass};
+	static const messages::MessageClass kMobClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob",
+		&kCharClass};
+	static const messages::MessageClass kNpcClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC",
+		&kMobClass};
+	static const messages::MessageClass kDirectableClass{
+		"com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs."
+		"DirectableAlly",
+		&kNpcClass};
+	static const messages::MessageClass kShadowAllyClass{kShadowAllyName,
+	                                                     &kDirectableClass};
+	return &kShadowAllyClass;
 }
 
 }  // namespace
@@ -297,24 +321,30 @@ void ShadowAlly::appear(Char& ch, int32_t targetPos) {
 	// Java: if (ch.pos == pos) ch.sprite.place(pos); -- skipped.
 }
 
-// Java DirectableAlly.defendPos, GLog line skipped.
+// Java DirectableAlly.defendPos.
 void ShadowAlly::defendPos(int32_t cell) {
+	utils::GLog::i(
+		messages::Messages::get(shadowAllyMessageClass(), "direct_defend"));
 	defendingPos = cell;
 	movingToDefendPos = true;
 	aggro(nullptr);
 	state = WANDERING;
 }
 
-// Java DirectableAlly.followHero, GLog line skipped.
+// Java DirectableAlly.followHero.
 void ShadowAlly::followHero() {
+	utils::GLog::i(
+		messages::Messages::get(shadowAllyMessageClass(), "direct_follow"));
 	defendingPos = -1;
 	movingToDefendPos = false;
 	aggro(nullptr);
 	state = WANDERING;
 }
 
-// Java DirectableAlly.targetChar, GLog line skipped.
+// Java DirectableAlly.targetChar.
 void ShadowAlly::targetChar(Char* ch) {
+	utils::GLog::i(
+		messages::Messages::get(shadowAllyMessageClass(), "direct_attack"));
 	defendingPos = -1;
 	movingToDefendPos = false;
 	aggro(ch);
@@ -432,8 +462,12 @@ void ShadowClone::activate(items::armor::ClassArmor& armor, Hero& hero,
 			buffs::Invisibility::dispel();
 			hero.spendAndNext(Actor::TICK);
 		} else {
-			// Java: GLog.w(Messages.get(SpiritHawk.class, "no_space")); --
-			// unported log.
+			static const messages::MessageClass kSpiritHawkClass{
+				"com.shatteredpixel.shatteredpixeldungeon.actors.hero."
+				"abilities.huntress.SpiritHawk",
+				nullptr};
+			utils::GLog::w(
+				messages::Messages::get(&kSpiritHawkClass, "no_space"));
 		}
 	}
 }

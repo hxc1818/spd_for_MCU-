@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -297,7 +298,7 @@ void WallOfLight::onCast(items::artifacts::HolyTome& tome, Hero& hero) {
 		requireLevel("WallOfLight::onCast").blobs.get(lightWallClass());
 	if (wall != nullptr && wall->volume > 0) {
 		wall->fullyClear();
-		// GLog.i(Messages.get(this, "early_end")) -- the message log.
+		utils::GLog::i(messages::Messages::get(messageClass(), "early_end"));
 		return;
 	}
 	TargetedClericSpell::onCast(tome, hero);
@@ -315,7 +316,8 @@ void WallOfLight::onTargetSelected(items::artifacts::HolyTome& tome,
 	levels::Level& level = requireLevel("WallOfLight::onTargetSelected");
 
 	if (cell == hero.pos) {
-		// GLog.w(Messages.get(this, "invalid_target")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "invalid_target"));
 		return;
 	}
 
@@ -412,7 +414,8 @@ void WallOfLight::onTargetSelected(items::artifacts::HolyTome& tome,
 	    boolAt(level.solid, hero.pos + circle8At((closestIdx + 7) % 8,
 	                                            "WallOfLight::onTargetSelected"),
 	           "WallOfLight::onTargetSelected")) {
-		// GLog.w(Messages.get(this, "invalid_target")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "invalid_target"));
 		return;
 	}
 

@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -125,13 +126,14 @@ void LayOnHands::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 
 	if (requireLevel("LayOnHands::onTargetSelected").distance(hero.pos, cell) >
 	    1) {
-		// GLog.w(Messages.get(this, "invalid_target")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "invalid_target"));
 		return;
 	}
 
 	Char* const ch = Actor::findChar(cell);
 	if (ch == nullptr) {
-		// GLog.w(Messages.get(this, "no_target")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		return;
 	}
 

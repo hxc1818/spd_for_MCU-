@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BuffIndicator.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -197,7 +198,7 @@ void ShieldOfLight::onTargetSelected(items::artifacts::HolyTome& tome,
 	if (ch == nullptr || ch->alignment == Char::Alignment::ALLY ||
 	    !boolAt(Dungeon::level->heroFOV, cell,
 	            "ShieldOfLight::onTargetSelected")) {
-		// GLog.w(Messages.get(this, "no_target")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		return;
 	}
 

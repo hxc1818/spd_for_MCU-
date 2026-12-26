@@ -25,7 +25,9 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Terrain.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/scenes/GameScene.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 #include "game/com/watabou/utils/PathFinder.h"
 #include "game/com/watabou/utils/Random.h"
@@ -422,7 +424,8 @@ void HallowedGround::onTargetSelected(items::artifacts::HolyTome& tome,
 
 	if (boolAt(level.solid, cell, "HallowedGround::onTargetSelected") ||
 	    !boolAt(level.heroFOV, cell, "HallowedGround::onTargetSelected")) {
-		// GLog.w(Messages.get(this, "invalid_target")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "invalid_target"));
 		return;
 	}
 

@@ -14,6 +14,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/GnollGuardSprite.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -167,8 +168,8 @@ int32_t GnollGuard::attackProc(Char* enemy, int32_t damage) {
 	if (enemy == Dungeon::heroChar() &&
 	    !levelOrThrow("GnollGuard::attackProc()").adjacent(pos, enemy->pos) &&
 	    dmg > 12) {
-		// SEAM: GLog.n(Messages.get(this, "spear_warn")); -- notification
-		// text, no game-state effect.
+		utils::GLog::n(
+			messages::Messages::get(gnollGuardMessageClass(), "spear_warn"));
 	}
 	return dmg;
 }

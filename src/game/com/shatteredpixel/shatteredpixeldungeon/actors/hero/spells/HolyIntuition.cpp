@@ -7,6 +7,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Talent.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/Item.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -73,9 +75,9 @@ void HolyIntuition::onItemSelected(items::artifacts::HolyTome& tome,
 	item->cursedKnown = true;
 
 	if (item->cursed) {
-		// GLog.w(Messages.get(this, "cursed")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "cursed"));
 	} else {
-		// GLog.i(Messages.get(this, "uncursed")) -- the message log.
+		utils::GLog::i(messages::Messages::get(messageClass(), "uncursed"));
 	}
 
 	hero.spend(1.0f);

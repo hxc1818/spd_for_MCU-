@@ -22,6 +22,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/PathFinder.h"
 
 namespace spd {
@@ -232,7 +233,7 @@ void BeamingRay::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	int32_t telePos = targetCell;
 
 	if (!level.insideMap(telePos)) {
-		// GLog.w(Messages.get(this, "no_space")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_space"));
 		return;
 	}
 
@@ -258,7 +259,7 @@ void BeamingRay::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	}
 
 	if (telePos == -1) {
-		// GLog.w(Messages.get(this, "no_space")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_space"));
 		return;
 	}
 
@@ -267,7 +268,8 @@ void BeamingRay::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 		range /= 2;
 	}
 	if (level.distance(ally->pos, telePos) > range) {
-		// GLog.w(Messages.get(this, "out_of_range")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "out_of_range"));
 		return;
 	}
 

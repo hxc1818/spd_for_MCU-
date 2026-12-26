@@ -20,6 +20,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -156,7 +157,7 @@ void Smite::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 
 	Char* const enemy = Actor::findChar(cell);
 	if (enemy == nullptr || enemy == &hero) {
-		// GLog.w(Messages.get(this, "no_target")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		return;
 	}
 
@@ -173,7 +174,8 @@ void Smite::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	if (hero.isCharmedBy(*enemy) ||
 	    !boolAt(Dungeon::level->heroFOV, cell, "Smite::onTargetSelected") ||
 	    !hero.canAttack(enemy)) {
-		// GLog.w(Messages.get(this, "invalid_enemy")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "invalid_enemy"));
 		tracker->detach();
 		return;
 	}

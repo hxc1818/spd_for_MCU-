@@ -18,6 +18,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -103,8 +104,7 @@ bool CorpseDust::isIdentified() {
 // Java (:65-73).
 bool CorpseDust::doPickUp(actors::hero::Hero* hero, int32_t pos) {
 	if (Item::doPickUp(hero, pos)) {
-		// Java: GLog.n( Messages.get( this, "chill" ) ); -- the message log
-		// is unported.
+		utils::GLog::n(messages::Messages::get(messageClass(), "chill"));
 		if (hero == nullptr) {
 			spd::throwJavaException(
 				"NullPointerException",

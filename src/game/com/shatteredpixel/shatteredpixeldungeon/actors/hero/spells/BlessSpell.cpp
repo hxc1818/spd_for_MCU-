@@ -16,6 +16,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/spells/GuidingLight.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 
 namespace spd {
 namespace game {
@@ -126,7 +128,7 @@ void BlessSpell::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	inFov = fov[static_cast<size_t>(cell)] != 0;
 
 	if (ch == nullptr || !inFov) {
-		// GLog.w(Messages.get(this, "no_target")) -- the message log.
+		utils::GLog::w(messages::Messages::get(messageClass(), "no_target"));
 		return;
 	}
 

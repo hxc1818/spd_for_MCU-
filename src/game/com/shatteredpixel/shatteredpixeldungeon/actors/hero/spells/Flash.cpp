@@ -13,6 +13,8 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/scrolls/ScrollOfTeleportation.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/levels/Level.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/BArray.h"
 
 namespace spd {
@@ -104,7 +106,8 @@ void Flash::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	     !boolAt(level.visited, cell, "Flash::onTargetSelected(visited)")) ||
 	    level.distance(hero.pos, cell) >
 		    2 + hero.pointsInTalent(Talent::FLASH)) {
-		// GLog.w(Messages.get(this, "invalid_target")) -- the message log.
+		utils::GLog::w(
+			messages::Messages::get(messageClass(), "invalid_target"));
 		return;
 	}
 

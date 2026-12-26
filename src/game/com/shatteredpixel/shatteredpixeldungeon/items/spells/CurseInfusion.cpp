@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "compat/compat.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/Badges.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/actors/hero/Hero.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/armor/Armor.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/wands/Wand.h"
@@ -104,10 +105,8 @@ void CurseInfusion::onItemSelected(Item& item) {
 		}
 		curUser->updateHT(false);
 	}
-	// Badges.validateItemLevelAquired(item) -- an achievement hook, skipped
-	// (the ScrollOfUpgrade policy).
-	// Item.updateQuickslot() -- a UI refresh (ported; it flags GameScene's
-	// item-display update) with no scene here.
+	Badges::validateItemLevelAquired(item);
+	Item::updateQuickslot();
 }
 
 // Java (:94-98).

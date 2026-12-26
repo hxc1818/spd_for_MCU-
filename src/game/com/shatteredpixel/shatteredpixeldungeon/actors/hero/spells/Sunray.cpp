@@ -19,6 +19,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/items/artifacts/HolyTome.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/mechanics/Ballistica.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/messages/Messages.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/utils/GLog.h"
 #include "game/com/watabou/utils/Random.h"
 
 namespace spd {
@@ -171,7 +172,10 @@ void Sunray::onTargetSelected(items::artifacts::HolyTome& tome, Hero& hero,
 	const int32_t aimCell = collisionCell(aim, "Sunray::onTargetSelected");
 
 	if (Actor::findChar(aimCell) == &hero) {
-		// GLog.i(Messages.get(Wand.class, "self_target")) -- the message log.
+		static const messages::MessageClass kWandClass{
+			"com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand",
+			nullptr};
+		utils::GLog::i(messages::Messages::get(&kWandClass, "self_target"));
 		return;
 	}
 
