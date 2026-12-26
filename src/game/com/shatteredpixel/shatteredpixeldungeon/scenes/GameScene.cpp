@@ -674,7 +674,7 @@ void GameScene::showPromptToast(const std::string& text) {
 	};
 	auto toast = spd::makeRef<PromptToast>(text);
 	toast->init();
-	toast->camera_ = uiCamera;
+	toast->camera_ = uiCamera.get();
 	toast->setPos(
 	    (static_cast<float>(uiCamera->width) - toast->width()) / 2.0f,
 	    static_cast<float>(uiCamera->height) - 60.0f);
