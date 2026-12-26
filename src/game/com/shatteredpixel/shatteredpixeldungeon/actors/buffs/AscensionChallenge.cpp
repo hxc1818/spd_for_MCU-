@@ -361,12 +361,12 @@ void AscensionChallenge::processEnemyKill(Char& enemy) {
 	if (!chal->stacksLowered) {
 		chal->stacksLowered = true;
 		utils::GLog::p(
-			messages::Messages::get(staticMessageClass(), "weaken"));
+			messages::Messages::get(chal->messageClass(), "weaken"));
 	} else if (chal->stacks < 8.0f &&
 	           static_cast<int32_t>(chal->stacks / 2.0f) !=
 	               static_cast<int32_t>(oldStacks / 2.0f)) {
 		utils::GLog::p(
-			messages::Messages::get(staticMessageClass(), "weaken"));
+			messages::Messages::get(chal->messageClass(), "weaken"));
 	}
 
 	// If the hero is at the max level, grant them 10 effective xp per stack
