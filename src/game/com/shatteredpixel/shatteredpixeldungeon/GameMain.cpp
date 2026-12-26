@@ -168,10 +168,10 @@ extern "C" int spd_game_main(int argc, char** argv) {
 		maxFrames = INT_MAX;  // run until the backend asks to quit
 	}
 
-	// Boot: install the default HAL -> SPDAction key bindings so tutorials,
-	// tooltips, and keyboard controls show and handle real keys instead of None.
+	// Boot: load persisted HAL -> SPDAction key bindings (falling back to
+	// defaults when keybinds.dat is missing or invalid).
 	spd::game::com::shatteredpixel::shatteredpixeldungeon::SPDAction::
-	    installDefaultBindings();
+	    loadBindings();
 
 	// Boot: pull bundle_class_registry.generated.cpp (all 820 Bundlable
 	// ClassAnchor TUs and Bundle save aliases) into the link so Generator and

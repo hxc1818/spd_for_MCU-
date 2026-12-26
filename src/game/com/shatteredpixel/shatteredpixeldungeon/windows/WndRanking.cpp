@@ -29,6 +29,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/sprites/ItemSpriteSheet.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesGrid.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/BadgesList.h"
+#include "game/com/shatteredpixel/shatteredpixeldungeon/ui/Button.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/CheckBox.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/HeroIcon.h"
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ui/IconButton.h"
@@ -72,6 +73,10 @@ const char* const kTrinket =
     "com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket";
 const char* const kEscapeCrystal =
     "com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal";
+const char* const kEquipableItem =
+    "com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem";
+const char* const kWand =
+    "com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand";
 // Java: NumberFormat.getInstance(Messages.locale()).format(value).
 // NumberFormat is not ported; English grouping is used.
 std::string formatNumber(long long value) {
@@ -583,25 +588,98 @@ public:
 private:
 	void addItem(const spd::Ref<items::Item>& item, float& pos) {
 		if (!item) return;
-		spd::Ref<RankingItemSlot> slot = spd::makeRef<RankingItemSlot>(item);
+		spd::Ref<ItemButton> slot = spd::makeRef<ItemButton>(item);
 		slot->init();
 		slot->setRect(0.0f, pos, static_cast<float>(WIDTH),
-		              static_cast<float>(RankingItemSlot::HEIGHT));
+		              static_cast<float>(ItemButton::HEIGHT));
 		add(slot);
 		pos += slot->height() + 1.0f;
 	}
 
-	class RankingItemSlot : public ui::ItemSlot {
+	// Java (:516-588): equipped-item row with tinted 28x23 icon box and name.
+	class ItemButton : public ui::Button {
 	public:
 		static constexpr int HEIGHT = 23;
 
-		explicit RankingItemSlot(spd::Ref<items::Item> item)
-		    : ItemSlot(std::move(item)) {}
+		explicit ItemButton(spd::Ref<items::Item> item)
+		    : item_(std::move(item)) {}
 
 	protected:
+		void createChildren() override {
+			bg_ = spd::makeRef<watabou::noosa::ColorBlock>(
+			    28.0f, static_cast<float>(HEIGHT), 0x9953564D);
+			add(bg_);
+
+			slot_ = spd::makeRef<ui::ItemSlot>();
+			slot_->init();
+			// Disable inner PointerArea so clicks on the icon box go to this
+			// button, while visible stays true to draw sprite and badges.
+			slot_->active = false;
+			add(slot_);
+
+			name_ = scenes::PixelScene::renderTextBlock(7);
+			add(name_);
+
+			ui::Button::createChildren();
+
+			if (item_ != nullptr) {
+				slot_->item(item_);
+				if (item_->cursed && item_->cursedKnown) {
+					bg_->ra = +0.3f;
+					bg_->ga = -0.15f;
+					bg_->ba = -0.15f;
+				} else if (!item_->isIdentified()) {
+					if ((item_->isInstanceOf(kEquipableItem) ||
+					     item_->isInstanceOf(kWand)) &&
+					    item_->cursedKnown) {
+						bg_->ba = +0.3f;
+						bg_->ra = -0.1f;
+					} else {
+						bg_->ra = +0.35f;
+						bg_->ba = +0.35f;
+					}
+				}
+			}
+		}
+
+		void layout() override {
+			bg_->x = x_;
+			bg_->y = y_;
+
+			slot_->setRect(x_, y_, 28.0f, static_cast<float>(HEIGHT));
+			scenes::PixelScene::align(slot_.get());
+
+			if (item_ != nullptr) {
+				const int maxW = std::max(
+				    1, static_cast<int>(width_ - slot_->width() - 2.0f));
+				name_->maxWidth(scenes::PixelScene::wrapWidth(*name_, maxW));
+				name_->text(messages::Messages::titleCase(item_->name()).str());
+				name_->measure();
+				name_->x = slot_->right() + 2.0f;
+				name_->y = y_ + (height_ - name_->heightScaled()) / 2.0f;
+				scenes::PixelScene::align(name_.get());
+			}
+
+			ui::Button::layout();
+		}
+
+		void onPointerDown() override {
+			bg_->brightness(1.5f);
+			watabou::noosa::Sample::instance().play(Assets::Sounds::CLICK,
+			                                       0.7f, 0.7f);
+		}
+
+		void onPointerUp() override { bg_->brightness(1.0f); }
+
 		void onClick() override {
 			addToWindow(spd::makeRef<WndInfoItem>(item_));
 		}
+
+	private:
+		spd::Ref<items::Item> item_;
+		spd::Ref<ui::ItemSlot> slot_;
+		spd::Ref<watabou::noosa::ColorBlock> bg_;
+		spd::Ref<watabou::noosa::BitmapText> name_;
 	};
 };
 

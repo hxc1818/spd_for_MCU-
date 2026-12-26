@@ -1053,11 +1053,8 @@ void HeroSelectScene::create() {
 	optionsButton->onRelease = [this]() { updateOptionsColor(); };
 	btnOptions = optionsButton;
 	updateOptionsColor();
-	optionsButton->visible = false;
-
-	if (!SPDSettings::intro()) {
-		add(optionsButton);
-	}
+	optionsButton->visible = optionsButton->active = false;
+	add(optionsButton);
 
 	if (!Badges::isUnlocked(Badges::Badge::VICTORY) &&
 	    !watabou::utils::DeviceCompat::isDebug()) {

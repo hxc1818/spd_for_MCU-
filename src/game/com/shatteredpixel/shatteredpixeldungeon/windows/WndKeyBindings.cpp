@@ -761,14 +761,11 @@ WndKeyBindings::WndKeyBindings(bool controller) : Window() {
 	btnConfirm->setOnClick([this]() {
 		// Java: KeyBindings.setAllBindings(changedBindings) (or the
 		// controller variant), then SPDAction.saveBindings().
-		// setAllBindings/saveBindings are not declared; clear+bind is the
-		// same map replacement.
 		watabou::input::KeyBindings::clearBindings();
 		for (const auto& entry : changedBindings) {
 			watabou::input::KeyBindings::bind(entry.key, entry.value);
 		}
-		// SPDAction::saveBindings() is not ported (no keybinds.dat): the
-		// in-memory KeyBindings map is updated, the file is not.
+		SPDAction::saveBindings();
 		hide();
 	});
 	btnConfirm->setRect(0.0f, static_cast<float>(height_ - BTN_HEIGHT),

@@ -24,6 +24,7 @@
 #include "game/com/shatteredpixel/shatteredpixeldungeon/ShatteredPixelDungeon.h"
 #include "game/com/watabou/input/GameAction.h"
 #include "game/com/watabou/input/KeyBindings.h"
+#include "game/com/watabou/utils/FileUtils.h"
 #include "hal/hal.h"
 
 using spd::game::com::shatteredpixel::shatteredpixeldungeon::Assets;
@@ -245,6 +246,45 @@ int main() {
 		check(std::strstr(ShatteredPixelDungeon::SAVE_ALIAS_OLD,
 		                  "SkeletonKey") != nullptr,
 		      "the save alias source is SkeletonKey");
+	}
+
+	// ----------------------- 6: saveBindings / loadBindings persistence
+	{
+		using spd::game::com::watabou::utils::FileUtils;
+		FileUtils::setDefaultFileProperties(FileUtils::FileType::Local,
+		                                    spd::String(""));
+		(void)FileUtils::deleteFile(spd::String("keybinds.dat"));
+
+		KeyBindings::clearBindings();
+		SPDAction::loadBindings();
+		const std::map<int, GameAction> defaults = SPDAction::getDefaults();
+		check(KeyBindings::getAllBindings().size() == defaults.size(),
+		      "loadBindings falls back to defaults when file is missing");
+
+		KeyBindings::bind(HAL_ACT_N, SPDAction::S());
+		KeyBindings::bind(HAL_ACT_S, SPDAction::N());
+		KeyBindings::unbind(HAL_ACT_REST);
+		SPDAction::saveBindings();
+
+		KeyBindings::clearBindings();
+		SPDAction::loadBindings();
+
+		const std::map<int, GameAction>& reloaded =
+		    KeyBindings::getAllBindings();
+		check(reloaded.count(HAL_ACT_N) == 1u &&
+		          reloaded.at(HAL_ACT_N) == SPDAction::S(),
+		      "remapped HAL_ACT_N persists across loadBindings()");
+		check(reloaded.count(HAL_ACT_S) == 1u &&
+		          reloaded.at(HAL_ACT_S) == SPDAction::N(),
+		      "remapped HAL_ACT_S persists across loadBindings()");
+		check(KeyBindings::getFirstKeyForAction(SPDAction::REST(), false) == 0,
+		      "unbound REST persists across loadBindings()");
+		check(reloaded.count(HAL_ACT_INVENTORY) == 1u &&
+		          reloaded.at(HAL_ACT_INVENTORY) == SPDAction::INVENTORY(),
+		      "untouched default INVENTORY remains bound");
+
+		(void)FileUtils::deleteFile(spd::String("keybinds.dat"));
+		SPDAction::installDefaultBindings();
 	}
 
 	if (g_failures != 0) {

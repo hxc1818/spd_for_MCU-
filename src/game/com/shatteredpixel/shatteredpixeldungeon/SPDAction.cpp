@@ -2,7 +2,9 @@
 // See SPDAction.h.
 #include "game/com/shatteredpixel/shatteredpixeldungeon/SPDAction.h"
 
+#include "compat/Bundle.h"
 #include "game/com/watabou/input/KeyBindings.h"
+#include "game/com/watabou/utils/FileUtils.h"
 
 namespace spd {
 namespace game {
@@ -11,6 +13,8 @@ namespace shatteredpixel {
 namespace shatteredpixeldungeon {
 
 namespace {
+
+constexpr const char* BINDINGS_FILE = "keybinds.dat";
 
 using spd::game::com::watabou::input::GameAction;
 
@@ -300,6 +304,131 @@ void SPDAction::installDefaultBindings() {
 	for (const auto& binding : defaults) {
 		watabou::input::KeyBindings::bind(binding.first, binding.second);
 	}
+}
+
+void SPDAction::loadBindings() {
+	const std::map<int, GameAction> defaultsCopy = getDefaults();
+
+	spd::Bundle b;
+	if (!watabou::utils::FileUtils::bundleFromFile(
+	        spd::String(BINDINGS_FILE), b)) {
+		watabou::input::KeyBindings::clearBindings();
+		installDefaultBindings();
+		return;
+	}
+
+	const spd::Bundle firstKeys = b.getBundle("first_keys");
+	const spd::Bundle secondKeys = b.getBundle("second_keys");
+	const spd::Bundle thirdKeys = b.getBundle("third_keys");
+
+	std::map<int, GameAction> defaults = defaultsCopy;
+	std::map<int, GameAction> merged;
+
+	auto popFirstDefault = [&defaults](const GameAction& a) -> int {
+		for (auto it = defaults.begin(); it != defaults.end(); ++it) {
+			if (it->second == a) {
+				const int key = it->first;
+				defaults.erase(it);
+				return key;
+			}
+		}
+		return 0;
+	};
+
+	const spd::Bundle* const slots[3] = {&firstKeys, &secondKeys, &thirdKeys};
+	for (int code = 1; code < GameAction::totalActions(); ++code) {
+		const GameAction a = GameAction::fromCode(code);
+		const char* const name = a.name();
+		if (name == nullptr || name[0] == '\0') {
+			continue;
+		}
+		for (int s = 0; s < 3; ++s) {
+			const spd::Bundle* const slot = slots[s];
+			if (!slot->isNull() && slot->contains(name)) {
+				const int key = slot->getInt(name);
+				if (key == 0) {
+					break;
+				}
+				if (key > HAL_ACT_NONE && key < HAL_ACT_COUNT) {
+					merged[key] = a;
+					(void)popFirstDefault(a);
+				} else {
+					const int defKey = popFirstDefault(a);
+					if (defKey != 0) {
+						merged[defKey] = a;
+					}
+				}
+			} else {
+				const int defKey = popFirstDefault(a);
+				if (defKey != 0) {
+					merged[defKey] = a;
+				}
+			}
+		}
+	}
+
+	watabou::input::KeyBindings::clearBindings();
+	for (const auto& entry : merged) {
+		watabou::input::KeyBindings::bind(entry.first, entry.second);
+	}
+}
+
+void SPDAction::saveBindings() {
+	const std::map<int, GameAction> defaults = getDefaults();
+	const std::map<int, GameAction>& curBindings =
+	    watabou::input::KeyBindings::getAllBindings();
+
+	spd::Bundle b;
+	spd::Bundle firstKeys;
+	spd::Bundle secondKeys;
+	spd::Bundle thirdKeys;
+
+	for (int code = 1; code < GameAction::totalActions(); ++code) {
+		const GameAction a = GameAction::fromCode(code);
+		const char* const name = a.name();
+		if (name == nullptr || name[0] == '\0') {
+			continue;
+		}
+
+		int firstDef = 0;
+		int secondDef = 0;
+		int thirdDef = 0;
+		for (const auto& entry : defaults) {
+			if (entry.second == a) {
+				if (firstDef == 0) firstDef = entry.first;
+				else if (secondDef == 0) secondDef = entry.first;
+				else thirdDef = entry.first;
+			}
+		}
+
+		int firstCur = 0;
+		int secondCur = 0;
+		int thirdCur = 0;
+		for (const auto& entry : curBindings) {
+			if (entry.second == a) {
+				if (firstCur == 0) firstCur = entry.first;
+				else if (secondCur == 0) secondCur = entry.first;
+				else thirdCur = entry.first;
+			}
+		}
+
+		if (firstCur != firstDef) {
+			firstKeys.putInt(name, firstCur);
+		}
+		if (secondCur != secondDef) {
+			secondKeys.putInt(name, secondCur);
+		}
+		if (thirdCur != thirdDef) {
+			thirdKeys.putInt(name, thirdCur);
+		}
+	}
+
+	b.putBundle("first_keys", firstKeys);
+	b.putBundle("second_keys", secondKeys);
+	b.putBundle("third_keys", thirdKeys);
+
+	(void)watabou::utils::FileUtils::bundleToFile(
+	    spd::String(BINDINGS_FILE), b);
 }
 
 }  // namespace shatteredpixeldungeon

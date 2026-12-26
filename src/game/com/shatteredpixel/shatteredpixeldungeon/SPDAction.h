@@ -28,11 +28,9 @@
 //   them directly -- they just are not reachable from a HalAction.
 //
 // PORT NOTES
-//   * The key-binding persistence (loadBindings/saveBindings, keybinds.dat via
-//     Bundle + FileUtils) is not ported: it needs the Preferences/Bundle file
-//     store and the key-binding UI. installDefaultBindings() is the part the
-//     game shell needs; the defaults are what loadBindings() falls back to.
-//   * Controller bindings are not ported: hal.h has no controller input
+//   * Key-binding persistence (loadBindings/saveBindings, keybinds.dat via
+//     Bundle + FileUtils) persists only entries that differ from defaults.
+//     Controller bindings are not ported: hal.h has no controller input
 //     (KeyBindings.h documents the same gap).
 //   * Hard bindings (Android BACK/MENU, desktop fullscreen keys) are raw-key
 //     concerns the HAL owns; only the semantic BACK binding is meaningful.
@@ -134,6 +132,10 @@ public:
 	// Writes getDefaults() into KeyBindings. Java's loadBindings() does this
 	// when nothing is stored yet (and as the failure fallback).
 	static void installDefaultBindings();
+	// Loads keybinds.dat (falling back to installDefaultBindings() when missing
+	// or invalid) and saves deviations from defaults back to keybinds.dat.
+	static void loadBindings();
+	static void saveBindings();
 };
 
 }  // namespace shatteredpixeldungeon
