@@ -337,6 +337,14 @@ spd::Ref<watabou::noosa::BitmapText> PixelScene::renderTextBlock(
 	return text;
 }
 
+int PixelScene::wrapWidth(const watabou::noosa::BitmapText& text,
+                          int screenWidth) {
+	if (screenWidth <= 0) return 0;
+	const float sx = text.scale.x > 0.0f ? text.scale.x : 1.0f;
+	return std::max(
+	    1, static_cast<int>(std::lround(static_cast<float>(screenWidth) / sx)));
+}
+
 // Java (:410-413): magnitude *= SPDSettings.screenShake().
 void PixelScene::shake(float magnitude, float duration) {
 	magnitude *= static_cast<float>(SPDSettings::screenShake());

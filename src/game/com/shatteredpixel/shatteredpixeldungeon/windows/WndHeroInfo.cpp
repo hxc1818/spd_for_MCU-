@@ -180,7 +180,8 @@ protected:
 		            4.0f * static_cast<float>(MARGIN);
 
 		for (size_t i = 0; i < info.size(); ++i) {
-			info[i]->maxWidth(static_cast<int>(width_) - 20);
+			info[i]->maxWidth(scenes::PixelScene::wrapWidth(
+			    *info[i], static_cast<int>(width_) - 20));
 			info[i]->x = 20.0f;
 			info[i]->y = pos;
 
@@ -248,7 +249,8 @@ protected:
 
 		title->x = (width_ - title->widthScaled()) / 2.0f;
 		title->y = static_cast<float>(MARGIN);
-		message->maxWidth(static_cast<int>(width_));
+		message->maxWidth(scenes::PixelScene::wrapWidth(
+		    *message, static_cast<int>(width_)));
 		message->x = 0.0f;
 		message->y = title->y + title->heightScaled() +
 		             4.0f * static_cast<float>(MARGIN);
@@ -319,7 +321,8 @@ protected:
 
 		title->x = (width_ - title->widthScaled()) / 2.0f;
 		title->y = static_cast<float>(MARGIN);
-		message->maxWidth(static_cast<int>(width_));
+		message->maxWidth(scenes::PixelScene::wrapWidth(
+		    *message, static_cast<int>(width_)));
 		message->x = 0.0f;
 		message->y = title->y + title->heightScaled() +
 		             4.0f * static_cast<float>(MARGIN);
@@ -328,7 +331,8 @@ protected:
 		            4.0f * static_cast<float>(MARGIN);
 
 		for (size_t i = 0; i < subClsDescs.size(); ++i) {
-			subClsDescs[i]->maxWidth(static_cast<int>(width_) - 20);
+			subClsDescs[i]->maxWidth(scenes::PixelScene::wrapWidth(
+			    *subClsDescs[i], static_cast<int>(width_) - 20));
 			subClsDescs[i]->x = 0.0f;
 			subClsDescs[i]->y = pos;
 
@@ -413,7 +417,8 @@ protected:
 
 		title->x = (width_ - title->widthScaled()) / 2.0f;
 		title->y = static_cast<float>(MARGIN);
-		message->maxWidth(static_cast<int>(width_));
+		message->maxWidth(scenes::PixelScene::wrapWidth(
+		    *message, static_cast<int>(width_)));
 		message->x = 0.0f;
 		message->y = title->y + title->heightScaled() +
 		             4.0f * static_cast<float>(MARGIN);
@@ -422,7 +427,8 @@ protected:
 		            4.0f * static_cast<float>(MARGIN);
 
 		for (size_t i = 0; i < abilityDescs.size(); i++) {
-			abilityDescs[i]->maxWidth(static_cast<int>(width_) - 20);
+			abilityDescs[i]->maxWidth(scenes::PixelScene::wrapWidth(
+			    *abilityDescs[i], static_cast<int>(width_) - 20));
 			abilityDescs[i]->x = 0.0f;
 			abilityDescs[i]->y = pos;
 

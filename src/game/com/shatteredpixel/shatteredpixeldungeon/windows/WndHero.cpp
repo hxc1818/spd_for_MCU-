@@ -393,7 +393,8 @@ private:
 			watabou::noosa::ui::Component::layout();
 			if (!icon || !txt) return;
 			icon->y = y_;
-			txt->maxWidth(static_cast<int>(width_ - icon->width));
+			txt->maxWidth(scenes::PixelScene::wrapWidth(
+			    *txt, static_cast<int>(width_ - icon->width)));
 			txt->x = icon->width + static_cast<float>(GAP);
 			txt->y = y_ + (icon->height - txt->heightScaled()) / 2.0f;
 			scenes::PixelScene::align(txt.get());

@@ -204,7 +204,7 @@ float WndScoreBreakdown::addInfo(watabou::noosa::Group& parent,
                                  const std::string& info, float pos) {
 	spd::Ref<watabou::noosa::BitmapText> txt =
 	    scenes::PixelScene::renderTextBlock(info, 5);
-	txt->maxWidth(WIDTH);
+	txt->maxWidth(scenes::PixelScene::wrapWidth(*txt, WIDTH));
 	txt->hardlight(0x999999);
 	txt->x = 0.0f;
 	txt->y = pos - 2.0f;

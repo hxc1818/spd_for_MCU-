@@ -457,7 +457,8 @@ void WndBag::placeTitle(items::bags::Bag* bag, int width) {
 	            .str(),
 	        8);
 	txtTitle->hardlight(TITLE_COLOR);
-	txtTitle->maxWidth(static_cast<int>(titleWidth) - 2);
+	txtTitle->maxWidth(scenes::PixelScene::wrapWidth(
+	    *txtTitle, static_cast<int>(titleWidth) - 2));
 	txtTitle->x = 1.0f;
 	txtTitle->y =
 	    (static_cast<float>(TITLE_HEIGHT) - txtTitle->heightScaled()) / 2.0f -

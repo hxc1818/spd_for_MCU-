@@ -230,6 +230,11 @@ public:
 	// (:334-336).
 	static spd::Ref<watabou::noosa::BitmapText> renderTextBlock(int pxSize);
 
+	// Converts a screen-pixel wrap limit into unscaled BitmapText pixels for
+	// BitmapText::maxWidth() (returns screenWidth when scale.x <= 0).
+	static int wrapWidth(const watabou::noosa::BitmapText& text,
+	                     int screenWidth);
+
 	// Java: public static void shake(float magnitude, float duration)
 	// (:410-413). The magnitude is scaled by SPDSettings.screenShake().
 	static void shake(float magnitude, float duration);

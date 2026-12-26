@@ -155,7 +155,7 @@ WndWandmaker::WndWandmaker(actors::mobs::npcs::Wandmaker& wandmaker,
 
 	spd::Ref<watabou::noosa::BitmapText> message =
 	    scenes::PixelScene::renderTextBlock(msg, 6);
-	message->maxWidth(WIDTH);
+	message->maxWidth(scenes::PixelScene::wrapWidth(*message, WIDTH));
 	message->x = 0.0f;
 	message->y = titlebar->bottom() + static_cast<float>(GAP);
 	add(message);

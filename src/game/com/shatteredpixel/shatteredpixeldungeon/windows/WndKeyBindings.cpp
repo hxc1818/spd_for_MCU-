@@ -195,10 +195,14 @@ protected:
 	void layout() override {
 		watabou::noosa::ui::Component::layout();
 
-		actionName->maxWidth(static_cast<int>(2.0f * width_ / 5.0f));
-		key1Name->maxWidth(static_cast<int>(width_ / 5.0f) - 2);
-		key2Name->maxWidth(static_cast<int>(width_ / 5.0f) - 2);
-		key3Name->maxWidth(static_cast<int>(width_ / 5.0f) - 2);
+		actionName->maxWidth(scenes::PixelScene::wrapWidth(
+		    *actionName, static_cast<int>(2.0f * width_ / 5.0f)));
+		key1Name->maxWidth(scenes::PixelScene::wrapWidth(
+		    *key1Name, static_cast<int>(width_ / 5.0f) - 2));
+		key2Name->maxWidth(scenes::PixelScene::wrapWidth(
+		    *key2Name, static_cast<int>(width_ / 5.0f) - 2));
+		key3Name->maxWidth(scenes::PixelScene::wrapWidth(
+		    *key3Name, static_cast<int>(width_ / 5.0f) - 2));
 
 		actionName->x = x_;
 		actionName->y =
@@ -279,7 +283,7 @@ public:
 		            spd::String(keyName(curKeyCode)))
 		            .str(),
 		        6);
-		desc->maxWidth(WIDTH);
+		desc->maxWidth(scenes::PixelScene::wrapWidth(*desc, WIDTH));
 		desc->x = 0.0f;
 		desc->y = 0.0f;
 		add(desc);
@@ -291,20 +295,20 @@ public:
 		            spd::String(keyName(curKeyCode)))
 		            .str(),
 		        6);
-		curBind->maxWidth(WIDTH);
+		curBind->maxWidth(scenes::PixelScene::wrapWidth(*curBind, WIDTH));
 		curBind->x =
 		    (static_cast<float>(WIDTH) - curBind->widthScaled()) / 2.0f;
 		curBind->y = desc->y + desc->heightScaled() + 6.0f;
 		add(curBind);
 
 		changedKey = scenes::PixelScene::renderTextBlock(std::string(), 6);
-		changedKey->maxWidth(WIDTH);
+		changedKey->maxWidth(scenes::PixelScene::wrapWidth(*changedKey, WIDTH));
 		changedKey->x = 0.0f;
 		changedKey->y = curBind->y + curBind->heightScaled() + 2.0f;
 		add(changedKey);
 
 		warnErr = scenes::PixelScene::renderTextBlock(std::string(), 6);
-		warnErr->maxWidth(WIDTH);
+		warnErr->maxWidth(scenes::PixelScene::wrapWidth(*warnErr, WIDTH));
 		warnErr->x = 0.0f;
 		warnErr->y = changedKey->y + changedKey->heightScaled() + 10.0f;
 		add(warnErr);
@@ -652,7 +656,8 @@ WndKeyBindings::WndKeyBindings(bool controller) : Window() {
 		                                "controller_info")
 		            .str(),
 		        6);
-		controllerInfo->maxWidth(WIDTH);
+		controllerInfo->maxWidth(
+		    scenes::PixelScene::wrapWidth(*controllerInfo, WIDTH));
 		controllerInfo->x = 0.0f;
 		controllerInfo->y = 2.0f;
 		controllerInfo->hardlight(TITLE_COLOR);

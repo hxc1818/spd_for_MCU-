@@ -234,7 +234,8 @@ public:
 		chkQuickSwapper_->setRect(0.0f, btnGrouped_->bottom() + gap_,
 		                          width_, btnHeight_);
 
-		swapperDesc_->maxWidth(static_cast<int>(width_));
+		swapperDesc_->maxWidth(
+		    wrapWidth(*swapperDesc_, static_cast<int>(width_)));
 		swapperDesc_->x = 0.0f;
 		swapperDesc_->y = chkQuickSwapper_->bottom() + 1.0f;
 		const float swapperBottom =
@@ -1248,7 +1249,8 @@ protected:
 
 		txtLangInfo->x = 0.0f;
 		txtLangInfo->y = sep1->y + 1.0f + GAP;
-		txtLangInfo->maxWidth(static_cast<int>(width_));
+		txtLangInfo->maxWidth(
+		    wrapWidth(*txtLangInfo, static_cast<int>(width_)));
 
 		float pos = txtLangInfo->y + txtLangInfo->heightScaled() + 2.0f * GAP;
 
@@ -1262,7 +1264,8 @@ protected:
 
 		txtTranifex->x = 0.0f;
 		txtTranifex->y = pos;
-		txtTranifex->maxWidth(static_cast<int>(width_));
+		txtTranifex->maxWidth(
+		    wrapWidth(*txtTranifex, static_cast<int>(width_)));
 
 		height_ = txtTranifex->y + txtTranifex->heightScaled();
 	}

@@ -50,7 +50,7 @@ WndVictoryCongrats::WndVictoryCongrats() : Window() {
 	        messages::Messages::get(&WND_VICTORY_CONGRATS, "start_text")
 	            .str(),
 	        6);
-	text->maxWidth(width);
+	text->maxWidth(scenes::PixelScene::wrapWidth(*text, width));
 	text->x = 0.0f;
 	text->y = title->bottom() + 4.0f;
 	add(text);
@@ -69,7 +69,7 @@ WndVictoryCongrats::WndVictoryCongrats() : Window() {
 	        messages::Messages::get(&WND_VICTORY_CONGRATS, "challenges")
 	            .str(),
 	        6);
-	chalTxt->maxWidth(width - 16);
+	chalTxt->maxWidth(scenes::PixelScene::wrapWidth(*chalTxt, width - 16));
 	chalTxt->x = 16.0f;
 	chalTxt->y = static_cast<float>(height);
 	add(chalTxt);
@@ -96,7 +96,7 @@ WndVictoryCongrats::WndVictoryCongrats() : Window() {
 	        messages::Messages::get(&WND_VICTORY_CONGRATS, "custom_seeds")
 	            .str(),
 	        6);
-	seedTxt->maxWidth(width - 16);
+	seedTxt->maxWidth(scenes::PixelScene::wrapWidth(*seedTxt, width - 16));
 	seedTxt->x = 16.0f;
 	seedTxt->y = static_cast<float>(height);
 	add(seedTxt);
@@ -122,7 +122,7 @@ WndVictoryCongrats::WndVictoryCongrats() : Window() {
 	    scenes::PixelScene::renderTextBlock(
 	        messages::Messages::get(&WND_VICTORY_CONGRATS, "dailies").str(),
 	        6);
-	dailyTxt->maxWidth(width - 16);
+	dailyTxt->maxWidth(scenes::PixelScene::wrapWidth(*dailyTxt, width - 16));
 	dailyTxt->x = 16.0f;
 	dailyTxt->y = static_cast<float>(height);
 	add(dailyTxt);
@@ -145,7 +145,7 @@ WndVictoryCongrats::WndVictoryCongrats() : Window() {
 	                                 "support_prompt"))
 	            .str(),
 	        6);
-	finalTxt->maxWidth(width);
+	finalTxt->maxWidth(scenes::PixelScene::wrapWidth(*finalTxt, width));
 	finalTxt->x = 0.0f;
 	finalTxt->y = static_cast<float>(height);
 	add(finalTxt);

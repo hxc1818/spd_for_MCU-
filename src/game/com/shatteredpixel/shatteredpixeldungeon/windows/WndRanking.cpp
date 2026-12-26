@@ -184,9 +184,10 @@ public:
 			    scenes::PixelScene::renderTextBlock(
 			        messages::Messages::get(&WND_RANKING, "error").str(),
 			        6);
-			errorText->maxWidth(static_cast<int>(
-			    static_cast<float>(WIDTH) - errorIcon->width -
-			    static_cast<float>(GAP)));
+			errorText->maxWidth(scenes::PixelScene::wrapWidth(
+			    *errorText,
+			    static_cast<int>(static_cast<float>(WIDTH) - errorIcon->width -
+			                     static_cast<float>(GAP))));
 			errorText->x = errorIcon->width + static_cast<float>(GAP);
 			errorText->y =
 			    pos + (errorIcon->height - errorText->heightScaled()) / 2.0f;

@@ -370,7 +370,9 @@ int BitmapText::glyphHeight() {
 }
 
 int BitmapText::linePitch() {
-	return kLinePitch;
+	// Loaded pixel_font.png fills all 8 rows of its cell, so add a 1 px
+	// transparent row between lines to prevent bilinear downscale bleed.
+	return pixelFontLoaded() ? (glyphHeight() + 1) : kLinePitch;
 }
 
 int BitmapText::textWidth(const std::string& line) {
@@ -424,9 +426,10 @@ void BitmapText::measure() {
 	width = static_cast<float>(widest);
 	// The pixel sheet's ink can reach the bottom of its 8 px cell; the 5x7
 	// table keeps the original "-1" (no trailing gap of the last line).
+	const int pitch = linePitch();
 	height = nLines_ > 0
-	             ? static_cast<float>(nLines_ * kLinePitch -
-	                                  (kLinePitch - glyphHeight()))
+	             ? static_cast<float>(nLines_ * pitch -
+	                                  (pitch - glyphHeight()))
 	             : 0.0f;
 
 	layoutDirty_ = false;
@@ -554,12 +557,13 @@ void BitmapText::buildTexture() {
 		// Java draws the sheet glyphs as textured quads; the port copies the
 		// texels (colour + alpha) one by one. Pen x accumulates the variable
 		// widths, exactly like Java's `width += w + font.tracking`.
+		const int pitch = linePitch();
 		const std::vector<GlyphRect>& glyphs = glyphTable();
 		for (int li = 0; li < nLines_; ++li) {
 			const std::string& line = lines_[static_cast<std::size_t>(li)];
 			const std::vector<uint8_t>& hl =
 			    lineHighlights_[static_cast<std::size_t>(li)];
-			const int gy = li * kLinePitch;
+			const int gy = li * pitch;
 			int pen = 0;
 			for (std::size_t ci = 0; ci < line.size(); ++ci) {
 				const bool isHl = ci < hl.size() && hl[ci] != 0;
@@ -605,7 +609,7 @@ void BitmapText::buildTexture() {
 				                        : 0xFFFFFFFFu;
 				const uint8_t* glyph = glyphFor(line[ci]);
 				const int gx = static_cast<int>(ci) * kAdvance;
-				const int gy = li * kLinePitch;
+				const int gy = li * linePitch();
 				for (int row = 0; row < kGlyphHeight; ++row) {
 					const uint8_t bits = glyph[row];
 					for (int col = 0; col < kGlyphWidth; ++col) {

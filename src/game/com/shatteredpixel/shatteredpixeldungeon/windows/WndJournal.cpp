@@ -338,7 +338,8 @@ public:
 		title->setRect(0.0f, 0.0f, width_, 10.0f);
 		content->add(title);
 
-		body->maxWidth(static_cast<int>(width_));
+		body->maxWidth(scenes::PixelScene::wrapWidth(
+		    *body, static_cast<int>(width_)));
 		body->text(journal::Document::pageBody(
 		               journal::Document::ALCHEMY_GUIDE, currentPageIdx)
 		               .str());
